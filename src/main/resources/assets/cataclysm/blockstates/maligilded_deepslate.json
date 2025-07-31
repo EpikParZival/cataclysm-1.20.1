@@ -1,0 +1,62 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "cataclysm:block/maligilded_deepslate",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "cataclysm:block/maligilded_deepslate"
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored"
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate",
+        "y": 180
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored",
+        "y": 180
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "cataclysm:block/maligilded_deepslate",
+        "x": 90
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored",
+        "x": 90
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "cataclysm:block/maligilded_deepslate_mirrored",
+        "x": 90,
+        "y": 180
+      }
+    ]
+  }
+}

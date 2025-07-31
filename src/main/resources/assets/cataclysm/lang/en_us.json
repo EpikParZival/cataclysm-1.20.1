@@ -1,0 +1,23 @@
+{
+
+  "itemgroup.cataclysm": "Cataclysm",
+
+
+  "item.cataclysm.cataclysmic_core": "Cataclysmic Core",
+  "item.cataclysm.pollum": "Pollum",
+  "item.cataclysm.maligold_ingot": "Maligold Ingot",
+  "item.cataclysm.folly_red_dye": "Folly Red Dye",
+  "block.cataclysm.myrtles_folly": "Myrtle's Folly",
+  "color.cataclysm.folly_red": "Folly Red",
+
+
+  "item.cataclysm.maligold_scythe": "Maligold Scythe",
+  "item.cataclysm.spear_of_divinity": "Spear of Divinity",
+
+
+  "effect.cataclysm.cursed_phoenix": "Cursed Phoenix",
+
+  "block.cataclysm.default_cataclysm_block": "Block Of Cataclysm",
+
+  "block.cataclysm.maligilded_deepslate": "Maligilded Deepslate"
+}

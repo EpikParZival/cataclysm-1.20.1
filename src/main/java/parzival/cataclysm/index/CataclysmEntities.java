@@ -1,0 +1,63 @@
+package parzival.cataclysm.index;
+
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
+import parzival.cataclysm.Cataclysm;
+// import parzival.cataclysm.entity.CustomFallingBlockEntity;
+import parzival.cataclysm.entity.CataclysmEntity;
+import parzival.cataclysm.entity.DefaultCataclysmEntity;
+import parzival.cataclysm.entity.EarthCataclysmEntity;
+import parzival.cataclysm.entity.SpearOfDivinityEntity;
+
+public class CataclysmEntities {
+
+    public static final EntityType<SpearOfDivinityEntity> SPEAR_OF_DIVINITY_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(Cataclysm.MOD_ID, "spear_of_divinity_entity"),
+            FabricEntityTypeBuilder.<SpearOfDivinityEntity>create(SpawnGroup.MISC, SpearOfDivinityEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.5f, 0.5f)) // Adjust size if needed
+                    .trackRangeBlocks(64)
+                    .trackedUpdateRate(10)
+                    .build()
+    );
+ /*  public static final EntityType<CataclysmEntity> CATACLYSM_ENTITY =
+            Registry.register(
+                    Registries.ENTITY_TYPE,
+                    Cataclysm.id("cataclysm_entity"),
+                    FabricEntityTypeBuilder.create(SpawnGroup.MISC, CataclysmEntity::new)
+                            .dimensions(EntityType.TNT.getDimensions())
+                            .trackRangeBlocks(64)
+                            .trackedUpdateRate(10)
+                            .build()
+            ); */
+
+    public static final EntityType<DefaultCataclysmEntity> DEFAULT_CATACLYSM_ENTITY =
+            Registry.register(
+                    Registries.ENTITY_TYPE,
+                    Cataclysm.id("default_cataclysm_entity"),
+                    FabricEntityTypeBuilder.create(SpawnGroup.MISC, DefaultCataclysmEntity::new)
+                            .dimensions(EntityType.TNT.getDimensions())
+                            .trackRangeBlocks(64)
+                            .trackedUpdateRate(10)
+                            .build()
+            );
+    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
+            Registry.register(
+                    Registries.ENTITY_TYPE,
+                    Cataclysm.id("earth_cataclysm_entity"),
+                    FabricEntityTypeBuilder.create(SpawnGroup.MISC, EarthCataclysmEntity::new)
+                            .dimensions(EntityType.TNT.getDimensions())
+                            .trackRangeBlocks(64)
+                            .trackedUpdateRate(10)
+                            .build()
+            );
+
+    public static void register() {
+        // This method can be called in your mod initializer to ensure class is loaded
+    }
+}

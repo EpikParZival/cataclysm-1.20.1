@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "cataclysm:block/reinforced_maligilded_deepslate_bottom",
+    "side": "cataclysm:block/reinforced_maligilded_deepslate_side",
+    "top": "cataclysm:block/reinforced_maligilded_deepslate_top"
+  }
+}

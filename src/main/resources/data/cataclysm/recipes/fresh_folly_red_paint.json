@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:honey_block" },
+    { "item": "cataclysm:folly_red_dye" }
+  ],
+  "result": {
+    "item": "blast:fresh_folly_red_paint",
+    "count": 1
+  },
+
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": ["blast"]
+    }
+  ]
+}

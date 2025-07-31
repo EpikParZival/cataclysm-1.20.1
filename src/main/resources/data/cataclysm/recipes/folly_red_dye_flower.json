@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "cataclysm:myrtles_folly"
+    }
+  ],
+  "result": {
+    "item": "cataclysm:folly_red_dye",
+    "count": 1
+  }
+}

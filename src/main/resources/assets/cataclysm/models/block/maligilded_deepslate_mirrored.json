@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_mirrored",
+  "textures": {
+    "end": "cataclysm:block/maligilded_deepslate_top",
+    "side": "cataclysm:block/maligilded_deepslate"
+  }
+}

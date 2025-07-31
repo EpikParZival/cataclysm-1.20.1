@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm",
+  "version": "0.2.1",
+  "name": "Cataclysm",
+  "description": "A Content mod made for the Reality Libratum minecraft Server.",
+  "authors": [
+    "Parzival"
+  ],
+  "contact": {
+    "homepage": "https://fabricmc.net/",
+    "discord": "https://discord.gg/qq4nXwSfuM",
+    "sources": "https://github.com/FabricMC/fabric-example-mod"
+  },
+  "license": "MIT",
+  "icon": "assets/cataclysm/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "parzival.cataclysm.Cataclysm"
+    ],
+    "cardinal-components-entity": [
+      "parzival.cataclysm.index.CataclysmComponents"
+    ],
+    "client": [
+      "parzival.cataclysm.CataclysmClient"
+    ],
+    "fabric-datagen": [
+      "parzival.cataclysm.CataclysmDatagen"
+    ]
+  },
+  "mixins": [
+    "cataclysm.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "ratatouille": "*",
+    "arsenal": "*",
+    "cardinal-components": "*",
+    "malum": "*",
+    "lodestone": "*",
+    "blast": "*"
+  },
+  "custom": {
+    "mixin:ordering": {
+      "cataclysm.mixins.json": [
+        "arsenal.mixins.json"
+      ]
+    }
+  }
+}

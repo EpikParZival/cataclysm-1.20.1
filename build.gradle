@@ -1,0 +1,114 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	mavenCentral()
+	maven { url = "https://maven.ladysnake.org/releases" } // Cardinal Components
+}
+
+dependencies {
+	// Core
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+	// Cardinal Components
+	modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
+
+	// Local mods (JARs in /libs folder)
+	modImplementation files("libs/ratatouille-1.0.9-1.20.1.jar")
+	modImplementation files("libs/arsenal-0.1.5-1.20.1.jar")
+	modImplementation files("libs/lodestone-1.20.1-1.6.2.3f-fabric.jar")
+	modImplementation files("libs/malum-1.20.1-1.6.3.0b-fabric.jar")
+	modImplementation files("libs/blast-1.13.jar")
+}
+
+fabricApi {
+	configureDataGeneration {
+		client = true
+	}
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 17
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.archives_base_name}" }
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			artifactId = project.archives_base_name
+			from components.java
+		}
+	}
+}
+
+// Mods to copy into dev environment
+def localModJars = files(
+		"libs/ratatouille-1.0.9-1.20.1.jar",
+		"libs/arsenal-0.1.5-1.20.1.jar",
+		"libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
+		"libs/malum-1.20.1-1.6.3.0b-fabric.jar",
+		"libs/blast-1.13.jar"
+)
+
+tasks.named('runClient') {
+	doFirst {
+		copy {
+			from localModJars
+			into 'run/client/mods'
+		}
+	}
+}
+
+tasks.named('runServer') {
+	doFirst {
+		copy {
+			from localModJars
+			into 'run/server/mods'
+		}
+	}
+}
+
+loom {
+	runs {
+		client {
+			name = "Minecraft Client"
+			runDir = "run/client"
+			vmArgs.add("-Dfabric.dirs.mods=run/client/mods")
+		}
+		server {
+			name = "Minecraft Server"
+			runDir = "run/server"
+			vmArgs.add("-Dfabric.dirs.mods=run/server/mods")
+		}
+	}
+}

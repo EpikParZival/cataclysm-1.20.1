@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "cataclysm:block/default_cataclysm_block",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "cataclysm:block/default_cataclysm_block"
+    },
+    "facing=north": {
+      "model": "cataclysm:block/default_cataclysm_block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "cataclysm:block/default_cataclysm_block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "cataclysm:block/default_cataclysm_block",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "cataclysm:block/default_cataclysm_block",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
