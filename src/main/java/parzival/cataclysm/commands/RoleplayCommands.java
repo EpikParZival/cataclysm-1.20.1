@@ -16,6 +16,12 @@ public class RoleplayCommands {
             dispatcher.register(CommandManager.literal("ooc").executes(ctx -> {
                 return toggleIC(ctx, false);
             }));
+            dispatcher.register(CommandManager.literal("in-character").executes(ctx -> {
+                return toggleIC(ctx, true);
+            }));
+            dispatcher.register(CommandManager.literal("out-of-character").executes(ctx -> {
+                return toggleIC(ctx, false);
+            }));
         });
     }
 
