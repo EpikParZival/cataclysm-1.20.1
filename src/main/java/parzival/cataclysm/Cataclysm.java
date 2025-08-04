@@ -10,7 +10,7 @@ import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import parzival.cataclysm.commands.RoleplayCommands;
-import parzival.cataclysm.events.JoinLeaveHandler;
+import parzival.cataclysm.events.DeathMessageHandler;
 import parzival.cataclysm.events.ProximityChatHandler;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.item.CataclysmItemGroups;
@@ -39,7 +39,7 @@ public class Cataclysm implements ModInitializer {
 
 		RoleplayCommands.register();
 		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(new ProximityChatHandler());
-		JoinLeaveHandler.register();
+		DeathMessageHandler.register();
 
 		// Respawn effect transfer
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
