@@ -1,5 +1,6 @@
 package parzival.cataclysm.index;
 
+import ladysnake.blast.common.entity.BonesburrierEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;

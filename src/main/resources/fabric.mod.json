@@ -3,7 +3,7 @@
   "id": "cataclysm",
   "version": "0.2.1",
   "name": "Cataclysm",
-  "description": "A Content mod made for the Reality Libratum minecraft Server.",
+  "description": "A Content mod made for the Reality Libratum Minecraft Server.",
   "authors": [
     "Parzival"
   ],
@@ -18,9 +18,6 @@
   "entrypoints": {
     "main": [
       "parzival.cataclysm.Cataclysm"
-    ],
-    "cardinal-components-entity": [
-      "parzival.cataclysm.index.CataclysmComponents"
     ],
     "client": [
       "parzival.cataclysm.CataclysmClient"

@@ -1,6 +1,8 @@
 package parzival.cataclysm.block;
 
+import ladysnake.blast.common.block.BonesburrierBlock;
 import ladysnake.blast.common.block.StripminerBlock;
+import ladysnake.blast.common.entity.BonesburrierEntity;
 import ladysnake.blast.common.entity.StripminerEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.ItemStack;
@@ -35,16 +37,5 @@ public class CataclysmBlock extends StripminerBlock {
 
         // Otherwise, allow normal block usage
         return super.onUse(state, world, pos, player, hand, hit);
-    }
-
-    @Override
-    public BlockState getPlacementState(net.minecraft.item.ItemPlacementContext ctx) {
-        if (ctx.getPlayer() != null && ctx.getPlayer().isSneaking()) {
-            // Sneaking: face same direction player is facing (away from player)
-            return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing());
-        } else {
-            // Not sneaking: face towards player (opposite)
-            return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
-        }
     }
 }

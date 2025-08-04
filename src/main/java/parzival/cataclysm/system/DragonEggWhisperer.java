@@ -22,6 +22,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import org.spongepowered.asm.logging.ILogger;
+import parzival.cataclysm.index.CataclysmSounds;
 
 import java.util.*;
 
@@ -29,7 +31,7 @@ public class DragonEggWhisperer {
     private static final WeakHashMap<MinecraftServer, Map<UUID, Integer>> exposureTimers = new WeakHashMap<>();
     private static final Random random = new Random();
 
-    private static final int SCAN_RADIUS = 150;
+    private static final int SCAN_RADIUS = 5;
     private static final int MIN_COOLDOWN = 200;
     private static final int MAX_COOLDOWN = 1000;
 
@@ -158,7 +160,7 @@ public class DragonEggWhisperer {
     }
 
     private static void playWhisperSound(ServerPlayerEntity player) {
-        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.6f, 0.4f + random.nextFloat() * 0.4f);
+        player.getWorld().playSound(null, player.getBlockPos(), CataclysmSounds.FOR_WHOM_INTRO, SoundCategory.PLAYERS, 1.6f, 0.4f + random.nextFloat() * 0.4f);
     }
 
     private static boolean isNearAnyEgg(ServerPlayerEntity player) {
@@ -176,6 +178,7 @@ public class DragonEggWhisperer {
                 || isNearbyFurnaceWithEgg(player)
                 || isNearbyEntityHoldingEgg(player);
     }
+
 
     private static boolean playerHasEggAnywhere(ServerPlayerEntity player) {
         return player.getInventory().main.stream().anyMatch(DragonEggWhisperer::containsDragonEgg)

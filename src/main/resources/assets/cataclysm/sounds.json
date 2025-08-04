@@ -1,5 +1,17 @@
 {
-  "item.maligold_scythe.hit": {
-    "sounds": []
+  "for_whom_intro": {
+    "sounds": [
+      { "name": "cataclysm:for_whom_intro", "stream": true }
+    ]
+  },
+  "for_whom_loop": {
+    "sounds": [
+      { "name": "cataclysm:for_whom_loop", "stream": true }
+    ]
+  },
+  "for_whom_ending": {
+    "sounds": [
+      { "name": "cataclysm:for_whom_ending", "stream": true }
+    ]
   }
 }

@@ -11,6 +11,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.entity.SpearOfDivinityEntity;
 import parzival.cataclysm.item.MaligoldScytheItem;
 import parzival.cataclysm.item.SpearOfDivinityItem;
 
@@ -80,7 +81,7 @@ class ObscuriumDaggerItem extends SwordItem {
                 });
 
         public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity",
-                new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.6F,
+                new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f,
                         new FabricItemSettings().maxCount(1)
                 ) {
                     @Override

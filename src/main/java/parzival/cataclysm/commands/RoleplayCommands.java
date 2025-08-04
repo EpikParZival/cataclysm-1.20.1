@@ -1,38 +1,31 @@
 package parzival.cataclysm.commands;
 
-import com.mojang.brigadier.CommandDispatcher;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import parzival.cataclysm.components.RoleplayComponent;
-import parzival.cataclysm.index.CataclysmComponents;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import parzival.cataclysm.events.ChatModeHandler;
 
 public class RoleplayCommands {
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
+    public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            dispatcher.register(CommandManager.literal("ic").executes(ctx -> {
+                return toggleIC(ctx, true);
+            }));
+            dispatcher.register(CommandManager.literal("ooc").executes(ctx -> {
+                return toggleIC(ctx, false);
+            }));
+        });
+    }
 
-        // /ic
-        dispatcher.register(CommandManager.literal("ic")
-                .executes(ctx -> {
-                    ServerPlayerEntity player = ctx.getSource().getPlayer();
-                    assert player != null;
-                    RoleplayComponent comp = CataclysmComponents.ROLEPLAY.get(player);
-                    comp.setInCharacter(true);
-                    player.sendMessage(Text.literal("§aYou are now in-character."), false);
-                    return 1;
-                })
-        );
+    private static int toggleIC(CommandContext<ServerCommandSource> ctx, boolean isIC) throws CommandSyntaxException {
+        var player = ctx.getSource().getPlayer();
+        ChatModeHandler.setPlayerIC(player.getUuid(), isIC);
 
-        // /ooc
-        dispatcher.register(CommandManager.literal("ooc")
-                .executes(ctx -> {
-                    ServerPlayerEntity player = ctx.getSource().getPlayer();
-                    assert player != null;
-                    RoleplayComponent comp = CataclysmComponents.ROLEPLAY.get(player);
-                    comp.setInCharacter(false);
-                    player.sendMessage(Text.literal("§cYou are now out-of-character."), false);
-                    return 1;
-                })
-        );
+        ctx.getSource().sendFeedback(() -> {
+            return net.minecraft.text.Text.literal(isIC ? "You are now In-Character!" : "You are now Out-Of-Character!");
+        }, false);
+        return 1;
     }
 }
