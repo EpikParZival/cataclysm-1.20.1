@@ -11,116 +11,83 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.entity.SpearOfDivinityEntity;
 import parzival.cataclysm.item.MaligoldScytheItem;
 import parzival.cataclysm.item.SpearOfDivinityItem;
 
+public class CataclysmItems {
 
-class PollumItem extends Item {
-    public PollumItem(Settings settings) {
-        super(settings);
+    // ========= Items =========
+    public static final Item CATACLYSMIC_CORE = registerFormattedItem("cataclysmic_core", Formatting.AQUA);
+    public static final Item POLLUM = registerFormattedItem("pollum", Formatting.DARK_BLUE);
+    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
+    public static final Item FOLLY_RED_DYE = registerSimpleItem("folly_red_dye");
+    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
+
+    // ========= Weapons =========
+    public static final Item OBSCURIUM_DAGGER = registerItem(
+            "obscurium_dagger",
+            new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings())
+    );
+
+    public static final Item MALIGOLD_SCYTHE = registerItem(
+            "maligold_scythe",
+            new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f,
+                    new FabricItemSettings().maxCount(1)
+            )
+    );
+
+    public static final Item SPEAR_OF_DIVINITY = registerItem(
+            "spear_of_divinity",
+            new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f,
+                    new FabricItemSettings().maxCount(1)
+            )
+    );
+
+    // ========= ItemGroup Modifications =========
+    private static void IngredientTab(FabricItemGroupEntries entries) {
+        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
+        entries.addAfter(Items.NETHER_STAR, POLLUM);
+        entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
+        entries.addAfter(Items.RED_DYE, FOLLY_RED_DYE);
+        entries.addAfter(Items.AMETHYST_SHARD, CURSED_AMETHYST_SHARD);
     }
 
-    @Override
-    public Text getName(ItemStack stack) {
-        return Text.translatable(this.getTranslationKey(stack)).formatted(Formatting.DARK_BLUE);
+    private static void CombatTab(FabricItemGroupEntries entries) {
+        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
+        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
+        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
+    }
+
+    private static void RedstoneTab(FabricItemGroupEntries entries) {
+        entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
+    }
+
+    private static void NaturalTab(FabricItemGroupEntries entries) {
+        // Add your natural stuff later
+    }
+
+    public static void registerCataclysmItems() {
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(CataclysmItems::IngredientTab);
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(CataclysmItems::CombatTab);
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(CataclysmItems::NaturalTab);
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.REDSTONE).register(CataclysmItems::RedstoneTab);
+    }
+
+    // ========= Helper Methods =========
+    private static Item registerSimpleItem(String name) {
+        return registerItem(name, new Item(new FabricItemSettings()));
+    }
+
+    private static Item registerFormattedItem(String name, Formatting formatting) {
+        return registerItem(name, new Item(new FabricItemSettings()) {
+            @Override
+            public Text getName(ItemStack stack) {
+                return Text.translatable(this.getTranslationKey(stack)).formatted(formatting);
+            }
+        });
+    }
+
+    private static Item registerItem(String name, Item item) {
+        return Registry.register(Registries.ITEM, new Identifier(Cataclysm.MOD_ID, name), item);
     }
 }
-
-class CataclysmicCoreItem extends Item {
-    public CataclysmicCoreItem(Settings settings) {
-        super(settings);
-    }
-
-    @Override
-    public Text getName(ItemStack stack) {
-        return Text.translatable(this.getTranslationKey(stack)).formatted(Formatting.AQUA);
-    }
-}
-
-class MaligoldIngotItem extends Item {
-    public MaligoldIngotItem(Settings settings) {
-        super(settings);
-    }
-}
-
-class FollyRedDyeItem extends Item {
-    public FollyRedDyeItem(Settings settings) {
-        super(settings);
-    }
-}
-
-class ObscuriumDaggerItem extends SwordItem {
-    public ObscuriumDaggerItem(Settings settings) {
-        super(ToolMaterials.NETHERITE, 2, -2.0f, settings);
-    }
-}
-
-    public class CataclysmItems {
-        public static final Item CATACLYSMIC_CORE = registerItem("cataclysmic_core",
-                new CataclysmicCoreItem(new FabricItemSettings()));
-        public static final Item POLLUM = registerItem("pollum",
-                new PollumItem(new FabricItemSettings()));
-        public static final Item MALIGOLD_INGOT = registerItem("maligold_ingot",
-                new MaligoldIngotItem(new FabricItemSettings()));
-        public static final Item FOLLY_RED_DYE = registerItem("folly_red_dye",
-                new FollyRedDyeItem(new FabricItemSettings()));
-        public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger",
-                new ObscuriumDaggerItem(new FabricItemSettings()));
-
-
-        // Weapons
-        public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe",
-                new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f,
-                        new FabricItemSettings().maxCount(1)
-                ) {
-                    @Override
-                    public Text getName(ItemStack stack) {
-                        return Text.translatable(this.getTranslationKey(stack)).formatted(Formatting.GOLD);
-                    }
-                });
-
-        public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity",
-                new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f,
-                        new FabricItemSettings().maxCount(1)
-                ) {
-                    @Override
-                    public Text getName(ItemStack stack) {
-                        return Text.translatable(this.getTranslationKey(stack)).formatted(Formatting.DARK_RED);
-                    }
-                });
-
-        // Adds items to ingredient tab
-        private static void IngredientTabItemGroup(FabricItemGroupEntries entries) {
-            entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
-            entries.addAfter(Items.NETHER_STAR, POLLUM);
-            entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
-            entries.addAfter(Items.RED_DYE, FOLLY_RED_DYE);
-        }
-
-        private static void NaturalTabItemGroup(FabricItemGroupEntries entries) {
-        }
-
-        // Adds items to combat tab
-        private static void CombatTabItemGroup(FabricItemGroupEntries entries) {
-            entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
-            entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
-            entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
-        }
-
-        private static void RedstoneTabItemGroup(FabricItemGroupEntries entries) {
-            entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
-        }
-
-        public static void registerCataclysmItems() {
-            ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(CataclysmItems::IngredientTabItemGroup);
-            ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(CataclysmItems::CombatTabItemGroup);
-            ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(CataclysmItems::NaturalTabItemGroup);
-            ItemGroupEvents.modifyEntriesEvent(ItemGroups.REDSTONE).register(CataclysmItems::RedstoneTabItemGroup);
-        }
-
-        private static Item registerItem(String name, Item item) {
-            return Registry.register(Registries.ITEM, new Identifier(Cataclysm.MOD_ID, name), item);
-        }
-    }
-

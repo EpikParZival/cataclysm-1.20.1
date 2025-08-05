@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud"
+    },
+    "facing=west": {
+      "model": "cataclysm:block/small_cursed_amethyst_bud",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

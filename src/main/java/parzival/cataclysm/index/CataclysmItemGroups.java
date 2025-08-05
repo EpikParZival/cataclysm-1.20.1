@@ -1,4 +1,4 @@
-package parzival.cataclysm.item;
+package parzival.cataclysm.index;
 
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
@@ -9,8 +9,6 @@ import net.minecraft.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.index.CataclysmBlocks;
-import parzival.cataclysm.index.CataclysmItems;
 
 public class CataclysmItemGroups {
     public static final ItemGroup CATACLYSM_GROUP = Registry.register(Registries.ITEM_GROUP,
@@ -40,6 +38,13 @@ public class CataclysmItemGroups {
                         entries.add(CataclysmBlocks.REINFORCED_MALIGILDED_DEEPSLATE);
                         entries.add(CataclysmBlocks.CRACKED_MALIGILDED_DEEPSLATE_BRICKS);
                         entries.add(CataclysmBlocks.CRACKED_MALIGILDED_DEEPSLATE_TILES);
+                        entries.add(CataclysmBlocks.CURSED_AMETHYST_BLOCK);
+                        entries.add(CataclysmBlocks.BUDDING_CURSED_AMETHYST);
+                        entries.add(CataclysmBlocks.SMALL_CURSED_AMETHYST_BUD);
+                        entries.add(CataclysmBlocks.MEDIUM_CURSED_AMETHYST_BUD);
+                        entries.add(CataclysmBlocks.LARGE_CURSED_AMETHYST_BUD);
+                        entries.add(CataclysmBlocks.CURSED_AMETHYST_CLUSTER);
+                        entries.add(CataclysmItems.CURSED_AMETHYST_SHARD);
                         entries.add(CataclysmBlocks.MYRTLES_FOLLY);
                      //   entries.add(ModBlocks.CATACLYSM_BLOCK_DEFAULT_ONE);
 

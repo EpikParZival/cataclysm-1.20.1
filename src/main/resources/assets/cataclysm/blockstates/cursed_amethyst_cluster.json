@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "cataclysm:block/cursed_amethyst_cluster",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "cataclysm:block/cursed_amethyst_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "cataclysm:block/cursed_amethyst_cluster",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "cataclysm:block/cursed_amethyst_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "cataclysm:block/cursed_amethyst_cluster"
+    },
+    "facing=west": {
+      "model": "cataclysm:block/cursed_amethyst_cluster",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

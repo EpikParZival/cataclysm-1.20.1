@@ -47,6 +47,30 @@ public class CataclysmBlocks {
             new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
 
 
+    public static final Block CURSED_AMETHYST_BLOCK = registerBlock(
+            "cursed_amethyst_block",
+            new Block(FabricBlockSettings.copyOf(Blocks.AMETHYST_BLOCK)));
+    public static final Block BUDDING_CURSED_AMETHYST = registerBlock(
+            "budding_cursed_amethyst",
+            new AmethystBlock(FabricBlockSettings.copyOf(Blocks.BUDDING_AMETHYST)));
+    public static final Block SMALL_CURSED_AMETHYST_BUD = registerBlock(
+            "small_cursed_amethyst_bud",
+            new AmethystClusterBlock(3, 4,
+                    FabricBlockSettings.copyOf(Blocks.SMALL_AMETHYST_BUD)));
+    public static final Block MEDIUM_CURSED_AMETHYST_BUD = registerBlock(
+            "medium_cursed_amethyst_bud",
+            new AmethystClusterBlock(4, 3,
+                    FabricBlockSettings.copyOf(Blocks.MEDIUM_AMETHYST_BUD)));
+    public static final Block LARGE_CURSED_AMETHYST_BUD = registerBlock(
+            "large_cursed_amethyst_bud",
+            new AmethystClusterBlock(5, 3,
+                    FabricBlockSettings.copyOf(Blocks.LARGE_AMETHYST_BUD)));
+    public static final Block CURSED_AMETHYST_CLUSTER = registerBlock(
+            "cursed_amethyst_cluster",
+            new AmethystClusterBlock(7, 3,
+                    FabricBlockSettings.copyOf(Blocks.AMETHYST_CLUSTER)));
+
+
 
     private static Block registerBlock(String name, Block block) {
         registerBlockItem(name, block);
