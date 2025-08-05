@@ -2,16 +2,18 @@ package parzival.cataclysm;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.GameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import parzival.cataclysm.commands.RoleplayCommands;
-import parzival.cataclysm.events.DeathMessageHandler;
 import parzival.cataclysm.events.ProximityChatHandler;
+import parzival.cataclysm.events.ProximityDeathHandler;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.item.CataclysmItemGroups;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
@@ -39,7 +41,14 @@ public class Cataclysm implements ModInitializer {
 
 		RoleplayCommands.register();
 		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(new ProximityChatHandler());
-		DeathMessageHandler.register();
+		ProximityDeathHandler.register();
+
+
+		ServerLifecycleEvents.SERVER_STARTED.register(minecraftServer -> {
+			minecraftServer.getGameRules()
+					.get(GameRules.SHOW_DEATH_MESSAGES)
+					.set(false, minecraftServer);
+		});
 
 		// Respawn effect transfer
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
