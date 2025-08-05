@@ -15,7 +15,7 @@ import parzival.cataclysm.commands.RoleplayCommands;
 import parzival.cataclysm.events.ProximityChatHandler;
 import parzival.cataclysm.events.ProximityDeathHandler;
 import parzival.cataclysm.index.*;
-import parzival.cataclysm.item.CataclysmItemGroups;
+import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
 import parzival.cataclysm.system.DragonEggWhisperer;
 
