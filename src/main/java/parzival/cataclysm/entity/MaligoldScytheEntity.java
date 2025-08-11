@@ -27,7 +27,6 @@ public class MaligoldScytheEntity extends PersistentProjectileEntity {
         if (!this.getWorld().isClient) {
             entityHitResult.getEntity().damage(DamageTypes.THROWN(this, this.getOwner()), 8.0F);
 
-            // Spawn cursed flame particles on hit
             for (int i = 0; i < 10; i++) {
                 double x = this.getX() + (this.random.nextDouble() - 0.5);
                 double y = this.getY() + (this.random.nextDouble() - 0.5);
@@ -35,7 +34,7 @@ public class MaligoldScytheEntity extends PersistentProjectileEntity {
                 this.getWorld().addParticle(ParticleTypes.DRAGON_BREATH, x, y, z, 0, 0.1, 0);
             }
 
-            this.discard(); // Remove the entity after hit
+            this.discard();
         }
     }
 
@@ -53,7 +52,6 @@ public class MaligoldScytheEntity extends PersistentProjectileEntity {
         super.tick();
 
         if (this.getWorld().isClient) {
-            // Spin effect
             this.setYaw(this.getYaw() + 30f);
         }
     }

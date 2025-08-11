@@ -10,10 +10,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 // import parzival.cataclysm.entity.CustomFallingBlockEntity;
-import parzival.cataclysm.entity.CataclysmEntity;
-import parzival.cataclysm.entity.DefaultCataclysmEntity;
-import parzival.cataclysm.entity.EarthCataclysmEntity;
-import parzival.cataclysm.entity.SpearOfDivinityEntity;
+import parzival.cataclysm.entity.*;
 
 public class CataclysmEntities {
 
@@ -37,7 +34,7 @@ public class CataclysmEntities {
                             .build()
             ); */
 
-    public static final EntityType<DefaultCataclysmEntity> DEFAULT_CATACLYSM_ENTITY =
+/*    public static final EntityType<DefaultCataclysmEntity> DEFAULT_CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("default_cataclysm_entity"),
@@ -46,17 +43,28 @@ public class CataclysmEntities {
                             .trackRangeBlocks(64)
                             .trackedUpdateRate(10)
                             .build()
-            );
-    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
+            ); */
+
+    public static final EntityType<FallingSpinningBlockEntity> FALLING_SPINNING_BLOCK = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier("cataclysm", "falling_spinning_block"),
+            FabricEntityTypeBuilder.<FallingSpinningBlockEntity>create(SpawnGroup.MISC, FallingSpinningBlockEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.0f, 1.0f)) // block size
+                    .trackRangeBlocks(255)
+                    .trackedUpdateRate(10)
+                    .build()
+    );
+
+/*    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("earth_cataclysm_entity"),
                     FabricEntityTypeBuilder.create(SpawnGroup.MISC, EarthCataclysmEntity::new)
                             .dimensions(EntityType.TNT.getDimensions())
-                            .trackRangeBlocks(64)
+                            .trackRangeBlocks(255)
                             .trackedUpdateRate(10)
                             .build()
-            );
+            ); */
 
     public static void register() {
         // This method can be called in your mod initializer to ensure class is loaded

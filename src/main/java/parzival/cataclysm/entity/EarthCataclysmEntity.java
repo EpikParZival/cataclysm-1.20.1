@@ -1,4 +1,4 @@
-package parzival.cataclysm.entity;
+/* package parzival.cataclysm.entity;
 
 import ladysnake.blast.common.entity.StripminerEntity;
 import net.minecraft.block.BlockState;
@@ -34,7 +34,6 @@ public class EarthCataclysmEntity extends CataclysmEntity {
             Vec3d pos = this.getPos();
             World world = this.getWorld();
 
-            // Directly call static explosion method with proper parameters:
             DefaultCataclysmExplosion.explode(world, this.getBlockPos(), Direction.UP);
 
             this.discard();
@@ -44,7 +43,7 @@ public class EarthCataclysmEntity extends CataclysmEntity {
 
     @Override
     public int getPower() {
-        return 4; // Customize as needed, or add tiers/themes later
+        return 4;
     }
     private final BlockState blockState = CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK.getDefaultState();
 
@@ -59,4 +58,4 @@ public class EarthCataclysmEntity extends CataclysmEntity {
     public int getFuse() {
         return fuse;
     }
-}
+} */

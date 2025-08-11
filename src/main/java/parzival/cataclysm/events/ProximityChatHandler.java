@@ -12,27 +12,27 @@ public class ProximityChatHandler implements ServerMessageEvents.AllowChatMessag
 
     @Override
     public boolean allowChatMessage(SignedMessage signedMessage, ServerPlayerEntity sender, MessageType.Parameters parameters) {
-        boolean isIC = ChatModeHandler.isPlayerIC(sender.getUuid());
+        boolean senderIsIC = ChatModeHandler.isPlayerIC(sender.getUuid());
 
-        // Global chat if not in IC
-        if (!isIC) {
-            return true;
-        }
-
-        // Proximity chat
         Text content = signedMessage.getContent();
         String rawMessage = content.getString();
 
-        for (ServerPlayerEntity player : sender.getServer().getPlayerManager().getPlayerList()) {
-            if (player.getWorld() == sender.getWorld()) {
-                double dist = player.getPos().distanceTo(sender.getPos());
-                if (dist <= PROX_RANGE) {
+        if (senderIsIC) {
+            for (ServerPlayerEntity player : sender.getServer().getPlayerManager().getPlayerList()) {
+                if (player.getWorld() == sender.getWorld() &&
+                        player.getPos().distanceTo(sender.getPos()) <= PROX_RANGE &&
+                        ChatModeHandler.isPlayerIC(player.getUuid())) {
                     player.sendMessage(Text.literal("<" + sender.getEntityName() + "> " + rawMessage), false);
                 }
             }
+            return false;
+        } else {
+            for (ServerPlayerEntity player : sender.getServer().getPlayerManager().getPlayerList()) {
+                if (!ChatModeHandler.isPlayerIC(player.getUuid())) {
+                    player.sendMessage(Text.literal("<" + sender.getEntityName() + "> " + rawMessage), false);
+                }
+            }
+            return false;
         }
-
-        // Block vanilla global broadcast
-        return false;
     }
 }

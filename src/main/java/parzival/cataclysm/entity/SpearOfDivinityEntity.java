@@ -25,12 +25,12 @@ public class SpearOfDivinityEntity  extends AnchorbladeEntity {
         this.setNoGravity(false);
     }
 
-    public ItemStack getTrackedItemCustom() {
+/*    public ItemStack getTrackedItemCustom() {
         return new ItemStack(CataclysmItems.SPEAR_OF_DIVINITY);
     }
 
     @Override
     public ItemStack getStack() {
         return new ItemStack(CataclysmItems.SPEAR_OF_DIVINITY);
-    }
+    } */
 }

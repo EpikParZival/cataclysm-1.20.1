@@ -20,8 +20,14 @@ import java.util.*;
 public class SpinKnockbackHandler {
 
     private static final Map<UUID, Float> lastYaw = new HashMap<>();
-    private static final Map<UUID, Float> accumulatedYaw = new HashMap<>();
+    private static final Map<UUID, Integer> spinSteps = new HashMap<>();
     private static final Map<UUID, Long> lastSpinTime = new HashMap<>();
+
+    private static final float SPIN_STEP_DEGREES = 22.5f;
+
+    private static final float KNOCKBACK_PER_STEP = 0.2f;
+
+    private static final long SPIN_TIMEOUT_MS = 650;
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(SpinKnockbackHandler::onTick);
@@ -35,17 +41,17 @@ public class SpinKnockbackHandler {
             UUID id = player.getUuid();
             float currentYaw = normalizeYaw(player.getYaw());
             float previousYaw = lastYaw.getOrDefault(id, currentYaw);
-            float deltaYaw = shortestYawDelta(previousYaw, currentYaw);
+            float deltaYaw = Math.abs(shortestYawDelta(previousYaw, currentYaw));
 
-            if (Math.abs(deltaYaw) > 1) {
-                float accumulated = accumulatedYaw.getOrDefault(id, 0f) + Math.abs(deltaYaw);
-                accumulatedYaw.put(id, accumulated);
+            if (deltaYaw >= SPIN_STEP_DEGREES) {
+                int stepsGained = (int) (deltaYaw / SPIN_STEP_DEGREES);
+                int totalSteps = spinSteps.getOrDefault(id, 0) + stepsGained;
+                spinSteps.put(id, totalSteps);
                 lastSpinTime.put(id, now);
             }
 
-            // decay if older than 3 seconds
-            if (now - lastSpinTime.getOrDefault(id, 0L) > 3000) {
-                accumulatedYaw.put(id, 0f);
+            if (now - lastSpinTime.getOrDefault(id, 0L) > SPIN_TIMEOUT_MS) {
+                spinSteps.put(id, 0);
             }
 
             lastYaw.put(id, currentYaw);
@@ -56,23 +62,37 @@ public class SpinKnockbackHandler {
         if (!(entity instanceof LivingEntity target)) return ActionResult.PASS;
 
         UUID id = player.getUuid();
-        float accumulated = accumulatedYaw.getOrDefault(id, 0f);
+        long now = System.currentTimeMillis();
 
-        if (accumulated <= 0) return ActionResult.PASS;
+        if (now - lastSpinTime.getOrDefault(id, 0L) > SPIN_TIMEOUT_MS) {
+            spinSteps.put(id, 0);
+        }
 
-        float knockbackMultiplier = 1.0f + (accumulated / 180f);
+        int steps = spinSteps.getOrDefault(id, 0);
+        if (steps <= 0) return ActionResult.PASS;
+
+        float knockbackMultiplier = 1.0f + (steps * KNOCKBACK_PER_STEP);
+
         Vec3d direction = target.getPos().subtract(player.getPos()).normalize();
         Vec3d knockback = direction.multiply(0.5 * knockbackMultiplier);
 
         target.addVelocity(knockback.x, 0.1, knockback.z);
         target.velocityModified = true;
 
-        accumulatedYaw.put(id, 0f);
+        spinSteps.put(id, 0);
 
         world.playSound(null, player.getBlockPos(), SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 1f, 1f);
 
         if (world instanceof ServerWorld serverWorld) {
-            serverWorld.spawnParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 1, target.getZ(), 10 + (int)(accumulated / 10), 0.3, 0.3, 0.3, 0.1);
+            serverWorld.spawnParticles(
+                    ParticleTypes.CRIT,
+                    target.getX(),
+                    target.getY() + 1,
+                    target.getZ(),
+                    10 + (steps * 2),
+                    0.3, 0.3, 0.3,
+                    0.1
+            );
         }
 
         return ActionResult.PASS;

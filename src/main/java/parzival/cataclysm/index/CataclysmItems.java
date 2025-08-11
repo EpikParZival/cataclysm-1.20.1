@@ -16,15 +16,13 @@ import parzival.cataclysm.item.SpearOfDivinityItem;
 
 public class CataclysmItems {
 
-    // ========= Items =========
-    public static final Item CATACLYSMIC_CORE = registerFormattedItem("cataclysmic_core", Formatting.AQUA);
+//    public static final Item CATACLYSMIC_CORE = registerFormattedItem("cataclysmic_core", Formatting.AQUA);
     public static final Item POLLUM = registerFormattedItem("pollum", Formatting.DARK_BLUE);
-    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
+//    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
     public static final Item FOLLY_RED_DYE = registerSimpleItem("folly_red_dye");
-    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
+//    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
 
-    // ========= Weapons =========
-    public static final Item OBSCURIUM_DAGGER = registerItem(
+/*    public static final Item OBSCURIUM_DAGGER = registerItem(
             "obscurium_dagger",
             new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings())
     );
@@ -41,29 +39,27 @@ public class CataclysmItems {
             new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f,
                     new FabricItemSettings().maxCount(1)
             )
-    );
+    ); */
 
-    // ========= ItemGroup Modifications =========
     private static void IngredientTab(FabricItemGroupEntries entries) {
-        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
+//        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
         entries.addAfter(Items.NETHER_STAR, POLLUM);
-        entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
+//        entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
         entries.addAfter(Items.RED_DYE, FOLLY_RED_DYE);
-        entries.addAfter(Items.AMETHYST_SHARD, CURSED_AMETHYST_SHARD);
+//        entries.addAfter(Items.AMETHYST_SHARD, CURSED_AMETHYST_SHARD);
     }
 
     private static void CombatTab(FabricItemGroupEntries entries) {
-        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
-        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
-        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
+//        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
+//        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
+//        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
     }
 
     private static void RedstoneTab(FabricItemGroupEntries entries) {
-        entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
+//        entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
     }
 
     private static void NaturalTab(FabricItemGroupEntries entries) {
-        // Add your natural stuff later
     }
 
     public static void registerCataclysmItems() {
@@ -73,7 +69,6 @@ public class CataclysmItems {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.REDSTONE).register(CataclysmItems::RedstoneTab);
     }
 
-    // ========= Helper Methods =========
     private static Item registerSimpleItem(String name) {
         return registerItem(name, new Item(new FabricItemSettings()));
     }

@@ -15,7 +15,7 @@ import parzival.cataclysm.index.CataclysmItems;
 
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
-    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
+/*    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
     public BakedModel useMaligoldScytheModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
         if (stack.isOf(CataclysmItems.MALIGOLD_SCYTHE) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
             return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_handheld", "inventory"));
@@ -28,7 +28,7 @@ public abstract class ItemRendererMixin {
             return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "spear_of_divinity_handheld", "inventory"));
         }
         return value;
-    }
+    } */
     @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
     public BakedModel usePollumModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
         if (stack.isOf(CataclysmItems.POLLUM) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
@@ -36,11 +36,11 @@ public abstract class ItemRendererMixin {
         }
         return value;
     }
-    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
+/*    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
     public BakedModel useObscuriumDagger(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
         if (stack.isOf(CataclysmItems.OBSCURIUM_DAGGER) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
             return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "obscurium_dagger_handheld", "inventory"));
         }
         return value;
-    }
+    } */
 }

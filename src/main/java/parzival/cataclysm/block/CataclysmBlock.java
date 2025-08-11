@@ -1,4 +1,4 @@
-package parzival.cataclysm.block;
+/* package parzival.cataclysm.block;
 
 import ladysnake.blast.common.block.BonesburrierBlock;
 import ladysnake.blast.common.block.StripminerBlock;
@@ -15,7 +15,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-import static parzival.cataclysm.index.CataclysmEntities.DEFAULT_CATACLYSM_ENTITY;
+ import static parzival.cataclysm.index.CataclysmEntities.DEFAULT_CATACLYSM_ENTITY;
 
 public class CataclysmBlock extends StripminerBlock {
 
@@ -30,12 +30,10 @@ public class CataclysmBlock extends StripminerBlock {
                               Hand hand, BlockHitResult hit) {
         ItemStack stack = player.getStackInHand(hand);
 
-        // Disallow flint and steel / fire charge interaction
         if (stack.isOf(Items.FLINT_AND_STEEL) || stack.isOf(Items.FIRE_CHARGE)) {
             return ActionResult.PASS; // Ignore the interaction
         }
 
-        // Otherwise, allow normal block usage
         return super.onUse(state, world, pos, player, hand, hit);
     }
-}
+} */

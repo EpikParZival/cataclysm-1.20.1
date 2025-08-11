@@ -1,4 +1,4 @@
-package parzival.cataclysm.client.render;
+/* package parzival.cataclysm.client.render;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.OverlayTexture;
@@ -58,4 +58,4 @@ public abstract class CataclysmEntityRenderer<D extends CataclysmEntity> extends
     public abstract Identifier getTexture(DefaultCataclysmEntity entity);
 
     public abstract Identifier getTexture(EarthCataclysmEntity entity);
-}
+} */

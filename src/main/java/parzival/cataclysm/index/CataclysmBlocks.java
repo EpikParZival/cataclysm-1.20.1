@@ -10,12 +10,12 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
-import parzival.cataclysm.block.DefaultCataclysmBlock;
+//import parzival.cataclysm.block.DefaultCataclysmBlock;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.block.EarthCataclysmBlock;
+//import parzival.cataclysm.block.EarthCataclysmBlock;
 
 public class CataclysmBlocks {
-    public static final Block MALIGILDED_DEEPSLATE = registerBlock("maligilded_deepslate",
+   /* public static final Block MALIGILDED_DEEPSLATE = registerBlock("maligilded_deepslate",
             new PillarBlock(FabricBlockSettings.copyOf(Blocks.DEEPSLATE).sounds(BlockSoundGroup.LODESTONE).strength(30)));
     public static final Block COBBLED_MALIGILDED_DEEPSLATE = registerBlock("cobbled_maligilded_deepslate",
             new Block(FabricBlockSettings.copyOf(Blocks.COBBLED_DEEPSLATE).sounds(BlockSoundGroup.LODESTONE).strength(30)));
@@ -32,7 +32,7 @@ public class CataclysmBlocks {
     public static final Block CRACKED_MALIGILDED_DEEPSLATE_BRICKS = registerBlock("cracked_maligilded_deepslate_bricks",
             new Block(FabricBlockSettings.copyOf(Blocks.CRACKED_DEEPSLATE_BRICKS).sounds(BlockSoundGroup.LODESTONE).strength(30)));
     public static final Block CRACKED_MALIGILDED_DEEPSLATE_TILES = registerBlock("cracked_maligilded_deepslate_tiles",
-            new Block(FabricBlockSettings.copyOf(Blocks.CRACKED_DEEPSLATE_TILES).sounds(BlockSoundGroup.LODESTONE).strength(30)));
+            new Block(FabricBlockSettings.copyOf(Blocks.CRACKED_DEEPSLATE_TILES).sounds(BlockSoundGroup.LODESTONE).strength(30))); */
 
     public static final Block MYRTLES_FOLLY = registerBlock("myrtles_folly",
             new FlowerBlock(StatusEffects.HEALTH_BOOST, 10,
@@ -41,13 +41,13 @@ public class CataclysmBlocks {
             new FlowerPotBlock(MYRTLES_FOLLY,FabricBlockSettings.copyOf(Blocks.POTTED_POPPY).nonOpaque()));
 
 
-    public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
+  /*  public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
             new DefaultCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.DEFAULT_CATACLYSM_ENTITY));
     public static final Block EARTH_CATACLYSM_BLOCK = registerBlock("earth_cataclysm_block",
-            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
+            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY)); */
 
 
-    public static final Block CURSED_AMETHYST_BLOCK = registerBlock(
+/*    public static final Block CURSED_AMETHYST_BLOCK = registerBlock(
             "cursed_amethyst_block",
             new Block(FabricBlockSettings.copyOf(Blocks.AMETHYST_BLOCK)));
     public static final Block BUDDING_CURSED_AMETHYST = registerBlock(
@@ -68,7 +68,7 @@ public class CataclysmBlocks {
     public static final Block CURSED_AMETHYST_CLUSTER = registerBlock(
             "cursed_amethyst_cluster",
             new AmethystClusterBlock(7, 3,
-                    FabricBlockSettings.copyOf(Blocks.AMETHYST_CLUSTER)));
+                    FabricBlockSettings.copyOf(Blocks.AMETHYST_CLUSTER))); */
 
 
 

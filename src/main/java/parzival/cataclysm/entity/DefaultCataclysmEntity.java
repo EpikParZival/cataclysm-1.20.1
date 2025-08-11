@@ -1,4 +1,4 @@
-package parzival.cataclysm.entity;
+/* package parzival.cataclysm.entity;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
@@ -12,7 +12,6 @@ import parzival.cataclysm.index.CataclysmBlocks;
 public class DefaultCataclysmEntity extends CataclysmEntity {
     private int fuse = 120;
 
-    // Constructor used by FabricEntityTypeBuilder::create — exact generic type here
     public DefaultCataclysmEntity(EntityType<DefaultCataclysmEntity> entityType, World world) {
         super(entityType, world, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK.getDefaultState());
     }
@@ -34,7 +33,6 @@ public class DefaultCataclysmEntity extends CataclysmEntity {
         if (!this.getWorld().isClient) {
             Vec3d pos = this.getPos();
             World world = this.getWorld();
-            // The explode method now takes just World and BlockPos, Direction per your fix
             DefaultCataclysmExplosion.explode(world, this.getBlockPos(), Direction.UP);
             this.discard();
         }
@@ -42,7 +40,7 @@ public class DefaultCataclysmEntity extends CataclysmEntity {
 
     @Override
     public int getPower() {
-        return 4; // Or dynamic based on tier later
+        return 4;
     }
 
     public void setFuse(int fuse) {
@@ -52,4 +50,4 @@ public class DefaultCataclysmEntity extends CataclysmEntity {
     public int getFuse() {
         return fuse;
     }
-}
+} */

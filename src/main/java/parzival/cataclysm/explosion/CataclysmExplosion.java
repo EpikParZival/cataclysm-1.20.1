@@ -1,8 +1,8 @@
 package parzival.cataclysm.explosion;
 
-import ladysnake.blast.common.entity.ShrapnelBlockEntity;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
@@ -14,6 +14,11 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import parzival.cataclysm.entity.FallingSpinningBlockEntity;
+import parzival.cataclysm.index.CataclysmEntities;
+import parzival.cataclysm.network.CataclysmNetworking;
+import team.lodestar.lodestone.handlers.ScreenshakeHandler;
+import team.lodestar.lodestone.systems.screenshake.ScreenshakeInstance;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,7 +28,7 @@ public class CataclysmExplosion {
     private static final Set<Entity> entitiesWithSmokeTrail = new HashSet<>();
     private static final double MAX_TRAVEL_DISTANCE = 150.0;
 
-    private static final Map<ShrapnelBlockEntity, BlockPos> shrapnelTargets = new HashMap<>();
+    private static final Map<FallingSpinningBlockEntity, BlockPos> spinningBlockTargets = new HashMap<>();
 
     public static void explode(World world, BlockPos targetPos, Direction direction) {
         int explosionSize = 9;
@@ -47,7 +52,13 @@ public class CataclysmExplosion {
                 0.5F);
 
         spawnFlashParticle(world, targetPos);
+
+        int shakeDurationTicks = 20;
+        if (!world.isClient && world instanceof ServerWorld serverWorld) {
+            CataclysmNetworking.sendScreenShakePacketToPlayers(serverWorld, targetPos, shakeDurationTicks);
+        }
     }
+
 
     private static void spawnFlashParticle(World world, BlockPos targetPos) {
         if (!world.isClient) return;
@@ -70,7 +81,14 @@ public class CataclysmExplosion {
             BlockState blockState = world.getBlockState(pos);
             if (blockState.isAir()) continue;
 
-            ShrapnelBlockEntity shrapnel = ShrapnelBlockEntity.spawnFromBlock(world, pos, blockState, null);
+            FallingSpinningBlockEntity spinningBlock = FallingSpinningBlockEntity.spawn(
+                    CataclysmEntities.FALLING_SPINNING_BLOCK,
+                    world,
+                    pos,
+                    blockState
+            );
+
+            if (spinningBlock == null) continue;
 
             Vec3d blockPosVec = Vec3d.ofCenter(pos);
             Vec3d adjustedDirection = blockPosVec.subtract(explosionCenterVec).normalize().add(directionVector).normalize();
@@ -81,29 +99,28 @@ public class CataclysmExplosion {
             double velocityY = adjustedDirection.y * (distance / 10.0) + random.nextDouble();
             double velocityZ = adjustedDirection.z * (distance / 10.0) + (random.nextDouble() - 0.5) * 0.5;
 
-            shrapnel.setVelocity(velocityX, velocityY, velocityZ);
-            shrapnel.setHurtEntities(6, 6);
-            shrapnel.setNoGravity(false);
+            spinningBlock.setVelocity(velocityX, velocityY, velocityZ);
+            spinningBlock.velocityModified = true;
+            spinningBlock.setNoGravity(true);
 
-            // Assign target landing spot
-            BlockPos landingSpot = findNearestLandingSpot(world, pos, 3);
+            BlockPos landingSpot = findNearestLandingSpot(world, pos);
             if (landingSpot != null) {
-                shrapnelTargets.put(shrapnel, landingSpot);
+                spinningBlockTargets.put(spinningBlock, landingSpot);
             }
 
-            world.spawnEntity(shrapnel);
-            addEntityToSmokeTrail(shrapnel, blockState);
+            world.spawnEntity(spinningBlock);
+            addEntityToSmokeTrail(spinningBlock, blockState);
         }
     }
 
-    private static BlockPos findNearestLandingSpot(World world, BlockPos origin, int radius) {
+    private static BlockPos findNearestLandingSpot(World world, BlockPos origin) {
         BlockPos.Mutable mutable = new BlockPos.Mutable();
         double closestDistance = Double.MAX_VALUE;
         BlockPos closestSpot = null;
 
         for (BlockPos candidate : BlockPos.iterate(
-                origin.add(-radius, -radius, -radius),
-                origin.add(radius, radius, radius))) {
+                origin.add(-3, -3, -3),
+                origin.add(3, 3, 3))) {
             mutable.set(candidate);
             BlockPos below = candidate.down();
 
@@ -153,21 +170,19 @@ public class CataclysmExplosion {
                     world.addParticle(particle, pos.x, pos.y, pos.z, 0, 0, 0);
                 }
 
-                // Make shrapnel slide towards landing spot
-                if (entity instanceof ShrapnelBlockEntity shrapnel) {
-                    BlockPos target = shrapnelTargets.get(shrapnel);
-                    if (target != null && shrapnel.isOnGround()) {
+                if (entity instanceof FallingSpinningBlockEntity spinningBlock) {
+                    BlockPos target = spinningBlockTargets.get(spinningBlock);
+                    if (target != null && spinningBlock.isOnGround()) {
                         Vec3d targetCenter = Vec3d.ofCenter(target);
                         Vec3d direction = targetCenter.subtract(pos).normalize().multiply(0.2);
-                        shrapnel.setVelocity(direction);
-                        shrapnel.velocityModified = true;
+                        spinningBlock.setVelocity(direction);
+                        spinningBlock.velocityModified = true;
 
-                        // Snap into place if very close
                         if (pos.distanceTo(targetCenter) < 0.3) {
-                            shrapnel.discard();
-                            world.setBlockState(target, shrapnel.getBlockState(), 3);
-                            shrapnelTargets.remove(shrapnel);
-                            toRemove.add(shrapnel);
+                            spinningBlock.discard();
+                            world.setBlockState(target, spinningBlock.getBlockStateAtPos(), 3);
+                            spinningBlockTargets.remove(spinningBlock);
+                            toRemove.add(spinningBlock);
                         }
                     }
                 }
@@ -183,12 +198,22 @@ public class CataclysmExplosion {
     private static ParticleEffect getEntitySpecificParticle(Entity entity) {
         if (entity.getCustomName() != null) {
             String name = entity.getCustomName().getString();
-            if (name.equals("Lava")) return ParticleTypes.DRIPPING_LAVA;
-            if (name.equals("Water")) return ParticleTypes.DRIPPING_WATER;
-            if (name.equals("Powder Snow")) return ParticleTypes.SNOWFLAKE;
-            if (name.equals("Honey Block")) return ParticleTypes.DRIPPING_HONEY;
+            switch (name) {
+                case "Lava" -> {
+                    return ParticleTypes.DRIPPING_LAVA;
+                }
+                case "Water" -> {
+                    return ParticleTypes.DRIPPING_WATER;
+                }
+                case "Powder Snow" -> {
+                    return ParticleTypes.SNOWFLAKE;
+                }
+                case "Honey Block" -> {
+                    return ParticleTypes.DRIPPING_HONEY;
+                }
+            }
         }
-        return ParticleTypes.CAMPFIRE_COSY_SMOKE;
+        return ParticleTypes.CAMPFIRE_SIGNAL_SMOKE;
     }
 
     private static void applyEntityPhysics(World world, BlockPos explosionCenter, int radius, Direction direction) {
@@ -201,7 +226,7 @@ public class CataclysmExplosion {
                 Vec3d.ofCenter(explosionCenter).add(radius, radius, radius)
         );
 
-        List<Entity> nearbyEntities = world.getEntitiesByClass(Entity.class, affectedArea, entity -> !(entity instanceof ShrapnelBlockEntity));
+        List<Entity> nearbyEntities = world.getEntitiesByClass(Entity.class, affectedArea, entity -> !(entity instanceof FallingSpinningBlockEntity));
 
         for (Entity entity : nearbyEntities) {
             Vec3d entityPos = entity.getPos();
@@ -230,10 +255,10 @@ public class CataclysmExplosion {
                 Vec3d.ofCenter(explosionCenter).add(radius, radius, radius)
         );
 
-        List<ShrapnelBlockEntity> fallingShrapnels = world.getEntitiesByClass(ShrapnelBlockEntity.class, affectedArea, entity -> true);
+        List<FallingSpinningBlockEntity> fallingBlocks = world.getEntitiesByClass(FallingSpinningBlockEntity.class, affectedArea, entity -> true);
 
-        for (ShrapnelBlockEntity shrapnel : fallingShrapnels) {
-            Vec3d entityPos = shrapnel.getPos();
+        for (FallingSpinningBlockEntity spinningBlock : fallingBlocks) {
+            Vec3d entityPos = spinningBlock.getPos();
             Vec3d adjustedDirection = entityPos.subtract(explosionCenterVec).normalize().add(directionVector).normalize();
 
             double distance = Math.min(explosionCenterVec.distanceTo(entityPos), MAX_TRAVEL_DISTANCE);
@@ -242,9 +267,9 @@ public class CataclysmExplosion {
             double velocityZ = adjustedDirection.z * (distance / 10.0) + (random.nextDouble() - 0.5) * 0.5;
 
             Vec3d velocity = new Vec3d(velocityX, velocityY, velocityZ);
-            shrapnel.setVelocity(velocity);
-            shrapnel.velocityModified = true;
-            world.addParticle(ParticleTypes.EXPLOSION, shrapnel.getX(), shrapnel.getY(), shrapnel.getZ(), 0, 0, 0);
+            spinningBlock.setVelocity(velocity);
+            spinningBlock.velocityModified = true;
+            world.addParticle(ParticleTypes.EXPLOSION, spinningBlock.getX(), spinningBlock.getY(), spinningBlock.getZ(), 0, 0, 0);
         }
     }
 

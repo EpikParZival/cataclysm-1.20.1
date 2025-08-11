@@ -1,4 +1,4 @@
-package parzival.cataclysm.entity;
+/* package parzival.cataclysm.entity;
 
 import ladysnake.blast.common.entity.StripminerEntity;
 import net.minecraft.block.BlockState;
@@ -12,13 +12,11 @@ public class CataclysmEntity extends StripminerEntity {
     private final BlockState blockState;
     private int power = 9;
 
-    // Constructor used by FabricEntityTypeBuilder::create — must have exact EntityType<CataclysmEntity>
     public CataclysmEntity(EntityType<CataclysmEntity> type, World world) {
         super(type, world);
         this.blockState = CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK.getDefaultState();
     }
 
-    // Additional constructor with wildcard to allow more flexible usage
     public CataclysmEntity(EntityType<? extends CataclysmEntity> type, World world, BlockState blockState) {
         super(type, world);
         this.blockState = blockState;
@@ -47,4 +45,4 @@ public class CataclysmEntity extends StripminerEntity {
         super.readCustomDataFromNbt(nbt);
         this.power = nbt.getInt("Power");
     }
-}
+} */

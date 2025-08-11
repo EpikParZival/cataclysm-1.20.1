@@ -17,6 +17,5 @@ public class CataclysmSounds {
     }
 
     public static void init() {
-        // This method is called in your mod initializer to trigger class loading
     }
 }
