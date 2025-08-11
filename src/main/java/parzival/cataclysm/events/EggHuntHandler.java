@@ -327,6 +327,21 @@ public class EggHuntHandler {
         confettiDelay = 0;
     }
 
+    private static void cleanupEggTeams(MinecraftServer server) {
+        ServerScoreboard scoreboard = server.getScoreboard();
+        Team purpleTeam = scoreboard.getTeam("eggHuntPurple");
+        if (purpleTeam != null) {
+            for (ServerWorld world : server.getWorlds()) {
+                List<ItemEntity> eggs = world.getEntitiesByClass(ItemEntity.class,
+                        new Box(0, 0, 0, 0, 0, 0), // or any bounding box, or just clear all below
+                        item -> item.getStack().getItem() == Items.DRAGON_EGG);
+                for (ItemEntity egg : eggs) {
+                    scoreboard.removePlayerFromTeam(egg.getUuid().toString(), purpleTeam);
+                }
+            }
+        }
+    }
+
     private static void spawnFirework(ServerPlayerEntity player) {
         ServerWorld world = player.getServerWorld();
         BlockPos pos = player.getBlockPos();
@@ -404,6 +419,7 @@ public class EggHuntHandler {
         Team team = server.getScoreboard().getTeam(TEAM_NAME);
         if (team != null) server.getScoreboard().removeTeam(team);
     }
+
 
     private static ServerPlayerEntity getEggHolder(MinecraftServer server) {
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {

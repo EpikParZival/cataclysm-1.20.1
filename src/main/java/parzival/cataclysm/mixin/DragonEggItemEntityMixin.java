@@ -32,8 +32,8 @@ public abstract class DragonEggItemEntityMixin {
         ItemEntity self = (ItemEntity) (Object) this;
         ItemStack stack = self.getStack();
 
-        if (stack.getItem() == Items.DRAGON_EGG) {
+       /* if (stack.getItem() == Items.DRAGON_EGG) {
             self.setNeverDespawn();  // egg won’t despawn;
-        }
+        } */
     }
 }
