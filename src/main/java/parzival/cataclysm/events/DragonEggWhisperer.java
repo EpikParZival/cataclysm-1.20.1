@@ -40,8 +40,8 @@ public class DragonEggWhisperer {
     private static final Random random = new Random();
     private static final Set<Identifier> BLACKLISTED_EFFECTS = new HashSet<>();
 
-    private static final int SCAN_RADIUS = 75;
-    private static final int SCAN_COOLDOWN_TICKS = 20;
+    private static final int SCAN_RADIUS = 25;
+    private static final int SCAN_COOLDOWN_TICKS = 350;
     private static final int MIN_COOLDOWN = 350;
     private static final int MAX_COOLDOWN = 6000;
 
@@ -108,6 +108,7 @@ public class DragonEggWhisperer {
             JsonArray blacklist = new JsonArray();
 
             blacklist.add("minecraft:instant_damage");
+            blacklist.add("minecraft:glowing");
             blacklist.add("cataclysm:cursed_phoenix");
             blacklist.add("arsenal:stun");
 

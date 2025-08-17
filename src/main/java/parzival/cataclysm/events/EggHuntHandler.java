@@ -22,7 +22,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+
 import net.minecraft.util.math.Vec3d;
 
 import java.io.BufferedReader;
@@ -126,6 +126,15 @@ public class EggHuntHandler {
             }
             scoreboard.addPlayerToTeam(player.getEntityName(), team);
             player.sendMessage(Text.literal("You're in the egg hunt!").formatted(Formatting.LIGHT_PURPLE), false);
+
+            // Broadcast join message to other participants
+            Text joinMsg = Text.literal(player.getName().getString() + " has joined the Egg Hunt!").formatted(Formatting.LIGHT_PURPLE, Formatting.ITALIC);
+            for (UUID participantUUID : participants) {
+                if (!participantUUID.equals(player.getUuid())) {
+                    ServerPlayerEntity p = player.getServer().getPlayerManager().getPlayer(participantUUID);
+                    if (p != null) p.sendMessage(joinMsg, false);
+                }
+            }
         } else {
             player.sendMessage(Text.literal("You're already in the egg hunt!").formatted(Formatting.YELLOW), false);
         }
@@ -141,45 +150,36 @@ public class EggHuntHandler {
         }
 
         player.sendMessage(Text.literal("You have left the Egg Hunt event.").formatted(Formatting.GRAY), false);
+
+        // Broadcast leave message to remaining participants
+        Text leaveMsg = Text.literal(player.getName().getString() + " has left the Egg Hunt.").formatted(Formatting.RED, Formatting.BOLD);
+        for (UUID participantUUID : participants) {
+            ServerPlayerEntity p = player.getServer().getPlayerManager().getPlayer(participantUUID);
+            if (p != null) p.sendMessage(leaveMsg, false);
+        }
+
         return true;
     }
 
-    private static void onTick(MinecraftServer server) {
-        pickupMessageCooldowns.replaceAll((uuid, ticks) -> ticks + 1);
-        pickupMessageCooldowns.entrySet().removeIf(e -> e.getValue() > PICKUP_MESSAGE_COOLDOWN_TICKS);
 
-        if (!eventCompleted) { // Only glow eggs if event is active
-            for (ServerWorld world : server.getWorlds()) {
-                var border = world.getWorldBorder();
-                Vec3d center = new Vec3d(border.getCenterX(), 0, border.getCenterZ());
-                double radius = border.getSize() / 2;
-                Box borderBox = new Box(
-                        center.x - radius, 0, center.z - radius,
-                        center.x + radius, world.getHeight(), center.z + radius
-                );
+    private static final int HOLDER_CHECK_INTERVAL = 100; // check every 5 seconds (100 ticks)
+    private static int holderCheckTick = 0;
 
-                ServerScoreboard scoreboard = world.getServer().getScoreboard();
-                Team purpleTeam = scoreboard.getTeam("eggHuntPurple");
-                if (purpleTeam == null) {
-                    purpleTeam = scoreboard.addTeam("eggHuntPurple");
-                    purpleTeam.setColor(Formatting.LIGHT_PURPLE);
-                }
-
-                List<ItemEntity> eggs = world.getEntitiesByClass(ItemEntity.class, borderBox,
-                        (ItemEntity item) -> item.getStack().getItem() == Items.DRAGON_EGG);
-
-                for (ItemEntity egg : eggs) {
-                    if (!egg.isGlowing()) {
-                        egg.setGlowing(true);
-                    }
-                    if (!purpleTeam.getScoreboard().containsObjective(egg.getUuid().toString())) {
-                        scoreboard.addPlayerToTeam(egg.getUuid().toString(), purpleTeam);
-                    }
-                }
+    private static ServerPlayerEntity findEggHolder(MinecraftServer server) {
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            boolean hasEggInInventory = player.getInventory().contains(new net.minecraft.item.ItemStack(Items.DRAGON_EGG));
+            boolean hasEggOnCursor = player.currentScreenHandler != null && player.currentScreenHandler.getCursorStack().getItem() == Items.DRAGON_EGG;
+            if (hasEggInInventory || hasEggOnCursor) {
+                return player;
             }
         }
+        return null;
+    }
 
-
+    private static void onTick(MinecraftServer server) {
+        // Update cooldowns for pickup messages
+        pickupMessageCooldowns.replaceAll((uuid, ticks) -> ticks + 1);
+        pickupMessageCooldowns.entrySet().removeIf(e -> e.getValue() > PICKUP_MESSAGE_COOLDOWN_TICKS);
 
         if (eventCompleted && showWinner == null) {
             participants.clear();
@@ -191,19 +191,36 @@ public class EggHuntHandler {
             return;
         }
 
-        ServerPlayerEntity holder = getEggHolder(server);
+        // Check who has the egg only every HOLDER_CHECK_INTERVAL ticks
+        holderCheckTick++;
+        if (holderCheckTick >= HOLDER_CHECK_INTERVAL) {
+            holderCheckTick = 0;
+            ServerPlayerEntity newHolder = findEggHolder(server);
+
+            if (newHolder != null) {
+                UUID newHolderUUID = newHolder.getUuid();
+                if (!newHolderUUID.equals(currentHolder)) {
+                    currentHolder = newHolderUUID;
+                    holdTicks = 0;
+                    announceHolderToParticipants(server, newHolder);
+                }
+            } else {
+                if (currentHolder != null) {
+                    currentHolder = null;
+                    holdTicks = 0;
+                    holderBossBar.clearPlayers();
+                    spectatorBossBar.clearPlayers();
+                }
+            }
+        }
+
+        ServerPlayerEntity holder = currentHolder != null ? server.getPlayerManager().getPlayer(currentHolder) : null;
 
         if (!eventCompleted) {
             if (holder != null) {
                 UUID holderUuid = holder.getUuid();
 
-                if (currentHolder == null || !currentHolder.equals(holderUuid)) {
-                    currentHolder = holderUuid;
-                    holdTicks = 0;
-                    announceHolderToParticipants(server, holder);
-                } else {
-                    holdTicks++;
-                }
+                holdTicks++;
 
                 if (!participants.contains(holderUuid)) {
                     Integer ticksSinceLastMsg = pickupMessageCooldowns.getOrDefault(holderUuid, PICKUP_MESSAGE_COOLDOWN_TICKS);
@@ -231,8 +248,9 @@ public class EggHuntHandler {
                     holderBossBar.addPlayer(holder);
                 }
 
+                // Update spectator boss bar:
                 int spectatorSecondsLeft = secondsLeft;
-                float spectatorPercent = (WIN_TICKS - holdTicks) / (float) WIN_TICKS; // counts down
+                float spectatorPercent = (WIN_TICKS - holdTicks) / (float) WIN_TICKS;
 
                 Text spectatorBarName = Text.literal(holder.getName().getString() + " has the Dragon Egg! Time left: " + formatTime(spectatorSecondsLeft)).formatted(Formatting.LIGHT_PURPLE);
                 spectatorBossBar.setName(spectatorBarName);
@@ -257,17 +275,15 @@ public class EggHuntHandler {
                     spectatorBossBar.removePlayer(player);
                 }
 
-                // Check win
+                // Check win condition
                 if (holdTicks >= WIN_TICKS) {
                     eventCompleted = true;
                     saveState(server);
                     announceVictory(server, holder);
                     return;
                 }
-
             } else {
                 // No one holding the egg
-                currentHolder = null;
                 holdTicks = 0;
                 holderBossBar.clearPlayers();
                 spectatorBossBar.clearPlayers();
@@ -299,9 +315,11 @@ public class EggHuntHandler {
                 showWinner = null;
                 reset(server);
             }
-
         }
     }
+
+
+
 
 
     private static void announceHolderToParticipants(MinecraftServer server, ServerPlayerEntity holder) {
@@ -325,21 +343,6 @@ public class EggHuntHandler {
         fireworkDelay = 0;
         confettiIndex = 0;
         confettiDelay = 0;
-    }
-
-    private static void cleanupEggTeams(MinecraftServer server) {
-        ServerScoreboard scoreboard = server.getScoreboard();
-        Team purpleTeam = scoreboard.getTeam("eggHuntPurple");
-        if (purpleTeam != null) {
-            for (ServerWorld world : server.getWorlds()) {
-                List<ItemEntity> eggs = world.getEntitiesByClass(ItemEntity.class,
-                        new Box(0, 0, 0, 0, 0, 0), // or any bounding box, or just clear all below
-                        item -> item.getStack().getItem() == Items.DRAGON_EGG);
-                for (ItemEntity egg : eggs) {
-                    scoreboard.removePlayerFromTeam(egg.getUuid().toString(), purpleTeam);
-                }
-            }
-        }
     }
 
     private static void spawnFirework(ServerPlayerEntity player) {
@@ -420,18 +423,6 @@ public class EggHuntHandler {
         if (team != null) server.getScoreboard().removeTeam(team);
     }
 
-
-    private static ServerPlayerEntity getEggHolder(MinecraftServer server) {
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            boolean hasEggInInventory = player.getInventory().contains(new net.minecraft.item.ItemStack(Items.DRAGON_EGG));
-            boolean hasEggOnCursor = player.currentScreenHandler != null && player.currentScreenHandler.getCursorStack().getItem() == Items.DRAGON_EGG;
-
-            if (hasEggInInventory || hasEggOnCursor) {
-                return player;
-            }
-        }
-        return null;
-    }
 
     private static String formatTime(int totalSeconds) {
         int mins = totalSeconds / 60;

@@ -26,14 +26,4 @@ public abstract class DragonEggItemEntityMixin {
             cir.setReturnValue(false);
         }
     }
-
-    @Inject(method = "tick", at = @At("HEAD"))
-    private void manualRotationTick(CallbackInfo ci) {
-        ItemEntity self = (ItemEntity) (Object) this;
-        ItemStack stack = self.getStack();
-
-       /* if (stack.getItem() == Items.DRAGON_EGG) {
-            self.setNeverDespawn();  // egg won’t despawn;
-        } */
-    }
 }

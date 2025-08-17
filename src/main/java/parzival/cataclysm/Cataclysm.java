@@ -15,14 +15,11 @@ import org.slf4j.LoggerFactory;
 import parzival.cataclysm.commands.EggHuntCommand;
 import parzival.cataclysm.commands.ResetEggHuntCommand;
 import parzival.cataclysm.commands.RoleplayCommands;
-import parzival.cataclysm.events.EggHuntHandler;
-import parzival.cataclysm.events.ProximityChatHandler;
-import parzival.cataclysm.events.ProximityDeathHandler;
+import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
-import parzival.cataclysm.events.DragonEggWhisperer;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
