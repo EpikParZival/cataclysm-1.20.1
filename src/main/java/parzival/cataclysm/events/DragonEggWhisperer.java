@@ -41,7 +41,7 @@ public class DragonEggWhisperer {
     private static final Set<Identifier> BLACKLISTED_EFFECTS = new HashSet<>();
 
     private static final int SCAN_RADIUS = 25;
-    private static final int SCAN_COOLDOWN_TICKS = 350;
+    private static final int SCAN_COOLDOWN_TICKS = 370;
     private static final int MIN_COOLDOWN = 350;
     private static final int MAX_COOLDOWN = 6000;
 

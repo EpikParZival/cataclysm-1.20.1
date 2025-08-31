@@ -4,28 +4,18 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.GameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import parzival.cataclysm.commands.EggHuntCommand;
-import parzival.cataclysm.commands.ResetEggHuntCommand;
-import parzival.cataclysm.commands.RoleplayCommands;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
-import static parzival.cataclysm.events.DragonEggWhisperer.generateDefaultConfig;
-import static parzival.cataclysm.events.DragonEggWhisperer.loadBlacklist;
 
 public class Cataclysm implements ModInitializer {
 	public static final String MOD_ID = "cataclysm";
@@ -44,12 +34,14 @@ public class Cataclysm implements ModInitializer {
 		CataclysmItemGroups.registerModItemGroups();
 		SpinKnockbackHandler.register();
 		CataclysmItems.registerCataclysmItems();
+        CataclysmEnchants.registerEnchants();
+        CataclysmEntities.register();
 		CataclysmEffects.registerCataclysmEffects();
 		DragonEggWhisperer.register();
 		CataclysmSounds.init();
 		CataclysmBlocks.registerModBlocks();
 
-		EggHuntHandler.register();
+	/*	EggHuntHandler.register();
 		EggHuntCommand.register();
 		ResetEggHuntCommand.register();
 
@@ -72,13 +64,7 @@ public class Cataclysm implements ModInitializer {
 		RoleplayCommands.register();
 		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(new ProximityChatHandler());
 		ProximityDeathHandler.register();
-
-
-		ServerLifecycleEvents.SERVER_STARTED.register(minecraftServer -> {
-			minecraftServer.getGameRules()
-					.get(GameRules.SHOW_DEATH_MESSAGES)
-					.set(false, minecraftServer);
-		});
+        */
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			if (oldPlayer.hasStatusEffect(CataclysmEffects.CURSED_PHOENIX)) {

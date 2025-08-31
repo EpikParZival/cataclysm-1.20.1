@@ -1,4 +1,4 @@
-/* package parzival.cataclysm.entity;
+package parzival.cataclysm.entity;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
@@ -50,4 +50,4 @@ public class DefaultCataclysmEntity extends CataclysmEntity {
     public int getFuse() {
         return fuse;
     }
-} */
+}

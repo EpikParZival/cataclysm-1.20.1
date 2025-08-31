@@ -1,4 +1,4 @@
-/* package parzival.cataclysm.client.render;
+package parzival.cataclysm.client.render;
 
 import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -23,4 +23,4 @@ public class DefaultCataclysmEntityRenderer extends CataclysmEntityRenderer<Defa
     public Identifier getTexture(EarthCataclysmEntity entity) {
         return null;
     }
-} */
+}

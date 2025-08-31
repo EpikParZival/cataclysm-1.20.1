@@ -1,4 +1,4 @@
-package parzival.cataclysm.commands;
+/* package parzival.cataclysm.commands;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
@@ -34,4 +34,4 @@ public class RoleplayCommands {
         }, false);
         return 1;
     }
-}
+} */

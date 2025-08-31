@@ -10,9 +10,9 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
-//import parzival.cataclysm.block.DefaultCataclysmBlock;
+import parzival.cataclysm.block.DefaultCataclysmBlock;
 import parzival.cataclysm.Cataclysm;
-//import parzival.cataclysm.block.EarthCataclysmBlock;
+import parzival.cataclysm.block.EarthCataclysmBlock;
 
 public class CataclysmBlocks {
    /* public static final Block MALIGILDED_DEEPSLATE = registerBlock("maligilded_deepslate",
@@ -41,10 +41,10 @@ public class CataclysmBlocks {
             new FlowerPotBlock(MYRTLES_FOLLY,FabricBlockSettings.copyOf(Blocks.POTTED_POPPY).nonOpaque()));
 
 
-  /*  public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
+    public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
             new DefaultCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.DEFAULT_CATACLYSM_ENTITY));
     public static final Block EARTH_CATACLYSM_BLOCK = registerBlock("earth_cataclysm_block",
-            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY)); */
+            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
 
 
 /*    public static final Block CURSED_AMETHYST_BLOCK = registerBlock(

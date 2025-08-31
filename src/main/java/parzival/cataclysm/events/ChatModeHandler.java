@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+/* package parzival.cataclysm.events;
 
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,4 +13,4 @@ public class ChatModeHandler {
     public static boolean isPlayerIC(UUID playerUUID) {
         return playerChatModes.getOrDefault(playerUUID, false);
     }
-}
+} */

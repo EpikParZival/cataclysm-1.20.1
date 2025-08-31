@@ -1,4 +1,4 @@
-package parzival.cataclysm;
+package parzival.cataclysm.events;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.server.network.ServerPlayerEntity;

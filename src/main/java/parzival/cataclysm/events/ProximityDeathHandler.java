@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+/* package parzival.cataclysm.events;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -31,4 +31,4 @@ public class ProximityDeathHandler {
             }
         });
     }
-}
+} */

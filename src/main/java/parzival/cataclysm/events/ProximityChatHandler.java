@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+/* package parzival.cataclysm.events;
 
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.network.message.MessageType;
@@ -35,4 +35,4 @@ public class ProximityChatHandler implements ServerMessageEvents.AllowChatMessag
             return false;
         }
     }
-}
+} */

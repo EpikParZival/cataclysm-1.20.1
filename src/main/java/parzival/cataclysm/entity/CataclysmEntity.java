@@ -1,8 +1,7 @@
-/* package parzival.cataclysm.entity;
+package parzival.cataclysm.entity;
 
 import ladysnake.blast.common.entity.StripminerEntity;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.World;
@@ -12,14 +11,11 @@ public class CataclysmEntity extends StripminerEntity {
     private final BlockState blockState;
     private int power = 9;
 
-    public CataclysmEntity(EntityType<CataclysmEntity> type, World world) {
+
+
+    public CataclysmEntity(EntityType<? extends CataclysmEntity> type, World world, BlockState defaultState) {
         super(type, world);
         this.blockState = CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK.getDefaultState();
-    }
-
-    public CataclysmEntity(EntityType<? extends CataclysmEntity> type, World world, BlockState blockState) {
-        super(type, world);
-        this.blockState = blockState;
     }
 
     public int getPower() {
@@ -45,4 +41,4 @@ public class CataclysmEntity extends StripminerEntity {
         super.readCustomDataFromNbt(nbt);
         this.power = nbt.getInt("Power");
     }
-} */
+}

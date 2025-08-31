@@ -1,4 +1,4 @@
-/* package parzival.cataclysm.entity;
+package parzival.cataclysm.entity;
 
 import ladysnake.blast.common.entity.StripminerEntity;
 import net.minecraft.block.BlockState;
@@ -58,4 +58,4 @@ public class EarthCataclysmEntity extends CataclysmEntity {
     public int getFuse() {
         return fuse;
     }
-} */
+}

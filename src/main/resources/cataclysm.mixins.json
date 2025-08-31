@@ -6,8 +6,8 @@
     "ArsenalDropFixMixin",
     "DragonEggItemEntityMixin",
     "ExampleMixin",
-    "IncapMessageMixin",
-    "ReboundFixMixin"
+    "ReboundFixMixin",
+    "ScytheItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

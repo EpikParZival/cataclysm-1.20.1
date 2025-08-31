@@ -1,0 +1,21 @@
+package parzival.cataclysm.index;
+
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
+
+import parzival.cataclysm.enchant.ThrowEnchantment;
+
+public class CataclysmEnchants {
+
+    public static final Enchantment THROW = Registry.register(
+            Registries.ENCHANTMENT,
+            new Identifier("cataclysm", "throw"),
+            new ThrowEnchantment(Enchantment.Rarity.RARE, EquipmentSlot.MAINHAND)
+    );
+
+    public static void registerEnchants() {
+    }
+}

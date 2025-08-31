@@ -2,6 +2,9 @@
 
   "itemgroup.cataclysm": "Cataclysm",
 
+  "enchantment.cataclysm.throw": "Throw",
+  "enchantment.cataclysm.throw.desc": "Allows you to throw your weapon and pin enemies against walls.",
+
 
   "item.cataclysm.cataclysmic_core": "Cataclysmic Core",
   "item.cataclysm.pollum": "Pollum",

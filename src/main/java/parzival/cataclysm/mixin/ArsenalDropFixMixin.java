@@ -25,12 +25,12 @@ public abstract class ArsenalDropFixMixin {
         }
 
         // Anchorblade (Arsenal)
-        if (mainhand.isOf(ArsenalItems.ANCHORBLADE) && entity.getRandom().nextFloat() > 0.035f) {
+        if (mainhand.isOf(ArsenalItems.ANCHORBLADE) && entity.getRandom().nextFloat() > 0.015f) {
             entity.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
 
         // Scythe (Arsenal)
-        if (mainhand.isOf(ArsenalItems.SCYTHE) && entity.getRandom().nextFloat() > 0.065f) {
+        if (mainhand.isOf(ArsenalItems.SCYTHE) && entity.getRandom().nextFloat() > 0.015f) {
             entity.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
     }

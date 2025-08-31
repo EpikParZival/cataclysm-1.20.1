@@ -1,4 +1,4 @@
-package parzival.cataclysm.commands;
+/* package parzival.cataclysm.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -49,4 +49,4 @@ public class EggHuntCommand {
                     return 1;
                 }));
     }
-}
+} */

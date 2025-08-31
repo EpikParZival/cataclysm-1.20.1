@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+/* package parzival.cataclysm.events;
 
 import ladysnake.blast.common.entity.ConfettiBombEntity;
 import ladysnake.blast.common.init.BlastEntities;
@@ -430,4 +430,4 @@ public class EggHuntHandler {
         return mins > 0 ? String.format("%d:%02d", mins, secs) : String.format("0:%02d", secs);
     }
 
-}
+} */

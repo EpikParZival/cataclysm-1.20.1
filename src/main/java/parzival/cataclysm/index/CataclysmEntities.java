@@ -1,6 +1,5 @@
 package parzival.cataclysm.index;
 
-import ladysnake.blast.common.entity.BonesburrierEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;
@@ -8,8 +7,8 @@ import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
-// import parzival.cataclysm.entity.CustomFallingBlockEntity;
 import parzival.cataclysm.entity.*;
 
 public class CataclysmEntities {
@@ -23,18 +22,28 @@ public class CataclysmEntities {
                     .trackedUpdateRate(10)
                     .build()
     );
- /*  public static final EntityType<CataclysmEntity> CATACLYSM_ENTITY =
+
+    public static final EntityType<ThrownScytheEntity> THROWN_SCYTHE = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier("cataclysm", "thrown_scythe"),
+            EntityType.Builder.<ThrownScytheEntity>create(ThrownScytheEntity::new, SpawnGroup.MISC)
+                    .setDimensions(0.5f, 0.5f)
+                    .maxTrackingRange(4)
+                    .trackingTickInterval(10)
+                    .build("thrown_scythe")
+    );
+   public static final EntityType<CataclysmEntity> CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("cataclysm_entity"),
-                    FabricEntityTypeBuilder.create(SpawnGroup.MISC, CataclysmEntity::new)
+                    FabricEntityTypeBuilder.create(SpawnGroup.MISC, (EntityType<CataclysmEntity> type, World world) -> new CataclysmEntity(type, world, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK.getDefaultState()))
                             .dimensions(EntityType.TNT.getDimensions())
                             .trackRangeBlocks(64)
                             .trackedUpdateRate(10)
                             .build()
-            ); */
+            );
 
-/*    public static final EntityType<DefaultCataclysmEntity> DEFAULT_CATACLYSM_ENTITY =
+    public static final EntityType<DefaultCataclysmEntity> DEFAULT_CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("default_cataclysm_entity"),
@@ -43,7 +52,7 @@ public class CataclysmEntities {
                             .trackRangeBlocks(64)
                             .trackedUpdateRate(10)
                             .build()
-            ); */
+            );
 
     public static final EntityType<FallingSpinningBlockEntity> FALLING_SPINNING_BLOCK = Registry.register(
             Registries.ENTITY_TYPE,
@@ -55,7 +64,7 @@ public class CataclysmEntities {
                     .build()
     );
 
-/*    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
+    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("earth_cataclysm_entity"),
@@ -64,7 +73,7 @@ public class CataclysmEntities {
                             .trackRangeBlocks(255)
                             .trackedUpdateRate(10)
                             .build()
-            ); */
+            );
 
     public static void register() {
         // This method can be called in your mod initializer to ensure class is loaded
