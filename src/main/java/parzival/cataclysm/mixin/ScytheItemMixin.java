@@ -63,7 +63,7 @@ public abstract class ScytheItemMixin {
                 world.playSoundFromEntity(null, player, SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1f, 1f);
 
                 if (!player.getAbilities().creativeMode) {
-                    player.getInventory().setStack(player.getActiveHand().ordinal(), ItemStack.EMPTY);
+                    player.setStackInHand(player.getActiveHand(), ItemStack.EMPTY); // safe clear
                 }
             }
         }

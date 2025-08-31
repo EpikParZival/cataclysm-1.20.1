@@ -6,6 +6,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -16,10 +18,8 @@ import net.minecraft.world.World;
 public class ThrownScytheEntity extends PersistentProjectileEntity {
     private ItemStack stack = ItemStack.EMPTY;
 
-    // Airborne spin state
     private float spin;
 
-    // Stuck state
     private boolean inGround = false;
     private float stuckYaw;
     private float stuckPitch;
@@ -27,7 +27,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private BlockPos stuckPos;
     private Direction stuckFace = Direction.UP;
 
-    // Recall / loyalty-like
     private boolean recalling = false;
     private int recallDelay = 0;
 
@@ -40,7 +39,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.stack = stack;
     }
 
-    // --- Hits ---------------------------------------------------------------
     @Override
     protected void onBlockHit(BlockHitResult hit) {
         super.onBlockHit(hit);
@@ -49,11 +47,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.stuckPos = hit.getBlockPos();
         this.stuckFace = hit.getSide();
 
-        // Position exactly at hit
         Vec3d impact = hit.getPos();
         this.setPos(impact.x, impact.y, impact.z);
 
-        // Orientation
         if (stuckFace == Direction.UP) {
             this.stuckYaw = this.getYaw();
             this.stuckPitch = 90f;
@@ -69,16 +65,13 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
 
         freezeInPlace();
-        recallDelay = 20; // ~1s delay before recall
+        recallDelay = 20;
     }
 
     @Override
     protected void onEntityHit(EntityHitResult hit) {
-        super.onEntityHit(hit);
-
         hit.getEntity().damage(getDamageSources().thrown(this, this.getOwner()), 8.0f);
 
-        // Instantly recall on entity hit
         startRecall(0);
     }
 
@@ -102,37 +95,35 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.recallDelay = delay;
     }
 
-    // --- Tick ---------------------------------------------------------------
     @Override
     public void tick() {
         super.tick();
 
         if (recalling) {
-            if (recallDelay > 0) {
+            if (recallDelay > 10) {
                 recallDelay--;
-            } else {
-                // Fly back toward owner
-                if (getOwner() instanceof PlayerEntity owner) {
-                    Vec3d toOwner = owner.getEyePos().subtract(this.getPos()).normalize().multiply(1.5);
-                    this.setVelocity(toOwner);
+            } else if (getOwner() instanceof PlayerEntity owner) {
+                Vec3d toOwner = owner.getEyePos().subtract(this.getPos());
+                double speed = 2.0; // max loyalty speed
+                this.setVelocity(toOwner.normalize().multiply(speed));
 
-                    // Check arrival
-                    if (this.distanceTo(owner) < 1.5) {
-                        owner.getInventory().insertStack(stack.copy());
-                        this.discard();
-                        return;
+                if (this.distanceTo(owner) < 1.5) {
+                    if (!owner.getInventory().insertStack(stack.copy())) {
+                        owner.dropItem(stack.copy(), false);
                     }
-
-                    // Spin during recall
-                    spin += 50f;
-                    if (spin >= 360f) spin -= 360f;
+                    this.discard();
+                    getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+                            SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1.0F, 1.0F);
+                    return;
                 }
             }
         } else if (!inGround) {
-            // In-flight spin
             spin += 40f;
             if (spin >= 360f) spin -= 360f;
         } else {
+            if (age > 40) {
+                startRecall(0);
+            }
             if (!this.getVelocity().equals(Vec3d.ZERO)) {
                 this.setVelocity(Vec3d.ZERO);
                 this.velocityDirty = true;
@@ -144,14 +135,13 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         return !inGround && !recalling;
     }
 
-    // --- Rendering helpers & item ------------------------------------------
     @Override
     protected ItemStack asItemStack() {
         return this.stack;
     }
 
     public float getSpin(float tickDelta) {
-        return (inGround && !recalling) ? 0f : (spin + (40f * tickDelta)) % 360f;
+        return (inGround || recalling) ? 0f : (spin + (40f * tickDelta)) % 360f;
     }
 
     public boolean isInGround() { return inGround; }
@@ -161,7 +151,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     public Direction getStuckFace() { return stuckFace; }
     public boolean isRecalling() { return recalling; }
 
-    // --- NBT ---------------------------------------------------------------
     @Override
     public void writeCustomDataToNbt(NbtCompound tag) {
         super.writeCustomDataToNbt(tag);

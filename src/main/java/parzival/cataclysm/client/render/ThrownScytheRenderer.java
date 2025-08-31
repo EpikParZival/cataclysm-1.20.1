@@ -28,20 +28,17 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
         matrices.push();
 
         if (entity.isInGround()) {
-            // Locked orientation at impact
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entity.getStuckYaw()));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(entity.getStuckPitch()));
             if (entity.getStuckRoll() != 0f) {
                 matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(entity.getStuckRoll()));
             }
         } else {
-            // Continuous fast spin in-flight
             float spin = entity.getSpin(tickDelta);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entityYaw));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(spin));
         }
 
-        // Blade-forward correction
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f));
 
         BakedModel model = MinecraftClient.getInstance()
