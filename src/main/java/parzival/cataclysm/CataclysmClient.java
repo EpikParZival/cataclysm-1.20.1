@@ -7,13 +7,18 @@ import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
 import parzival.cataclysm.client.ClientNetworking;
 import parzival.cataclysm.client.render.*;
+import parzival.cataclysm.events.KeybindHandler;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.CataclysmBlocks;
 import parzival.cataclysm.index.CataclysmEntities;
+import parzival.cataclysm.index.CataclysmKeybinds;
 
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+
+        CataclysmKeybinds.registerKeybinds();
+        KeybindHandler.register();
 
         ClientNetworking.registerClientReceivers();
 

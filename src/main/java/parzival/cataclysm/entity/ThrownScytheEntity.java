@@ -1,7 +1,6 @@
 package parzival.cataclysm.entity;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -31,6 +30,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
 
     private boolean recalling = false;
     private int recallDelay = 0;
+    private int recallTicks = 0; // For auto-recall after 5 seconds
 
     private final List<LivingEntity> pinnedEntities = new ArrayList<>();
 
@@ -60,16 +60,17 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         Vec3d impact = hit.getPos().add(wallNormal.multiply(-0.05));
         setPos(impact.x, impact.y, impact.z);
 
-        switch (stuckFace) {
-            case UP -> stuckPitch = 90f;
-            case DOWN -> stuckPitch = -90f;
-            default -> stuckPitch = getPitch();
-        }
         stuckYaw = getYaw();
+        stuckPitch = switch (stuckFace) {
+            case UP -> 90f;
+            case DOWN -> -90f;
+            default -> getPitch();
+        };
         stuckRoll = 0f;
 
         freezeInPlace();
         recallDelay = 10;
+        recallTicks = 0;
     }
 
     @Override
@@ -86,25 +87,40 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     private void freezeInPlace() {
-        setVelocity(Vec3d.ZERO);
-        velocityDirty = true;
-        setNoGravity(true);
-        setNoClip(true);
-        setYaw(stuckYaw);
-        setPitch(stuckPitch);
-        prevYaw = stuckYaw;
-        prevPitch = stuckPitch;
+        if (inGround && !recalling) {
+            setVelocity(Vec3d.ZERO);
+            velocityDirty = true;
+            setNoGravity(true);
+            setNoClip(true);
+            prevYaw = stuckYaw;
+            prevPitch = stuckPitch;
+            setYaw(stuckYaw);
+            setPitch(stuckPitch);
+        }
     }
 
-    private void startRecall() {
-        inGround = false;
+    public void startRecall() {
+        if (recalling) return;
+
         recalling = true;
+
+        releasePinned();
+
+        inGround = false;
         setNoClip(true);
         setNoGravity(true);
-        recallDelay = 0;
-        releasePinned();
         pickupType = PickupPermission.ALLOWED;
+        setVelocity(Vec3d.ZERO);
+        velocityDirty = true;
+        recallTicks = 0;
+
+        BlockPos pos = new BlockPos((int) getX(), (int) getY(), (int) getZ());
+        while (!getWorld().getBlockState(pos).isAir() && pos.getY() < getWorld().getTopY()) {
+            setPos(getX(), getY() + 1.0, getZ());
+            pos = new BlockPos((int) getX(), (int) getY(), (int) getZ());
+        }
     }
+
 
     private boolean attemptPin(LivingEntity entity) {
         if (entity.squaredDistanceTo(getPos()) > 25) return false;
@@ -118,24 +134,30 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         Vec3d stepDir = horizontal.normalize();
         Direction wallFace = directionToWallFace(stepDir).getOpposite();
 
-        int baseY = (int) Math.floor(entity.getY());
+        double entityBottomY = entity.getY();
 
-        for (int i = 1; i <= 5; i++) {
+        for (int i = 1; i <= 7; i++) {
             Vec3d checkPos = entity.getPos().add(stepDir.multiply(i));
-            BlockPos blockPos = new BlockPos((int) Math.floor(checkPos.x), baseY, (int) Math.floor(checkPos.z));
-            BlockPos above = blockPos.up();
+            BlockPos wallBase = new BlockPos((int) Math.floor(checkPos.x), (int) Math.floor(entityBottomY), (int) Math.floor(checkPos.z));
 
-            if (!getWorld().getBlockState(blockPos).isOpaque() || !getWorld().getBlockState(above).isOpaque())
-                continue;
+            boolean wallCoversEntity = true;
+            for (int y = 0; y < Math.ceil(entity.getHeight()); y++) {
+                if (!getWorld().getBlockState(wallBase.up(y)).isOpaque()) {
+                    wallCoversEntity = false;
+                    break;
+                }
+            }
+            if (!wallCoversEntity) continue;
 
-            BlockPos outsideLower = blockPos.offset(wallFace);
-            BlockPos outsideUpper = above.offset(wallFace);
+            BlockPos outsideLower = wallBase.offset(wallFace);
+            BlockPos outsideUpper = wallBase.up((int) Math.ceil(entity.getHeight()) - 1).offset(wallFace);
             if (getWorld().getBlockState(outsideLower).isOpaque() || getWorld().getBlockState(outsideUpper).isOpaque())
                 continue;
 
-            pinEntity(entity, blockPos, wallFace);
+            pinEntity(entity, wallBase, wallFace);
             return true;
         }
+
         return false;
     }
 
@@ -144,15 +166,12 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         pinnedEntities.add(entity);
 
         Vec3d flushPos = flushPositionAgainstWall(entity, wallPos, wallFace);
-
         double heightOffset = -0.2;
         Vec3d entityPos = flushPos.add(0, heightOffset, 0);
         entity.refreshPositionAndAngles(entityPos.x, entityPos.y, entityPos.z, entity.getYaw(), entity.getPitch());
 
         Vec3d wallNormal = Vec3d.of(wallFace.getVector()).normalize();
-        double scytheForward = 1.8;
-        double scytheHeight = 1.2;
-        Vec3d scythePos = entityPos.add(wallNormal.multiply(scytheForward)).add(0, scytheHeight, 0);
+        Vec3d scythePos = entityPos.add(wallNormal.multiply(1.8)).add(0, 1.2, 0);
         setPos(scythePos.x, scythePos.y, scythePos.z);
 
         inGround = true;
@@ -163,8 +182,8 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         stuckYaw = switch (wallFace) {
             case NORTH -> 10f;
             case SOUTH -> 190f;
-            case WEST  -> 95f;
-            case EAST  -> -85f;
+            case WEST -> 95f;
+            case EAST -> -85f;
             default -> 0f;
         };
         stuckPitch = -5f;
@@ -175,14 +194,12 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         double forwardX = -Math.sin(yawRad);
         double forwardZ = Math.cos(yawRad);
         double side = forwardX * dz - forwardZ * dx;
-        stuckRoll = (side > 0 ? 42f : -42f);
+        stuckRoll = (side > 0 ? -42f : 42f);
 
         freezeInPlace();
     }
 
-    private void releasePinned() {
-        for (LivingEntity e : pinnedEntities) {
-        }
+    public void releasePinned() {
         pinnedEntities.clear();
         pickupType = PickupPermission.ALLOWED;
     }
@@ -198,8 +215,8 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         switch (wallFace) {
             case NORTH -> z = wallPos.getZ() + 1.0 + inset + halfWidth;
             case SOUTH -> z = wallPos.getZ() - inset - halfWidth;
-            case WEST  -> x = wallPos.getX() + 1.0 + inset + halfWidth;
-            case EAST  -> x = wallPos.getX() - inset - halfWidth;
+            case WEST -> x = wallPos.getX() + 1.0 + inset + halfWidth;
+            case EAST -> x = wallPos.getX() - inset - halfWidth;
             default -> {}
         }
         return new Vec3d(x, y, z);
@@ -211,51 +228,71 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         return dir.z > 0 ? Direction.SOUTH : Direction.NORTH;
     }
 
+    private void checkPinnedBlock() {
+        if (!inGround || stuckPos == null || pinnedEntities.isEmpty()) return;
+
+        if (!getWorld().getBlockState(stuckPos).isOpaque()) {
+            releasePinned();
+            startRecall();
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
 
-        if (getY() < -64) {
-            startRecall();
-            if (getY() < -128) startRecall();
+        // Remove dead entities
+        pinnedEntities.removeIf(e -> !e.isAlive());
+
+        // Recalling logic has highest priority
+        if (recalling) {
+            recallTicks++;
+
+            if (getOwner() instanceof PlayerEntity owner) {
+                Vec3d toOwner = owner.getEyePos().subtract(getPos());
+                double distance = toOwner.length();
+
+                if (distance > 0.1) {
+                    Vec3d recallVec = toOwner.normalize().multiply(Math.min(2.0, distance));
+                    setVelocity(recallVec);
+                }
+
+                // Pick up scythe when close enough
+                if (distance < 1.5 && !getWorld().isClient) {
+                    boolean placed = false;
+                    if (returnHotbarSlot >= 0 && owner.getInventory().getStack(returnHotbarSlot).isEmpty()) {
+                        owner.getInventory().setStack(returnHotbarSlot, stack.copy());
+                        placed = true;
+                    }
+
+                    if (!placed && !owner.getInventory().insertStack(stack.copy())) {
+                        owner.dropItem(stack.copy(), false);
+                    }
+
+                    discard();
+                    getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+                            SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1f, 1f);
+
+                    return;
+                }
+            }
             return;
         }
-
-        if (stuckPos != null && inGround) {
-            boolean stillValid;
-            switch (stuckFace) {
-                case NORTH, SOUTH, WEST, EAST -> {
-                    boolean lowerOk = getWorld().getBlockState(stuckPos).isOpaque();
-                    boolean upperOk = getWorld().getBlockState(stuckPos.up()).isOpaque();
-                    stillValid = lowerOk && upperOk;
-                }
-                case UP, DOWN -> stillValid = getWorld().getBlockState(stuckPos).isOpaque();
-                default -> stillValid = getWorld().getBlockState(stuckPos).isOpaque();
-            }
-            if (!stillValid) {
-                releasePinned();
-                startRecall();
-            }
-        }
-
         if (!pinnedEntities.isEmpty()) {
             freezeInPlace();
-
             for (LivingEntity e : pinnedEntities) {
                 if (!e.isAlive()) continue;
 
                 Vec3d wallNormal = Vec3d.of(stuckFace.getVector()).normalize();
-                Vec3d pinPos = Vec3d.ofCenter(stuckPos.up())
-                        .add(wallNormal.multiply(0.8))
-                        .subtract(0, 1.5, 0);
+                Vec3d pinPos = Vec3d.ofCenter(stuckPos.up()).add(wallNormal.multiply(0.8)).subtract(0, 1.5, 0);
                 e.setVelocity(Vec3d.ZERO);
                 e.setPos(pinPos.x, pinPos.y, pinPos.z);
 
-                e.bodyYaw = stuckYaw;
+                e.bodyYaw = (stuckFace == Direction.NORTH || stuckFace == Direction.SOUTH) ? (stuckYaw + 180f) % 360f : stuckYaw;
                 e.setSprinting(false);
                 e.setSneaking(false);
                 e.setSwimming(false);
-                e.setPose(EntityPose.STANDING); // Use incapacitated Mixin Later
+                e.setJumping(false);
 
                 float headYawDiff = e.getYaw() - stuckYaw;
                 if (headYawDiff > 35f) e.setYaw(stuckYaw + 35f);
@@ -264,41 +301,25 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
                 float headPitchDiff = e.getPitch() - stuckPitch;
                 if (headPitchDiff > 35f) e.setPitch(stuckPitch + 35f);
                 else if (headPitchDiff < -35f) e.setPitch(stuckPitch - 35f);
-
             }
             return;
         }
 
-        if (inGround && !recalling) {
+        // In-ground logic (only applies when NOT recalling)
+        if (inGround) {
             if (recallDelay-- <= 0) startRecall();
+            return;
         }
 
-        if (recalling) {
-            if (recallDelay-- > 0) return;
-            if (getOwner() instanceof PlayerEntity owner) {
-                Vec3d toOwner = owner.getEyePos().subtract(getPos());
-                setVelocity(toOwner.normalize().multiply(2.0));
-                if (distanceTo(owner) < 1.5) {
-                    if (!getWorld().isClient) {
-                        boolean placed = false;
-                        if (returnHotbarSlot >= 0 && owner.getInventory().getStack(returnHotbarSlot).isEmpty()) {
-                            owner.getInventory().setStack(returnHotbarSlot, stack.copy());
-                            placed = true;
-                        }
-                        if (!placed && !owner.getInventory().insertStack(stack.copy()))
-                            owner.dropItem(stack.copy(), false);
+        // Spinning while in flight
+        spin = (spin + 40f) % 360f;
 
-                        releasePinned();
-                        discard();
-                        getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
-                                SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1f, 1f);
-                    }
-                    return;
-                }
-            }
-        } else if (!inGround) spin = (spin + 40f) % 360f;
+        // Auto recall after 5 seconds of flight
+        if (recallTicks++ > 100) startRecall();
     }
 
+
+    public boolean isPlayerPinned(PlayerEntity player) { return pinnedEntities.contains(player); }
     public boolean hasPinnedEntities() { return !pinnedEntities.isEmpty(); }
 
     public void setPinnedRotationOffsets(float yaw, float pitch, float roll) {
@@ -307,9 +328,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.pinnedRollOffset = roll;
     }
 
-    public float getSpin(float tickDelta) {
-        return (inGround || recalling) ? 0f : (spin + (40f * tickDelta)) % 360f;
-    }
+    public float getSpin(float tickDelta) { return (inGround || recalling) ? 0f : (spin + (40f * tickDelta)) % 360f; }
 
     @Override
     protected ItemStack asItemStack() { return stack; }

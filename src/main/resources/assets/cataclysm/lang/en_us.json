@@ -1,6 +1,9 @@
 {
 
   "itemgroup.cataclysm": "Cataclysm",
+  "category.cataclysm": "Cataclysm",
+
+  "key.cataclysm.recall_scythe": "Recall",
 
   "enchantment.cataclysm.throw": "Throw",
   "enchantment.cataclysm.throw.desc": "Allows you to throw your weapon and pin enemies against walls.",

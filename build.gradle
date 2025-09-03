@@ -35,6 +35,8 @@ dependencies {
 	modImplementation files("libs/malum-1.20.1-1.6.3.0b-fabric.jar")
 	modImplementation files("libs/blast-1.13.jar")
 	modImplementation files("libs/trinkets-3.7.2.jar")
+    modImplementation files("libs/Incapacitated-fabric-1.20.1-1.9.3LTS.jar")
+    modImplementation files("libs/carryon-fabric-1.20.1-2.1.2.7.jar")
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }
 

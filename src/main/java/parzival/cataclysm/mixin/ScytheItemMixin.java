@@ -4,6 +4,7 @@ import dev.doctor4t.arsenal.item.ScytheItem;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.UseAction;
 import net.minecraft.sound.SoundCategory;
@@ -12,54 +13,57 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
-import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import parzival.cataclysm.entity.ThrownScytheEntity;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmEnchants;
 
-@Mixin(ScytheItem.class)
+@Mixin(Item.class)
 public abstract class ScytheItemMixin {
 
-    public UseAction getUseAction(ItemStack stack) {
-        if (EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
-            return UseAction.SPEAR;
+    @Inject(method = "getUseAction", at = @At("HEAD"), cancellable = true)
+    private void cataclysm$getUseAction(ItemStack stack, CallbackInfoReturnable<UseAction> cir) {
+        if ((Object)this instanceof ScytheItem &&
+                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+            cir.setReturnValue(UseAction.SPEAR);
         }
-        return UseAction.NONE;
     }
 
-    @Unique
-    public int getMaxUseTime(ItemStack stack) {
-        if (EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
-            return 72000;
+    @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
+    private void cataclysm$getMaxUseTime(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+        if ((Object)this instanceof ScytheItem &&
+                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+            cir.setReturnValue(72000);
         }
-        return 0;
     }
 
-    /**
-     * @author Parzival
-     * @reason CumShot
-     */
-    @Overwrite
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    @Inject(method = "use", at = @At("HEAD"), cancellable = true)
+    private void cataclysm$use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
-        if (EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+        if ((Object)this instanceof ScytheItem &&
+                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
             user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
+            cir.setReturnValue(TypedActionResult.consume(stack));
         }
-        return TypedActionResult.pass(stack);
     }
 
-    @Unique
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+    @Inject(method = "onStoppedUsing", at = @At("HEAD"))
+    private void cataclysm$onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
         if (!(user instanceof PlayerEntity player)) return;
 
-        if (EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
-            int useTicks = getMaxUseTime(stack) - remainingUseTicks;
+        if ((Object)this instanceof ScytheItem &&
+                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+
+            int useTicks = 72000 - remainingUseTicks;
             if (useTicks < 10) return;
 
             if (!world.isClient) {
-                ThrownScytheEntity entity = new ThrownScytheEntity(CataclysmEntities.THROWN_SCYTHE, player, stack.copy(), world);
+                ThrownScytheEntity entity = new ThrownScytheEntity(
+                        CataclysmEntities.THROWN_SCYTHE, player, stack.copy(), world
+                );
                 entity.setVelocity(player, player.getPitch(), player.getYaw(), 0.0F, 2.5F, 1.0F);
 
                 if (player.getAbilities().creativeMode) {
@@ -67,10 +71,11 @@ public abstract class ScytheItemMixin {
                 }
 
                 world.spawnEntity(entity);
-                world.playSoundFromEntity(null, player, SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1f, 1f);
+                world.playSoundFromEntity(null, player, SoundEvents.ITEM_TRIDENT_THROW,
+                        SoundCategory.PLAYERS, 1f, 1f);
 
                 if (!player.getAbilities().creativeMode) {
-                    player.setStackInHand(player.getActiveHand(), ItemStack.EMPTY); // safe clear
+                    player.setStackInHand(player.getActiveHand(), ItemStack.EMPTY);
                 }
             }
         }

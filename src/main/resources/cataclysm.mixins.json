@@ -6,6 +6,7 @@
     "ArsenalDropFixMixin",
     "DragonEggItemEntityMixin",
     "ExampleMixin",
+    "PreventPinnedPlayerActionsMixin",
     "ReboundFixMixin",
     "ScytheItemMixin"
   ],
