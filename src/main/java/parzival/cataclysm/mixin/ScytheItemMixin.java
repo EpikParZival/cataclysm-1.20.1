@@ -13,6 +13,7 @@ import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Unique;
 import parzival.cataclysm.entity.ThrownScytheEntity;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmEnchants;
@@ -27,6 +28,7 @@ public abstract class ScytheItemMixin {
         return UseAction.NONE;
     }
 
+    @Unique
     public int getMaxUseTime(ItemStack stack) {
         if (EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
             return 72000;
@@ -34,6 +36,10 @@ public abstract class ScytheItemMixin {
         return 0;
     }
 
+    /**
+     * @author Parzival
+     * @reason CumShot
+     */
     @Overwrite
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
@@ -44,6 +50,7 @@ public abstract class ScytheItemMixin {
         return TypedActionResult.pass(stack);
     }
 
+    @Unique
     public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
         if (!(user instanceof PlayerEntity player)) return;
 
