@@ -9,9 +9,11 @@ public class KeybindHandler {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (CataclysmKeybinds.RECALL_SCYTHE.wasPressed()) {
+            if (client.player == null) return;
+
+            // Check if recall key was pressed
+            if (CataclysmKeybinds.RECALL_SCYTHE.wasPressed()) {
                 PlayerEntity player = client.player;
-                if (player == null) continue;
 
                 // Recall all scythes owned by the player
                 for (ThrownScytheEntity scythe : player.getWorld().getEntitiesByClass(
@@ -19,13 +21,11 @@ public class KeybindHandler {
                         player.getBoundingBox().expand(128),
                         e -> e.getOwner() == player
                 )) {
-                    // First unpin any entities
-                    if (scythe.hasPinnedEntities()) {
-                        scythe.releasePinned();
+                    // Only trigger recall once per scythe
+                    if (!scythe.isRecalling()) {
+                        scythe.releasePinned();   // Unpin any entities
+                        scythe.startRecall();     // Begin recall
                     }
-
-                    // Force recall
-                    scythe.startRecall();
                 }
             }
         });

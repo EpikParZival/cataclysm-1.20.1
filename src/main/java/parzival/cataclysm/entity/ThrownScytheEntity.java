@@ -1,5 +1,9 @@
 package parzival.cataclysm.entity;
 
+import dev.doctor4t.arsenal.Arsenal;
+import dev.doctor4t.arsenal.cca.ArsenalComponents;
+import dev.doctor4t.arsenal.cca.BackWeaponComponent;
+import dev.doctor4t.arsenal.index.ArsenalTags;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -9,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -231,20 +236,73 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private void checkPinnedBlock() {
         if (!inGround || stuckPos == null || pinnedEntities.isEmpty()) return;
 
-        if (!getWorld().getBlockState(stuckPos).isOpaque()) {
+        // 🔹 Require the block ABOVE stuckPos to remain solid
+        BlockPos upperBlock = stuckPos.up();
+        if (!getWorld().getBlockState(upperBlock).isOpaque()) {
             releasePinned();
             startRecall();
         }
     }
 
+
+ /*   public void setReturnSlotFromOwner() {
+        if (!(getOwner() instanceof PlayerEntity player)) return;
+
+        // Check hotbar
+        for (int i = 0; i < player.getInventory().main.size(); i++) {
+            if (player.getInventory().getStack(i) == stack) {
+                returnHotbarSlot = i;
+                return;
+            }
+        }
+
+        // Check offhand
+        if (player.getOffHandStack() == stack) {
+            returnHotbarSlot = -2; // Use -2 for offhand
+            return;
+        }
+
+        // Check Arsenal backslot
+        BackWeaponComponent backComp = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
+        if (backComp != null && backComp.getBackWeapon().isStackable()) {
+            returnHotbarSlot = -3; // Use -3 for backslot
+        }
+    }
+
+    public void returnToOwnerSlot() {
+        if (!(getOwner() instanceof PlayerEntity player)) return;
+
+        boolean placed = false;
+        if (returnHotbarSlot >= 0 && player.getInventory().getStack(returnHotbarSlot).isEmpty()) {
+            player.getInventory().setStack(returnHotbarSlot, stack.copy());
+            placed = true;
+        } else if (returnHotbarSlot == -2 && player.getOffHandStack().isEmpty()) {
+            player.setStackInHand(Hand.OFF_HAND, stack.copy());
+            placed = true;
+        } else if (returnHotbarSlot == -3) {
+            BackWeaponComponent backComp = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
+            if (backComp != null) {
+                backComp.setHoldingBackWeapon();
+                placed = true;
+            }
+        }
+
+        if (!placed) player.dropItem(stack.copy(), false);
+
+        discard();
+    } */
+
+
+
     @Override
     public void tick() {
         super.tick();
-
-        // Remove dead entities
+        // ✅ Release pinned entities if the wall block is gone
+        checkPinnedBlock();
+        // Remove dead entities from pinned list
         pinnedEntities.removeIf(e -> !e.isAlive());
 
-        // Recalling logic has highest priority
+        // 🔹 Recalling logic has highest priority
         if (recalling) {
             recallTicks++;
 
@@ -272,28 +330,40 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
                     discard();
                     getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
                             SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1f, 1f);
-
                     return;
                 }
             }
             return;
         }
+
+
+        // 🔹 Handle pinned entities
         if (!pinnedEntities.isEmpty()) {
             freezeInPlace();
+
             for (LivingEntity e : pinnedEntities) {
                 if (!e.isAlive()) continue;
 
+                // Keep entity flush against wall, not inside it
                 Vec3d wallNormal = Vec3d.of(stuckFace.getVector()).normalize();
-                Vec3d pinPos = Vec3d.ofCenter(stuckPos.up()).add(wallNormal.multiply(0.8)).subtract(0, 1.5, 0);
+                Vec3d pinPos = Vec3d.ofCenter(stuckPos.up())
+                        .add(wallNormal.multiply(0.8))
+                        .subtract(0, 1.5, 0);
+
                 e.setVelocity(Vec3d.ZERO);
                 e.setPos(pinPos.x, pinPos.y, pinPos.z);
 
-                e.bodyYaw = (stuckFace == Direction.NORTH || stuckFace == Direction.SOUTH) ? (stuckYaw + 180f) % 360f : stuckYaw;
+                // Keep entity facing correct way
+                e.bodyYaw = (stuckFace == Direction.NORTH || stuckFace == Direction.SOUTH)
+                        ? (stuckYaw + 180f) % 360f
+                        : stuckYaw;
+
                 e.setSprinting(false);
                 e.setSneaking(false);
                 e.setSwimming(false);
                 e.setJumping(false);
 
+                // Lock head yaw/pitch within ±35°
                 float headYawDiff = e.getYaw() - stuckYaw;
                 if (headYawDiff > 35f) e.setYaw(stuckYaw + 35f);
                 else if (headYawDiff < -35f) e.setYaw(stuckYaw - 35f);
@@ -305,19 +375,18 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
             return;
         }
 
-        // In-ground logic (only applies when NOT recalling)
+        // 🔹 In-ground logic (when not recalling or pinning)
         if (inGround) {
             if (recallDelay-- <= 0) startRecall();
             return;
         }
 
-        // Spinning while in flight
+        // 🔹 Spin while flying
         spin = (spin + 40f) % 360f;
 
-        // Auto recall after 5 seconds of flight
+        // 🔹 Auto recall after 5 seconds (100 ticks) in flight
         if (recallTicks++ > 100) startRecall();
     }
-
 
     public boolean isPlayerPinned(PlayerEntity player) { return pinnedEntities.contains(player); }
     public boolean hasPinnedEntities() { return !pinnedEntities.isEmpty(); }

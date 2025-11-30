@@ -1,5 +1,7 @@
 package parzival.cataclysm;
 
+import dev.onyxstudios.cca.api.v3.component.ComponentKey;
+import dev.onyxstudios.cca.api.v3.component.ComponentRegistryV3;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -11,11 +13,16 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.GameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import parzival.cataclysm.components.PlayerPowerComponent;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
+import parzival.cataclysm.powers.PowerEvents;
+import parzival.cataclysm.powers.gods.MischiefGodPowers;
+import parzival.cataclysm.powers.gods.WarGodPowers;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
+import parzival.cataclysm.systems.GodAssignmentSystem;
 
 public class Cataclysm implements ModInitializer {
 	public static final String MOD_ID = "cataclysm";
@@ -31,15 +38,20 @@ public class Cataclysm implements ModInitializer {
 
 		ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
 
-		CataclysmItemGroups.registerModItemGroups();
-		SpinKnockbackHandler.register();
-		CataclysmItems.registerCataclysmItems();
+        MischiefGodPowers.register();
+        WarGodPowers.register();
+        PowerEvents.register();
+        GodAssignmentSystem.register();
+
+        CataclysmItemGroups.registerModItemGroups();
+        SpinKnockbackHandler.register();
+        CataclysmItems.registerCataclysmItems();
         CataclysmEnchants.registerEnchants();
         CataclysmEntities.register();
-		CataclysmEffects.registerCataclysmEffects();
-		DragonEggWhisperer.register();
-		CataclysmSounds.init();
-		CataclysmBlocks.registerModBlocks();
+        CataclysmEffects.registerCataclysmEffects();
+        DragonEggWhisperer.register();
+        CataclysmSounds.init();
+        CataclysmBlocks.registerModBlocks();
 
 	/*	EggHuntHandler.register();
 		EggHuntCommand.register();

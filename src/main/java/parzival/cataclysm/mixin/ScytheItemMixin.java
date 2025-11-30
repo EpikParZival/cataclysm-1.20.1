@@ -1,11 +1,17 @@
 package parzival.cataclysm.mixin;
 
+import dev.doctor4t.arsenal.cca.ArsenalComponents;
+import dev.doctor4t.arsenal.cca.BackWeaponComponent;
 import dev.doctor4t.arsenal.item.ScytheItem;
+import net.minecraft.client.item.TooltipContext;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.LiteralTextContent;
+import net.minecraft.text.Text;
 import net.minecraft.util.UseAction;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -13,6 +19,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,6 +27,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import parzival.cataclysm.entity.ThrownScytheEntity;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmEnchants;
+import parzival.cataclysm.index.CataclysmKeybinds;
+
+import java.util.List;
 
 @Mixin(Item.class)
 public abstract class ScytheItemMixin {
@@ -61,6 +71,7 @@ public abstract class ScytheItemMixin {
             if (useTicks < 10) return;
 
             if (!world.isClient) {
+                // Spawn thrown scythe entity
                 ThrownScytheEntity entity = new ThrownScytheEntity(
                         CataclysmEntities.THROWN_SCYTHE, player, stack.copy(), world
                 );
@@ -75,7 +86,13 @@ public abstract class ScytheItemMixin {
                         SoundCategory.PLAYERS, 1f, 1f);
 
                 if (!player.getAbilities().creativeMode) {
-                    player.setStackInHand(player.getActiveHand(), ItemStack.EMPTY);
+                    // Check if the scythe came from backslot
+                    BackWeaponComponent backSlot = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
+                    if (backSlot != null && ItemStack.areItemsEqual(backSlot.getBackWeaponInventory().getStack(0), stack)) {
+                        backSlot.setBackWeapon(ItemStack.EMPTY);
+                    } else {
+                        player.setStackInHand(player.getActiveHand(), ItemStack.EMPTY);
+                    }
                 }
             }
         }
