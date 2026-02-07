@@ -1,7 +1,11 @@
 {
-  "variants": {
-    "": {
-      "model": "cataclysm:block/default_cataclysm_block"
-    }
-  }
+  "multipart": [
+    { "when": { "facing": "up"   }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 0,   "y": 0 } },
+    { "when": { "facing": "down" }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 180, "y": 0 } },
+
+    { "when": { "facing": "south" }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 90, "y": 180   } },
+    { "when": { "facing": "west"  }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 90, "y": 270  } },
+    { "when": { "facing": "north" }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 90, "y": 0 } },
+    { "when": { "facing": "east"  }, "apply": { "model": "cataclysm:block/default_cataclysm_block", "x": 90, "y": 90 } }
+  ]
 }

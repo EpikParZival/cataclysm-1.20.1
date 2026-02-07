@@ -1,20 +1,21 @@
 package parzival.cataclysm.client.render;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import parzival.cataclysm.entity.CataclysmEntity;
-import parzival.cataclysm.entity.DefaultCataclysmEntity;
-import parzival.cataclysm.entity.EarthCataclysmEntity;
 
-public abstract class CataclysmEntityRenderer<D extends CataclysmEntity> extends EntityRenderer<CataclysmEntity> {
+@Environment(EnvType.CLIENT)
+public class CataclysmEntityRenderer<T extends CataclysmEntity> extends EntityRenderer<T> {
 
     private final BlockRenderManager blockRenderManager;
 
@@ -25,8 +26,11 @@ public abstract class CataclysmEntityRenderer<D extends CataclysmEntity> extends
     }
 
     @Override
-    public void render(CataclysmEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public void render(T entity, float entityYaw, float tickDelta,
+                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+
         matrices.push();
+
         matrices.translate(0.0F, 0.5F, 0.0F);
 
         float fuse = entity.getFuse() - tickDelta + 1.0F;
@@ -39,23 +43,21 @@ public abstract class CataclysmEntityRenderer<D extends CataclysmEntity> extends
             matrices.scale(finalScale, finalScale, finalScale);
         }
 
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-90.0F));
-        matrices.translate(-0.5F, -0.5F, 0.5F);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90.0F));
+        matrices.translate(-0.5F, -0.5F, -0.5F);
 
-        BlockState state = entity.getBlockState();
+        BlockState state = getRenderState(entity);
         blockRenderManager.renderBlockAsEntity(state, matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV);
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(entity, entityYaw, tickDelta, matrices, vertexConsumers, light);
+    }
+
+    protected BlockState getRenderState(T entity) {
+        return entity.getDisplayBlockState();
     }
 
     @Override
-    public Identifier getTexture(CataclysmEntity entity) {
-        return null; // Block texture used by renderBlockAsEntity
+    public Identifier getTexture(T entity) {
+        return SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE;
     }
-
-    public abstract Identifier getTexture(DefaultCataclysmEntity entity);
-
-    public abstract Identifier getTexture(EarthCataclysmEntity entity);
 }

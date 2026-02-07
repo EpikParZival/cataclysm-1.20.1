@@ -18,11 +18,11 @@ import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
-import parzival.cataclysm.powers.PowerEvents;
-import parzival.cataclysm.powers.gods.MischiefGodPowers;
-import parzival.cataclysm.powers.gods.WarGodPowers;
+// import parzival.cataclysm.powers.PowerEvents;
+// import parzival.cataclysm.powers.gods.MischiefGodPowers;
+// import parzival.cataclysm.powers.gods.WarGodPowers;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
-import parzival.cataclysm.systems.GodAssignmentSystem;
+// import parzival.cataclysm.systems.GodAssignmentSystem;
 
 public class Cataclysm implements ModInitializer {
 	public static final String MOD_ID = "cataclysm";
@@ -38,10 +38,10 @@ public class Cataclysm implements ModInitializer {
 
 		ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
 
-        MischiefGodPowers.register();
+      /*  MischiefGodPowers.register();
         WarGodPowers.register();
         PowerEvents.register();
-        GodAssignmentSystem.register();
+        GodAssignmentSystem.register(); */
 
         CataclysmItemGroups.registerModItemGroups();
         SpinKnockbackHandler.register();

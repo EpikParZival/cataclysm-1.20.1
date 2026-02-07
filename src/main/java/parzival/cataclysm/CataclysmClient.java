@@ -32,8 +32,6 @@ public class CataclysmClient implements ClientModInitializer {
         EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
 
 
-        BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.MYRTLES_FOLLY, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.POTTED_MYRTLES_FOLLY, RenderLayer.getCutout());
     //    BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.SMALL_CURSED_AMETHYST_BUD, RenderLayer.getCutout());
     //    BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.MEDIUM_CURSED_AMETHYST_BUD, RenderLayer.getCutout());
     //    BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.LARGE_CURSED_AMETHYST_BUD, RenderLayer.getCutout());

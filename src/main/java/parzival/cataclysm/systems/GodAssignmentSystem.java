@@ -1,4 +1,4 @@
-package parzival.cataclysm.systems;
+/* package parzival.cataclysm.systems;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -36,4 +36,4 @@ public class GodAssignmentSystem {
             comp.addPower(WarGodPowers.BLADE_STORM.getId());
         }
     }
-}
+} */

@@ -34,12 +34,6 @@ public class CataclysmBlocks {
     public static final Block CRACKED_MALIGILDED_DEEPSLATE_TILES = registerBlock("cracked_maligilded_deepslate_tiles",
             new Block(FabricBlockSettings.copyOf(Blocks.CRACKED_DEEPSLATE_TILES).sounds(BlockSoundGroup.LODESTONE).strength(30))); */
 
-    public static final Block MYRTLES_FOLLY = registerBlock("myrtles_folly",
-            new FlowerBlock(StatusEffects.HEALTH_BOOST, 10,
-                    FabricBlockSettings.copyOf(Blocks.POPPY).nonOpaque().noCollision()));
-    public static final Block POTTED_MYRTLES_FOLLY = Registry.register(Registries.BLOCK, new Identifier(Cataclysm.MOD_ID, "potted_myrtles_folly"),
-            new FlowerPotBlock(MYRTLES_FOLLY,FabricBlockSettings.copyOf(Blocks.POTTED_POPPY).nonOpaque()));
-
 
     public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
             new DefaultCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.DEFAULT_CATACLYSM_ENTITY));

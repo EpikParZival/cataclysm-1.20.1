@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers;
+/* package parzival.cataclysm.powers;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,4 +17,4 @@ public class PowerRegistry {
     public static Map<String, GodPower> getAll() {
         return REGISTERED_POWERS;
     }
-}
+} */

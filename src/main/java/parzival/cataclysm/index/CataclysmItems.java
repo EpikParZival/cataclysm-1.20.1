@@ -19,7 +19,6 @@ public class CataclysmItems {
 //    public static final Item CATACLYSMIC_CORE = registerFormattedItem("cataclysmic_core", Formatting.AQUA);
     public static final Item POLLUM = registerFormattedItem("pollum", Formatting.DARK_BLUE);
 //    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
-    public static final Item FOLLY_RED_DYE = registerSimpleItem("folly_red_dye");
 //    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
 
 /*    public static final Item OBSCURIUM_DAGGER = registerItem(
@@ -45,7 +44,6 @@ public class CataclysmItems {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
         entries.addAfter(Items.NETHER_STAR, POLLUM);
 //        entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
-        entries.addAfter(Items.RED_DYE, FOLLY_RED_DYE);
 //        entries.addAfter(Items.AMETHYST_SHARD, CURSED_AMETHYST_SHARD);
     }
 

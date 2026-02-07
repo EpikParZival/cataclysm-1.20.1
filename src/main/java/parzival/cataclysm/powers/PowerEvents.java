@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers;
+/* package parzival.cataclysm.powers;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -22,4 +22,4 @@ public class PowerEvents {
             }
         });
     }
-}
+} */

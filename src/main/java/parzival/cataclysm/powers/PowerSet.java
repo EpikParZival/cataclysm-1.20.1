@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers;
+/* package parzival.cataclysm.powers;
 
 public enum PowerSet {
     MISCHIEF,
@@ -6,4 +6,4 @@ public enum PowerSet {
     CHAOS,
     DESIRE,
     DARKNESS
-}
+} */

@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers.gods;
+/* package parzival.cataclysm.powers.gods;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -25,4 +25,4 @@ public class MischiefGodPowers {
     public static void register() {
         PowerRegistry.register(INVISIBILITY_TRICK);
     }
-}
+} */

@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers.gods;
+/* package parzival.cataclysm.powers.gods;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -17,4 +17,4 @@ public class WarGodPowers {
     public static void register() {
         PowerRegistry.register(BLADE_STORM);
     }
-}
+} */

@@ -1,4 +1,4 @@
-package parzival.cataclysm.util;
+/* package parzival.cataclysm.util;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -20,4 +20,4 @@ public class UUIDRegistry {
     public static boolean isGodOfWar(UUID uuid) {
         return GOD_OF_WAR.contains(uuid);
     }
-}
+} */

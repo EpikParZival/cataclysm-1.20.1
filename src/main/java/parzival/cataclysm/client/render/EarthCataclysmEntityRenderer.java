@@ -6,21 +6,10 @@ import net.minecraft.util.Identifier;
 import parzival.cataclysm.entity.DefaultCataclysmEntity;
 import parzival.cataclysm.entity.EarthCataclysmEntity;
 
-public class EarthCataclysmEntityRenderer extends CataclysmEntityRenderer<EarthCataclysmEntity>
-{
+public class EarthCataclysmEntityRenderer extends CataclysmEntityRenderer<EarthCataclysmEntity> {
     public EarthCataclysmEntityRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
         BlockRenderManager blockRenderManager = ctx.getBlockRenderManager();
         this.shadowRadius = 0.0F;
-    }
-
-    @Override
-    public Identifier getTexture(DefaultCataclysmEntity entity) {
-        return null;
-    }
-
-    @Override
-    public Identifier getTexture(EarthCataclysmEntity entity) {
-        return null;
     }
 }

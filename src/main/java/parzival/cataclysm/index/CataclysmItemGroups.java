@@ -19,7 +19,6 @@ public class CataclysmItemGroups {
                 //        entries.add(CataclysmItems.CATACLYSMIC_CORE);
                         entries.add(CataclysmItems.POLLUM);
                 //        entries.add(CataclysmItems.MALIGOLD_INGOT);
-                        entries.add(CataclysmItems.FOLLY_RED_DYE);
 
                         // Weapons
                 //        entries.add(CataclysmItems.MALIGOLD_SCYTHE);

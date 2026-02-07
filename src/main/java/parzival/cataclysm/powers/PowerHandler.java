@@ -1,4 +1,4 @@
-package parzival.cataclysm.powers;
+/* package parzival.cataclysm.powers;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -19,4 +19,4 @@ public class PowerHandler {
         GodPower power = PowerRegistry.get(id);
         if (power != null) power.activate(world, player);
     }
-}
+} */
