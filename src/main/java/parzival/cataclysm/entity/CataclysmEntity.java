@@ -17,6 +17,7 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -26,6 +27,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
 import parzival.cataclysm.explosion.CataclysmExplosion;
 import parzival.cataclysm.index.CataclysmEntities;
+import parzival.cataclysm.index.CataclysmSounds;
 
 import java.util.*;
 
@@ -47,6 +49,21 @@ public class CataclysmEntity extends Entity {
             DataTracker.registerData(CataclysmEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     private static final int FIRE_LAND_SEARCH_DEPTH = 36;
+
+    // ----------------------------
+    // CHARGE SOUND TUNING
+    // ----------------------------
+    // 20 ticks = 1 second.
+    // Set this to the length of cataclysm_charge.ogg when played at pitch = 1.0.
+    // Example: if your .ogg is ~6.0 seconds long, set this to 120.
+    public static int CHARGE_SOUND_LENGTH_TICKS_AT_PITCH_1 = 120;
+
+    public static float CHARGE_SOUND_VOLUME = 1.0f;
+    public static float CHARGE_SOUND_MIN_PITCH = 0.25f;
+    public static float CHARGE_SOUND_MAX_PITCH = 4.0f;
+    public static SoundCategory CHARGE_SOUND_CATEGORY = SoundCategory.BLOCKS;
+
+    private boolean playedChargeSound = false;
 
     private boolean initialized = false;
 
@@ -138,6 +155,12 @@ public class CataclysmEntity extends Entity {
             initQueue(sw);
         }
 
+        // 🔊 Play the charge sound once, stretched to match remaining fuse time.
+        // This uses pitch to time-stretch: higher pitch = faster = shorter.
+        if (!playedChargeSound) {
+            playChargeSound(sw);
+        }
+
         int total = getChargeTicks();
         int age = this.dataTracker.get(CHARGE_AGE);
 
@@ -188,6 +211,25 @@ public class CataclysmEntity extends Entity {
             placedBarriers.clear();
             discard();
         }
+    }
+
+    private void playChargeSound(ServerWorld sw) {
+        int remaining = Math.max(1, getFuse());
+
+        float baseLen = Math.max(1, (float) CHARGE_SOUND_LENGTH_TICKS_AT_PITCH_1);
+        float pitch = baseLen / (float) remaining;
+        pitch = MathHelper.clamp(pitch, CHARGE_SOUND_MIN_PITCH, CHARGE_SOUND_MAX_PITCH);
+
+        sw.playSound(
+                null,
+                getX(), getY(), getZ(),
+                CataclysmSounds.CATACLYSM_CHARGE,
+                CHARGE_SOUND_CATEGORY,
+                CHARGE_SOUND_VOLUME,
+                pitch
+        );
+
+        playedChargeSound = true;
     }
 
     private void initQueue(ServerWorld world) {
@@ -386,6 +428,9 @@ public class CataclysmEntity extends Entity {
         nbt.putBoolean("Initialized", initialized);
         nbt.putInt("QueueIndex", queueIndex);
 
+        // 🔊 Persist so we don't replay sound after saving/loading the entity.
+        nbt.putBoolean("PlayedChargeSound", playedChargeSound);
+
         BlockState state = getDisplayBlockState();
         if (state != null) {
             nbt.put("DisplayState", NbtHelper.fromBlockState(state));
@@ -431,6 +476,8 @@ public class CataclysmEntity extends Entity {
 
         initialized = nbt.getBoolean("Initialized");
         queueIndex = nbt.getInt("QueueIndex");
+
+        playedChargeSound = nbt.getBoolean("PlayedChargeSound");
 
         if (nbt.contains("DisplayState")) {
             BlockState state = NbtHelper.toBlockState(

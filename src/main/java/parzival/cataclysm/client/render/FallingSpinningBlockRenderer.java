@@ -36,10 +36,10 @@ public class FallingSpinningBlockRenderer extends EntityRenderer<FallingSpinning
     private final Map<BlockState, BakedModel> modelCache = new HashMap<>();
 
     // tremor tuning
-    private static final double TREMOR_MAX_XZ = 0.495;  // max sideways shake
-    private static final double TREMOR_MAX_Y  = 0.448;  // max vertical shake
-    private static final double PROGRESS_CURVE = 1.35;  // higher = calmer start, nastier end
-    private static final double CENTER_CURVE   = 4.15;  // higher = much stronger near center
+    private static final double TREMOR_MAX_XZ = 0.695;  // max sideways shake
+    private static final double TREMOR_MAX_Y  = 0.648;  // max vertical shake
+    private static final double PROGRESS_CURVE = 1.15;  // higher = calmer start, nastier end
+    private static final double CENTER_CURVE   = 10.15;  // higher = much stronger near center
 
     public FallingSpinningBlockRenderer(EntityRendererFactory.Context context) {
         super(context);

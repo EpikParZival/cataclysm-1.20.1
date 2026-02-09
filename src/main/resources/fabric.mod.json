@@ -38,9 +38,9 @@
     "ratatouille": "*",
     "arsenal": "*",
     "cardinal-components": "*",
+    "porting_lib": "*",
     "malum": "*",
-    "lodestone": "*",
-    "blast": "*"
+    "lodestone": "*"
   },
   "custom": {
     "mixin:ordering": {

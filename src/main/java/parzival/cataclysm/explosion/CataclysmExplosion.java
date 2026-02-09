@@ -40,7 +40,7 @@ public class CataclysmExplosion {
 
     private static final int SMOKE_TRAIL_INTERVAL_TICKS = 3;
 
-    private static final int YEET_DAMPENER_PERCENT = 55;
+    private static final int YEET_DAMPENER_PERCENT = 45;
 
     private static final double CENTER_UP_BOOST_MAX = 1.3;
 

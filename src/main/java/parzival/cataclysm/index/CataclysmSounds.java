@@ -7,9 +7,7 @@ import net.minecraft.util.Identifier;
 
 public class CataclysmSounds {
 
-    public static final SoundEvent FOR_WHOM_INTRO = register("for_whom_intro");
-    public static final SoundEvent FOR_WHOM_LOOP = register("for_whom_loop");
-    public static final SoundEvent FOR_WHOM_ENDING = register("for_whom_ending");
+    public static final SoundEvent CATACLYSM_CHARGE = register("cataclysm_charge");
 
     private static SoundEvent register(String name) {
         Identifier id = new Identifier("cataclysm", name);
@@ -17,5 +15,6 @@ public class CataclysmSounds {
     }
 
     public static void init() {
+
     }
 }

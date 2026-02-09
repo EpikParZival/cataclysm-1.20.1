@@ -1,6 +1,8 @@
+import net.fabricmc.loom.task.RunGameTask
+
 plugins {
-	id 'fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
     id 'org.jetbrains.kotlin.jvm'
 }
 
@@ -8,116 +10,99 @@ version = project.mod_version
 group = project.maven_group
 
 base {
-	archivesName = project.archives_base_name
+    archivesName = project.archives_base_name
 }
 
 repositories {
-	mavenCentral()
-	maven { url = "https://maven.ladysnake.org/releases" } // Cardinal Components
-	maven { url = "https://maven.nucleoid.xyz/" }
+    mavenCentral()
+    maven { url = "https://maven.fabricmc.net/" }
+    maven { url = "https://maven.ladysnake.org/releases" }
+    maven { url = "https://maven.nucleoid.xyz/" }
+
+    // ✅ DataSync lives here (NOT the root domain)
+    maven { url = "https://maven.uuid.gg/releases" }
+
+    // ✅ Reach Entity Attributes lives here
+    maven { url = "https://maven.jamieswhiteshirt.com/libs-release" }
+    maven { url = "https://maven.terraformersmc.com/releases" }
 }
 
 dependencies {
-	// Core
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // Core
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-	// Cardinal Components
-	modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
-	modImplementation "eu.pb4:common-protection-api:1.0.0"
+    // Cardinal Components + PB4
+    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
+    modImplementation "eu.pb4:common-protection-api:1.0.0"
 
-	// Local mods (JARs in /libs folder)
-	modImplementation files("libs/ratatouille-1.0.9-1.20.1.jar")
-	modImplementation files("libs/arsenal-0.1.5-1.20.1.jar")
-	modImplementation files("libs/lodestone-1.20.1-1.6.2.3f-fabric.jar")
-	modImplementation files("libs/malum-1.20.1-1.6.3.0b-fabric.jar")
-	modImplementation files("libs/blast-1.13.jar")
-	modImplementation files("libs/trinkets-3.7.2.jar")
-    modImplementation files("libs/Incapacitated-fabric-1.20.1-1.9.3LTS.jar")
-    modImplementation files("libs/carryon-fabric-1.20.1-2.1.2.7.jar")
+    // ✅ REQUIRED because your local mods depend on these at runtime
+    modImplementation "dev.upcraft.datasync:datasync-minecraft-1.20.1-fabric:0.6.1"
+    modImplementation "com.terraformersmc.terraform-api:terraform-wood-api-v1:7.0.3"
+    modImplementation "com.jamieswhiteshirt:reach-entity-attributes:2.4.0"
+
+    // Local mods (JARs in /libs folder)
+    // IMPORTANT: do NOT also copy these into run/client/mods manually
+    modImplementation files(
+            "libs/ratatouille-1.0.9-1.20.1.jar",
+            "libs/arsenal-0.1.5-1.20.1.jar",
+            "libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
+            "libs/malum-1.20.1-1.6.3.0b-fabric.jar",
+            "libs/trinkets-3.7.2.jar",
+            "libs/porting_lib-2.3.9+1.20.1.jar"
+    )
+
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }
 
-fabricApi {
-	configureDataGeneration {
-		client = true
-	}
-}
-
 processResources {
-	inputs.property "version", project.version
-	filesMatching("fabric.mod.json") {
-		expand "version": project.version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 17
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
 }
 
 java {
-	withSourcesJar()
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withSourcesJar()
 }
 
-jar {
-	from("LICENSE") {
-		rename { "${it}_${project.archives_base_name}" }
-	}
+tasks.withType(JavaExec).configureEach {
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    })
+}
+
+tasks.withType(RunGameTask).configureEach {
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    })
 }
 
 publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			artifactId = project.archives_base_name
-			from components.java
-		}
-	}
-}
-
-// Mods to copy into dev environment
-def localModJars = files(
-		"libs/ratatouille-1.0.9-1.20.1.jar",
-		"libs/arsenal-0.1.5-1.20.1.jar",
-		"libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
-		"libs/malum-1.20.1-1.6.3.0b-fabric.jar",
-		"libs/blast-1.13.jar",
-		"libs/trinkets-3.7.2.jar"
-)
-
-tasks.named('runClient') {
-	doFirst {
-		copy {
-			from localModJars
-			into 'run/client/mods'
-		}
-	}
-}
-
-tasks.named('runServer') {
-	doFirst {
-		copy {
-			from localModJars
-			into 'run/server/mods'
-		}
-	}
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
 }
 
 loom {
-	runs {
-		client {
-			name = "Minecraft Client"
-			runDir = "run/client"
-			vmArgs.add("-Dfabric.dirs.mods=run/client/mods")
-		}
-		server {
-			name = "Minecraft Server"
-			runDir = "run/server"
-			vmArgs.add("-Dfabric.dirs.mods=run/server/mods")
-		}
-	}
-}
-kotlin {
-    jvmToolchain(17)
+    runs {
+        client {
+            name = "Minecraft Client"
+            runDir = "run/client"
+            // ❌ DO NOT set fabric.dirs.mods (it breaks Loom mod loading)
+        }
+        server {
+            name = "Minecraft Server"
+            runDir = "run/server"
+            // ❌ DO NOT set fabric.dirs.mods
+        }
+    }
 }
