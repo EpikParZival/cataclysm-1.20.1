@@ -36,10 +36,17 @@ public class CataclysmBlocks {
 
 
     public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
-            new DefaultCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.DEFAULT_CATACLYSM_ENTITY));
-    public static final Block EARTH_CATACLYSM_BLOCK = registerBlock("earth_cataclysm_block",
-            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
+            new DefaultCataclysmBlock(
+                    Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE),
+                    CataclysmEntities.DEFAULT_CATACLYSM_ENTITY,
+                    9,    // ✅ power/tier = explosion radius
+                    120   // ✅ charge duration in ticks (120 = 6 seconds)
+            )
+    );
 
+  /*  public static final Block EARTH_CATACLYSM_BLOCK = registerBlock("earth_cataclysm_block",
+            new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
+*/
 
 /*    public static final Block CURSED_AMETHYST_BLOCK = registerBlock(
             "cursed_amethyst_block",

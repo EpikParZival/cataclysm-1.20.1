@@ -2,8 +2,11 @@ package parzival.cataclysm.block;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
@@ -17,15 +20,26 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
+import parzival.cataclysm.entity.CataclysmEntity;
 
 public class CataclysmBlock extends Block {
 
-    // ✅ 6-direction facing (N/E/S/W/UP/DOWN)
     public static final DirectionProperty FACING = Properties.FACING;
     public static final BooleanProperty TRIGGERED = Properties.TRIGGERED;
 
-    public CataclysmBlock(Settings settings) {
+    protected final EntityType<? extends CataclysmEntity> cataclysmEntityType;
+    protected final int powerTier;
+    protected final int chargeTicks;
+
+    public CataclysmBlock(Settings settings,
+                          EntityType<? extends CataclysmEntity> entityType,
+                          int powerTier,
+                          int chargeTicks) {
         super(settings);
+        this.cataclysmEntityType = entityType;
+        this.powerTier = Math.max(1, powerTier);
+        this.chargeTicks = Math.max(1, chargeTicks);
+
         this.setDefaultState(
                 this.getStateManager().getDefaultState()
                         .with(FACING, Direction.NORTH)
@@ -40,16 +54,14 @@ public class CataclysmBlock extends Block {
 
     @Override
     public BlockState getPlacementState(ItemPlacementContext ctx) {
-        Direction dir = ctx.getSide(); // UP when placing on top, DOWN on ceiling, etc.
+        Direction dir = ctx.getSide();
         return this.getDefaultState()
                 .with(FACING, dir)
                 .with(TRIGGERED, false);
     }
 
-
     @Override
     public BlockState rotate(BlockState state, BlockRotation rotation) {
-        // Note: BlockRotation rotates around Y only; UP/DOWN won't change (vanilla behavior)
         return state.with(FACING, rotation.rotate(state.get(FACING)));
     }
 
@@ -104,6 +116,24 @@ public class CataclysmBlock extends Block {
 
     protected void igniteServer(BlockState state, World world, BlockPos pos,
                                 @Nullable PlayerEntity player, @Nullable Hand hand) {
-        // no-op in base
+        if (world.isClient) return;
+        if (!(world instanceof ServerWorld sw)) return;
+        if (cataclysmEntityType == null) return;
+
+        CataclysmEntity e = cataclysmEntityType.create(sw);
+        if (e == null) return;
+
+        e.refreshPositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+        e.setDisplayBlockState(state);
+        e.setBlastDirection(state.get(FACING));
+
+        // ✅ THE ONLY “KNOBS” (easy to edit via block registration)
+        e.setPower(this.powerTier);
+        e.setChargeTicks(this.chargeTicks);
+
+        sw.spawnEntity(e);
+
+        // remove the block itself (no drops)
+        sw.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.SKIP_DROPS);
     }
 }

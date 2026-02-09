@@ -64,7 +64,7 @@ public class CataclysmEntities {
                     .build()
     );
 
-    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
+/*    public static final EntityType<EarthCataclysmEntity> EARTH_CATACLYSM_ENTITY =
             Registry.register(
                     Registries.ENTITY_TYPE,
                     Cataclysm.id("earth_cataclysm_entity"),
@@ -73,7 +73,7 @@ public class CataclysmEntities {
                             .trackRangeBlocks(255)
                             .trackedUpdateRate(10)
                             .build()
-            );
+            ); */
 
     public static void register() {
         // This method can be called in your mod initializer to ensure class is loaded

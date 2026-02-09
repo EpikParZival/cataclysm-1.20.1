@@ -3,7 +3,7 @@
   "id": "cataclysm",
   "version": "0.3.2",
   "name": "Cataclysm",
-  "description": "A Content mod made for the Reality Libratum Minecraft Server.",
+  "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [
     "Parzival"
   ],
@@ -20,7 +20,8 @@
       "parzival.cataclysm.Cataclysm"
     ],
     "client": [
-      "parzival.cataclysm.CataclysmClient"
+      "parzival.cataclysm.CataclysmClient",
+      "parzival.cataclysm.compat.CataclysmDynamicLightsCompat"
     ],
     "fabric-datagen": [
       "parzival.cataclysm.CataclysmDatagen"

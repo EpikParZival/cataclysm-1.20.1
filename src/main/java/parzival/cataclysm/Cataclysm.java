@@ -36,7 +36,8 @@ public class Cataclysm implements ModInitializer {
 	public void onInitialize() {
 		LOGGER.info(">> Initializing Cataclysm...");
 
-		ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
+        ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
+
 
       /*  MischiefGodPowers.register();
         WarGodPowers.register();
