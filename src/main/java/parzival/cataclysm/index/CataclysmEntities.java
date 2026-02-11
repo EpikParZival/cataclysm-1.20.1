@@ -10,6 +10,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.entity.*;
+import parzival.cataclysm.entity.cataclysmentity.CataclysmEntity;
+import parzival.cataclysm.entity.cataclysmentity.type.DefaultCataclysmEntity;
 
 public class CataclysmEntities {
 

@@ -332,7 +332,6 @@ public class FallingSpinningBlockEntity extends Entity {
                         return;
                     }
 
-                    // If we can't place it anywhere, just drop it like a normal broken block
                     dropAsBroken(state, landPos);
                     return;
                 }
@@ -404,7 +403,6 @@ public class FallingSpinningBlockEntity extends Entity {
         this.setBoundingBox(new Box(x - 0.5, y, z - 0.5, x + 0.5, y + 1.0, z + 0.5));
     }
 
-    // never collidable (barriers handle collision during charge)
     @Override
     public boolean isCollidable() { return false; }
 
@@ -436,20 +434,13 @@ public class FallingSpinningBlockEntity extends Entity {
     private BlockPos placeCampfireUnlit(ServerWorld world, BlockState unlitState, BlockPos startPos) {
         ItemStack stack = new ItemStack(unlitState.getBlock());
 
-        // Candidates similar to your placement search, but returning the position we placed at.
         List<BlockPos> candidates = new ArrayList<>();
         candidates.add(startPos);
         candidates.add(startPos.down());
 
-        for (Direction dir : Direction.Type.HORIZONTAL) {
-            candidates.add(startPos.offset(dir));
-        }
-        for (Direction dir : Direction.Type.HORIZONTAL) {
-            candidates.add(startPos.offset(dir).down());
-        }
-        for (int i = 1; i <= 10; i++) {
-            candidates.add(startPos.down(i));
-        }
+        for (Direction dir : Direction.Type.HORIZONTAL) candidates.add(startPos.offset(dir));
+        for (Direction dir : Direction.Type.HORIZONTAL) candidates.add(startPos.offset(dir).down());
+        for (int i = 1; i <= 10; i++) candidates.add(startPos.down(i));
 
         int flags = Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD;
 
@@ -466,7 +457,9 @@ public class FallingSpinningBlockEntity extends Entity {
     }
 
     private static void scatterCampfireFire(ServerWorld world, BlockPos campfirePos, boolean soul) {
-        BlockState fire = soul ? Blocks.SOUL_FIRE.getDefaultState() : Blocks.FIRE.getDefaultState();
+        // ✅ Resolve fire at placement time so:
+        // - normal campfire can place SOUL_FIRE on soul sand/soil
+        // - soul campfire places FIRE on normal blocks (instead of placing SOUL_FIRE that instantly dies)
         java.util.Random r = new java.util.Random((long) campfirePos.asLong() ^ world.getTime());
 
         int placed = 0;
@@ -478,15 +471,15 @@ public class FallingSpinningBlockEntity extends Entity {
 
             BlockPos p = campfirePos.add(dx, 0, dz);
 
-            // Try at same Y and one above (helps on uneven edges)
             for (int dy = 0; dy <= 1; dy++) {
                 BlockPos at = p.up(dy);
 
                 if (!world.getBlockState(at).isAir()) continue;
                 if (!world.getFluidState(at).isEmpty()) continue;
 
-                if (fire.canPlaceAt(world, at)) {
-                    world.setBlockState(at, fire, Block.NOTIFY_ALL);
+                BlockState resolved = AbstractFireBlock.getState(world, at);
+                if (resolved.canPlaceAt(world, at)) {
+                    world.setBlockState(at, resolved, Block.NOTIFY_ALL);
                     placed++;
                     break;
                 }
@@ -498,6 +491,10 @@ public class FallingSpinningBlockEntity extends Entity {
     // Placement / landing helpers
     // -----------------------------------------
 
+    private static boolean isFireState(BlockState s) {
+        return s != null && (s.isOf(Blocks.FIRE) || s.isOf(Blocks.SOUL_FIRE));
+    }
+
     private static void placeLandingReplacement(World world, BlockPos origin, BlockState placeState, int maxDown) {
         int bottomY = world.getBottomY();
 
@@ -508,8 +505,15 @@ public class FallingSpinningBlockEntity extends Entity {
             if (!world.getFluidState(p).isEmpty()) continue;
             if (!world.getBlockState(p).isAir()) continue;
 
-            if (placeState.canPlaceAt(world, p)) {
-                world.setBlockState(p, placeState, 3);
+            BlockState resolved = placeState;
+
+            // ✅ This is the key: decide FIRE vs SOUL_FIRE based on the block under p
+            if (isFireState(placeState)) {
+                resolved = AbstractFireBlock.getState(world, p);
+            }
+
+            if (resolved.canPlaceAt(world, p)) {
+                world.setBlockState(p, resolved, Block.NOTIFY_ALL);
                 return;
             }
         }
@@ -559,9 +563,8 @@ public class FallingSpinningBlockEntity extends Entity {
     private boolean tryPlaceSpecial(World world, BlockState state, BlockPos pos) {
         if (world.isClient) return false;
 
-        if (isDoor(state)) {
-            return tryPlaceDoor((ServerWorld) world, pos, state);
-        }
+        if (isDoor(state)) return tryPlaceDoor((ServerWorld) world, pos, state);
+
         if (isBed(state)) {
             if (((ServerWorld) world).getRegistryKey() == World.OVERWORLD) {
                 return tryPlaceBed((ServerWorld) world, pos, state);
@@ -823,7 +826,6 @@ public class FallingSpinningBlockEntity extends Entity {
         Block.dropStack(world, pos, stack);
     }
 
-    // loot-table pregen for containers
     private void preGenerateLootIfNeeded(ServerWorld world, BlockPos originPos) {
         if (storedBlockEntityNbt == null) return;
 
@@ -941,7 +943,6 @@ public class FallingSpinningBlockEntity extends Entity {
             setLaunched(nbt.getBoolean("Launched"));
         }
 
-        // tremor data
         if (nbt.contains("ChargeCenter", NbtElement.LONG_TYPE)) {
             dataTracker.set(CHARGE_CENTER, BlockPos.fromLong(nbt.getLong("ChargeCenter")));
         }
@@ -988,7 +989,6 @@ public class FallingSpinningBlockEntity extends Entity {
 
         nbt.putBoolean("Launched", isLaunched());
 
-        // tremor data
         nbt.putLong("ChargeCenter", getChargeCenter().asLong());
         nbt.putInt("ChargeRadius", getChargeRadius());
         nbt.putLong("ChargeStart", getChargeStartTime());

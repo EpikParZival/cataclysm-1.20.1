@@ -1,18 +1,15 @@
 package parzival.cataclysm.index;
 
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
-import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
 import net.minecraft.block.*;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
-import parzival.cataclysm.block.DefaultCataclysmBlock;
+import parzival.cataclysm.block.cataclysmblock.type.DefaultCataclysmBlock;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.block.EarthCataclysmBlock;
 
 public class CataclysmBlocks {
    /* public static final Block MALIGILDED_DEEPSLATE = registerBlock("maligilded_deepslate",

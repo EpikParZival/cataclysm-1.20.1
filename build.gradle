@@ -21,6 +21,7 @@ repositories {
 
     // ✅ DataSync lives here (NOT the root domain)
     maven { url = "https://maven.uuid.gg/releases" }
+    maven { url = "https://mvn.devos.one/releases/" }
 
     // ✅ Reach Entity Attributes lives here
     maven { url = "https://maven.jamieswhiteshirt.com/libs-release" }
@@ -51,8 +52,22 @@ dependencies {
             "libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
             "libs/malum-1.20.1-1.6.3.0b-fabric.jar",
             "libs/trinkets-3.7.2.jar",
-            "libs/porting_lib-2.3.9+1.20.1.jar"
     )
+
+// Porting Lib (pin to 2.3.9+1.20.1)
+    def portingLibVersion = project.porting_lib_version
+
+    modImplementation "io.github.fabricators_of_create.Porting-Lib:core:${portingLibVersion}"
+    modImplementation "io.github.fabricators_of_create.Porting-Lib:common:${portingLibVersion}"
+    modImplementation "io.github.fabricators_of_create.Porting-Lib:base:${portingLibVersion}"
+
+// This one is typically where Forge-y registry helpers live
+    modImplementation "io.github.fabricators_of_create.Porting-Lib:registries:${portingLibVersion}"
+
+// Lodestone specifically uses Porting Lib's lazy registration module
+    modImplementation "io.github.fabricators_of_create.Porting-Lib:lazy_registration:${portingLibVersion}"
+
+
 
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }

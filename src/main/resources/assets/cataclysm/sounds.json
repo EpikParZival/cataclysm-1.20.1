@@ -1,17 +1,31 @@
 {
-  "for_whom_intro": {
+  "cataclysm_charge": {
     "sounds": [
-      { "name": "cataclysm:for_whom_intro", "stream": true }
+      {
+        "name": "cataclysm:cataclysm_charge",
+        "attenuation_distance": 84,
+        "stream": true
+      }
     ]
   },
-  "for_whom_loop": {
+
+  "cataclysm_explosion_1": {
     "sounds": [
-      { "name": "cataclysm:for_whom_loop", "stream": true }
+      {
+        "name": "cataclysm:cataclysm_explosion_1",
+        "attenuation_distance": 182,
+        "stream": true
+      }
     ]
   },
-  "for_whom_ending": {
+
+  "cataclysm_explosion_2": {
     "sounds": [
-      { "name": "cataclysm:for_whom_ending", "stream": true }
+      {
+        "name": "cataclysm:cataclysm_explosion_2",
+        "attenuation_distance": 182,
+        "stream": true
+      }
     ]
   }
 }

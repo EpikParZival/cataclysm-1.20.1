@@ -8,6 +8,8 @@ import net.minecraft.util.Identifier;
 public class CataclysmSounds {
 
     public static final SoundEvent CATACLYSM_CHARGE = register("cataclysm_charge");
+    public static final SoundEvent CATACLYSM_EXPLOSION_1 = register("cataclysm_explosion_1");
+    public static final SoundEvent CATACLYSM_EXPLOSION_2 = register("cataclysm_explosion_2");
 
     private static SoundEvent register(String name) {
         Identifier id = new Identifier("cataclysm", name);

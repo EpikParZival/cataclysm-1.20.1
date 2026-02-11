@@ -5,7 +5,7 @@
 	"texture_size": [64, 64],
 	"textures": {
 		"0": "cataclysm:block/default_cataclysm_block",
-		"particle": "minecraft:block/spawner"
+		"particle": "minecraft:block/reinforced_deepslate_side"
 	},
 	"elements": [
 		{

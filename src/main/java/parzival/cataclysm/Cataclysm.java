@@ -1,21 +1,15 @@
 package parzival.cataclysm;
 
-import dev.onyxstudios.cca.api.v3.component.ComponentKey;
-import dev.onyxstudios.cca.api.v3.component.ComponentRegistryV3;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.world.GameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import parzival.cataclysm.components.PlayerPowerComponent;
 import parzival.cataclysm.events.*;
-import parzival.cataclysm.explosion.CataclysmExplosion;
+import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 // import parzival.cataclysm.powers.PowerEvents;
@@ -43,6 +37,11 @@ public class Cataclysm implements ModInitializer {
         WarGodPowers.register();
         PowerEvents.register();
         GodAssignmentSystem.register(); */
+
+        CataclysmBlockEntities.register(
+                CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK
+        );
+
 
         CataclysmItemGroups.registerModItemGroups();
         SpinKnockbackHandler.register();

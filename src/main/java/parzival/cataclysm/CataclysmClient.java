@@ -5,9 +5,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
+import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 import parzival.cataclysm.client.render.*;
+import parzival.cataclysm.client.render.cataclysmblockentityrender.types.DefaultCataclysmBlockEntityRenderer;
+import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCataclysmEntityRenderer;
 import parzival.cataclysm.events.KeybindHandler;
-import parzival.cataclysm.explosion.CataclysmExplosion;
+import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
+import parzival.cataclysm.index.CataclysmBlockEntities;
 import parzival.cataclysm.index.CataclysmBlocks;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmKeybinds;
@@ -25,8 +30,18 @@ public class CataclysmClient implements ClientModInitializer {
             }
         });
 
+        CataclysmScreenShakeClient.init();
+
+        BlockEntityRendererFactories.register(
+                CataclysmBlockEntities.DEFAULT_CATACLYSM_BLOCK_ENTITY,
+                DefaultCataclysmBlockEntityRenderer::new
+        );
+
+
+
         EntityRendererRegistry.register(CataclysmEntities.SPEAR_OF_DIVINITY_ENTITY, SpearOfDivinityEntityRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
+
 
 
     //    BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.SMALL_CURSED_AMETHYST_BUD, RenderLayer.getCutout());
