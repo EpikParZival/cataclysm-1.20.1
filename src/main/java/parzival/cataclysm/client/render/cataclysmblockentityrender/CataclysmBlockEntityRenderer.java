@@ -49,7 +49,7 @@ public class CataclysmBlockEntityRenderer<T extends CataclysmBlockEntity> implem
         matrices.scale(scale, scale, scale);
 
         // slight vertical tweak
-        matrices.translate(0.0, -0.89, 0.0);
+        matrices.translate(0.0, 0.0, 0.0);
 
         dispatcher.render(crystal, 0.0, 0.0, 0.0, 0.0f, tickDelta, matrices, vertexConsumers, light);
 
