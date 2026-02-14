@@ -1,4 +1,4 @@
-package parzival.cataclysm.mixin.client;
+package parzival.cataclysm.mixin;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

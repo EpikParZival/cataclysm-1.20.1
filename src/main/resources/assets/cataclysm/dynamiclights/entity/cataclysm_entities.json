@@ -1,0 +1,6 @@
+{
+  "match": {
+    "type": "#cataclysm:dynamic_light_sources"
+  },
+  "luminance": 12
+}

@@ -72,6 +72,16 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }
 
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == "org.lwjgl") {
+            details.useVersion "3.3.1"
+            details.because "MC 1.20.1 + Sodium require LWJGL 3.3.1 (no snapshots)"
+        }
+    }
+}
+
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
