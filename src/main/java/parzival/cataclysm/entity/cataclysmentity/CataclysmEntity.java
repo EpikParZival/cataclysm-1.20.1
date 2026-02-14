@@ -54,7 +54,7 @@ public class CataclysmEntity extends Entity {
     // ----------------------------
     // CHARGE SOUND TUNING
     // ----------------------------
-    public static int CHARGE_SOUND_LENGTH_TICKS_AT_PITCH_1 = 120;
+    public static int CHARGE_SOUND_LENGTH_TICKS_AT_PITCH_1 = 240;
 
     public static float CHARGE_SOUND_VOLUME = 1.0f;
     public static float CHARGE_SOUND_MIN_PITCH = 0.25f;
@@ -77,7 +77,7 @@ public class CataclysmEntity extends Entity {
         setDisplayBlockState(defaultState);
         setPower(9);
         setBlastDirection(Direction.UP);
-        setChargeTicks(120);
+        setChargeTicks(240);
     }
 
     public CataclysmEntity(EntityType<? extends CataclysmEntity> type, World world) {
@@ -89,7 +89,7 @@ public class CataclysmEntity extends Entity {
         this.dataTracker.startTracking(DISPLAY_STATE, Optional.of(Blocks.AIR.getDefaultState()));
         this.dataTracker.startTracking(POWER, 9);
         this.dataTracker.startTracking(BLAST_DIR, Direction.UP.getId());
-        this.dataTracker.startTracking(CHARGE_TICKS, 120);
+        this.dataTracker.startTracking(CHARGE_TICKS, 240);
         this.dataTracker.startTracking(CHARGE_AGE, 0);
     }
 
@@ -139,6 +139,47 @@ public class CataclysmEntity extends Entity {
         return MathHelper.clamp(a / total, 0.0f, 1.0f);
     }
 
+    // ----------------------------
+    // CHARGE TREMOR (client uses this in renderer)
+    // ----------------------------
+    private static final double CHARGE_TREMOR_MAX_XZ = 0.14;
+    private static final double CHARGE_TREMOR_MAX_Y  = 0.12;
+    private static final double CHARGE_TREMOR_PROG_CURVE = 1.55;
+
+    public Vec3d getChargingTremor(float tickDelta) {
+        World w = getWorld();
+        if (w == null) return Vec3d.ZERO;
+
+        float prog = MathHelper.clamp(getChargeProgress(tickDelta), 0.0f, 1.0f);
+        if (prog <= 0.001f) return Vec3d.ZERO;
+
+        double t = w.getTime() + tickDelta;
+
+        double progFactor = Math.pow(prog, CHARGE_TREMOR_PROG_CURVE);
+
+        double power = MathHelper.clamp(getPower() / 9.0, 0.65, 1.85);
+        double intensity = progFactor * power;
+
+        int seed = getId() * 73428767;
+
+        double p1 = (seed * 0.017) % (Math.PI * 2.0);
+        double p2 = (seed * 0.031) % (Math.PI * 2.0);
+        double p3 = (seed * 0.049) % (Math.PI * 2.0);
+
+        double f1 = 1.25;
+        double f2 = 1.75;
+        double f3 = 2.35;
+
+        double ampXZ = CHARGE_TREMOR_MAX_XZ * intensity;
+        double ampY  = CHARGE_TREMOR_MAX_Y  * intensity;
+
+        double ox = (Math.sin(t * f1 + p1) + Math.sin(t * (f1 * 0.52) + p2) * 0.55) * 0.5 * ampXZ;
+        double oz = (Math.sin(t * f2 + p2) + Math.sin(t * (f2 * 0.47) + p3) * 0.55) * 0.5 * ampXZ;
+        double oy = (Math.sin(t * f3 + p3) + Math.sin(t * (f3 * 0.41) + p1) * 0.35) * 0.5 * ampY;
+
+        return new Vec3d(ox, oy, oz);
+    }
+
     public int getFuse() {
         int left = getChargeTicks() - this.dataTracker.get(CHARGE_AGE);
         return Math.max(0, left);
@@ -156,9 +197,7 @@ public class CataclysmEntity extends Entity {
         setVelocity(Vec3d.ZERO);
         move(MovementType.SELF, Vec3d.ZERO);
 
-        // ✅ Client-only VFX (Lodestone swirl etc.)
         if (getWorld().isClient) {
-            // Keep this class server-safe by only touching client code behind this branch.
             parzival.cataclysm.client.fx.CataclysmChargeVfx.tick(this);
             return;
         }
@@ -169,7 +208,6 @@ public class CataclysmEntity extends Entity {
             initQueue(sw);
         }
 
-        // 🔊 Play the charge sound once, stretched to match remaining fuse time.
         if (!playedChargeSound) {
             playChargeSound(sw);
         }

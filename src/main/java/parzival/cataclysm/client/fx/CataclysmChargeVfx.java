@@ -19,7 +19,9 @@ import team.lodestar.lodestone.systems.particle.data.spin.SpinParticleData;
 
 import java.awt.Color;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
@@ -38,15 +40,26 @@ public final class CataclysmChargeVfx {
     // “cinema” cap
     private static final int MAX_PARTICLES_PER_TICK = 140;
 
-    // Sky beam
-    private static final int BEAM_START_TICKS = 16;  // starts before boom
-    private static final float BEAM_CORE_THICKNESS = 0.35f;
-
     // Lingering fog
-    private static final int FOG_SPAWN_TICKS = 3;    // last ticks before entity disappears
+    private static final int FOG_SPAWN_TICKS = 3;
     private static final int FOG_LIFETIME = 220;
 
+    // ----------------------------
+    // CRYSTAL LIFT + TETHER + PULLDOWN + FLASH
+    // ----------------------------
+    private static final int PULLDOWN_TICKS = 12;
+    private static final double MAX_RISE_BLOCKS = 7.25;
+
+    // thicker tether
+    private static final int TETHER_MIN = 12;
+    private static final int TETHER_MAX = 46;
+    private static final int PULLDOWN_TRAIL = 10;
+
     private static final Map<UUID, RayDir[]> RAY_CACHE = new HashMap<>();
+    private static final Map<UUID, Double> LAST_CRYSTAL_Y = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_FUSE = new HashMap<>();
+    private static final Set<UUID> FLASHED = new HashSet<>();
+    private static final Set<UUID> BURSTED = new HashSet<>();
 
     public static void tick(CataclysmEntity e) {
         if (!(e.getWorld() instanceof ClientWorld world)) return;
@@ -55,14 +68,24 @@ public final class CataclysmChargeVfx {
         if (mc.isPaused()) return;
 
         if (RAY_CACHE.size() > MAX_CACHE) RAY_CACHE.clear();
+        if (LAST_CRYSTAL_Y.size() > MAX_CACHE) LAST_CRYSTAL_Y.clear();
+        if (LAST_FUSE.size() > MAX_CACHE) LAST_FUSE.clear();
+        if (FLASHED.size() > MAX_CACHE) FLASHED.clear();
+        if (BURSTED.size() > MAX_CACHE) BURSTED.clear();
 
         int totalTicks = Math.max(1, e.getChargeTicks());
         int remainingTicks = Math.max(0, e.getFuse());
 
         float progress = MathHelper.clamp(e.getChargeProgress(0.0f), 0.0f, 1.0f);
-        if (progress <= 0.001f) return;
+        if (progress <= 0.001f) {
+            UUID id = e.getUuid();
+            LAST_CRYSTAL_Y.remove(id);
+            LAST_FUSE.remove(id);
+            FLASHED.remove(id);
+            BURSTED.remove(id);
+            return;
+        }
 
-        // ---- Force long-distance particle spawning while this method runs ----
         CataclysmParticleHooks.pushForceLongDistance();
         try {
 
@@ -91,13 +114,10 @@ public final class CataclysmChargeVfx {
 
             float yawRad = getBlockYawRad(e);
 
-            // ----------------------------
-            // NEW DARKER PALETTE
-            // ----------------------------
-            Color cA = new Color(110, 0, 170);  // deep purple
-            Color cB = new Color(55, 0, 95);    // dark purple
-            Color cR = new Color(120, 0, 30);   // dark red
-            Color cW = new Color(255, 235, 255);// slightly pink-white highlight
+            Color cA = new Color(110, 0, 170);
+            Color cB = new Color(55, 0, 95);
+            Color cR = new Color(120, 0, 30);
+            Color cW = new Color(255, 235, 255);
 
             int budget = (int) (22 + power * 6 + ease * 44);
             if (suckT > 0) budget += (int) (40 * suckEase);
@@ -116,8 +136,143 @@ public final class CataclysmChargeVfx {
 
             int used = 0;
 
+            // ----------------------------
+            // CRYSTAL LIFT POSITION (synced with renderer: slower rise)
+            // ----------------------------
+            int pullWindow = Math.min(PULLDOWN_TICKS, Math.max(6, totalTicks / 6));
+            float pullT = 0.0f;
+            if (remainingTicks <= pullWindow) {
+                pullT = 1.0f - (remainingTicks / (float) pullWindow);
+                pullT = MathHelper.clamp(pullT, 0.0f, 1.0f);
+            }
+
+            float riseUp = (float) Math.pow(progress, 1.35f);
+            float riseFactor = riseUp * (1.0f - easeInCubic(pullT));
+            double crystalY = cy + (riseFactor * MAX_RISE_BLOCKS);
+
+            UUID id = e.getUuid();
+            double lastY = LAST_CRYSTAL_Y.getOrDefault(id, crystalY);
+            boolean descending = crystalY < (lastY - 0.01);
+
+            // ----------------------------
+            // THICKER RED TETHER (block -> crystal)
+            // ----------------------------
+            if (riseFactor > 0.02f) {
+                int tetherCount = (int) MathHelper.clamp(
+                        TETHER_MIN + riseFactor * (TETHER_MAX - TETHER_MIN),
+                        TETHER_MIN, TETHER_MAX
+                );
+
+                Vec3d start = new Vec3d(cx, e.getY() + 0.18, cz);
+                Vec3d end = new Vec3d(cx, crystalY, cz);
+
+                for (int i = 0; i < tetherCount && used < budget; i++) {
+                    double ttL = (tetherCount == 1) ? 0.5 : (i / (double) (tetherCount - 1));
+                    Vec3d p = start.lerp(end, ttL);
+
+                    // slightly less jitter so it reads "thick cable" instead of "noodle"
+                    double jx = (world.random.nextDouble() - 0.5) * 0.06;
+                    double jy = (world.random.nextDouble() - 0.5) * 0.06;
+                    double jz = (world.random.nextDouble() - 0.5) * 0.06;
+
+                    Vec3d toEnd = end.subtract(p);
+                    Vec3d pull = toEnd.lengthSquared() < 1e-6 ? Vec3d.ZERO : toEnd.normalize().multiply(0.010 + (pullT * 0.040));
+
+                    // bigger particles = thicker tether
+                    float sc = 0.085f + (riseFactor * 0.12f);
+                    float alpha = 0.62f + (riseFactor * 0.30f) + (pullT * 0.20f);
+
+                    // Core red strand (sparkle)
+                    WorldParticleBuilder.create(LodestoneParticleRegistry.SPARKLE_PARTICLE)
+                            .setScaleData(GenericParticleData.create(sc, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                            .setTransparencyData(GenericParticleData.create(alpha, 0.0f).setEasing(Easing.SINE_IN).build())
+                            .setColorData(ColorParticleData.create(cR, cB).setCoefficient(1.35f).setEasing(Easing.SINE_IN_OUT).build())
+                            .setLifetime(12 + (int)(riseFactor * 12))
+                            .addMotion(pull.x, pull.y, pull.z)
+                            .enableNoClip()
+                            .spawn(world, p.x + jx, p.y + jy, p.z + jz);
+
+                    used++;
+
+                    // Soft outer glow (wisp) — makes it read thicker
+                    if (used < budget) {
+                        WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
+                                .setScaleData(GenericParticleData.create(sc * 1.35f, 0.0f).setEasing(Easing.SINE_IN).build())
+                                .setTransparencyData(GenericParticleData.create(alpha * 0.45f, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                                .setColorData(ColorParticleData.create(cR, cA).setCoefficient(1.15f).setEasing(Easing.SINE_IN_OUT).build())
+                                .setLifetime(14 + (int)(riseFactor * 10))
+                                .addMotion(pull.x * 0.6, pull.y * 0.6, pull.z * 0.6)
+                                .enableNoClip()
+                                .spawn(world, p.x + jx, p.y + jy, p.z + jz);
+                        used++;
+                    }
+                }
+            }
+
+            // ----------------------------
+            // PULLDOWN TRAIL when it gets yanked back in
+            // ----------------------------
+            if (pullT > 0.05f && descending) {
+                int trail = Math.min(PULLDOWN_TRAIL, Math.max(4, (int)(pullT * PULLDOWN_TRAIL)));
+
+                for (int i = 0; i < trail && used < budget; i++) {
+                    double ox = (world.random.nextDouble() - 0.5) * 0.18;
+                    double oy = world.random.nextDouble() * 0.35;
+                    double oz = (world.random.nextDouble() - 0.5) * 0.18;
+
+                    float sc = 0.10f + pullT * 0.18f;
+                    float alpha = 0.70f + pullT * 0.20f;
+
+                    double my = 0.020 + pullT * 0.045;
+
+                    WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
+                            .setScaleData(GenericParticleData.create(sc, 0.0f).setEasing(Easing.SINE_IN).build())
+                            .setTransparencyData(GenericParticleData.create(alpha, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                            .setColorData(ColorParticleData.create(cA, cB).setCoefficient(1.35f).setEasing(Easing.SINE_IN_OUT).build())
+                            .setSpinData(SpinParticleData.create(0.10f, 0.85f).setSpinOffset(spin).setEasing(Easing.SINE_IN_OUT).build())
+                            .setLifetime(16 + (int)(pullT * 18))
+                            .addMotion(0.0, my, 0.0)
+                            .enableNoClip()
+                            .spawn(world, cx + ox, crystalY + oy, cz + oz);
+
+                    used++;
+                }
+            }
+
+            // ----------------------------
+            // BIG FLASH at explosion moment (spawn once)
+            // ----------------------------
+            int lastFuse = LAST_FUSE.getOrDefault(id, remainingTicks + 999);
+            if (remainingTicks <= 1 && lastFuse > 1 && !FLASHED.contains(id)) {
+                FLASHED.add(id);
+
+                WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
+                        .setScaleData(GenericParticleData.create(2.8f, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                        .setTransparencyData(GenericParticleData.create(1.0f, 0.0f).setEasing(Easing.SINE_IN).build())
+                        .setColorData(ColorParticleData.create(cW, cA).setCoefficient(2.0f).setEasing(Easing.SINE_IN_OUT).build())
+                        .setSpinData(SpinParticleData.create(0.35f, 1.25f).setSpinOffset(spin).setEasing(Easing.SINE_IN_OUT).build())
+                        .setLifetime(12)
+                        .enableNoClip()
+                        .spawn(world, cx, cy, cz);
+
+                int burst = 70;
+                for (int i = 0; i < burst; i++) {
+                    Vec3d dir = randomUnit(world).multiply(0.10 + world.random.nextDouble() * 0.22);
+                    float sc = 0.10f + world.random.nextFloat() * 0.22f;
+
+                    WorldParticleBuilder.create(LodestoneParticleRegistry.SPARKLE_PARTICLE)
+                            .setScaleData(GenericParticleData.create(sc, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                            .setTransparencyData(GenericParticleData.create(0.95f, 0.0f).setEasing(Easing.SINE_IN).build())
+                            .setColorData(ColorParticleData.create(cW, cR).setCoefficient(1.8f).setEasing(Easing.SINE_IN_OUT).build())
+                            .setLifetime(14 + world.random.nextInt(8))
+                            .addMotion(dir.x, dir.y, dir.z)
+                            .enableNoClip()
+                            .spawn(world, cx, cy, cz);
+                }
+            }
+
             // -----------------------------------
-            // 0) CORE STAR (grows as charge builds)
+            // 0) CORE STAR
             // -----------------------------------
             {
                 float starScale = 0.18f + ease * (0.35f + power * 0.03f);
@@ -135,9 +290,9 @@ public final class CataclysmChargeVfx {
                 used++;
             }
 
-            // ---------------------------------------------------
-            // 1) EXPANDING “EDGE RING” (spacey perimeter shimmer)
-            // ---------------------------------------------------
+            // -------------------------------------------------------
+            // 1) EDGE RING
+            // -------------------------------------------------------
             int edgeRingCount = Math.min(44, 12 + (int) (ease * 32));
             for (int i = 0; i < edgeRingCount && used < budget; i++) {
                 float a = yawRad + spin + (float) (i * (Math.PI * 2.0) / Math.max(1, edgeRingCount));
@@ -164,7 +319,7 @@ public final class CataclysmChargeVfx {
             }
 
             // -----------------------------------
-            // 2) INNER ORBIT RING (core turbulence)
+            // 2) INNER ORBIT RING
             // -----------------------------------
             float innerR = 0.55f + ease * (0.55f + power * 0.08f);
             if (suckT > 0.0f) innerR *= (1.0f - 0.75f * suckEase);
@@ -195,7 +350,7 @@ public final class CataclysmChargeVfx {
             }
 
             // -----------------------------------
-            // 3) “SHARD LINES” across radius (beam-ish)
+            // 3) “SHARD LINES”
             // -----------------------------------
             int shardSpawns = Math.min(dirs.length, 12 + (int)(ease * 24));
             for (int i = 0; i < shardSpawns && used < budget; i++) {
@@ -229,7 +384,7 @@ public final class CataclysmChargeVfx {
             }
 
             // -----------------------------------
-            // 4) STARFIELD (space vibes)
+            // 4) STARFIELD
             // -----------------------------------
             int starCount = Math.min(20, 4 + (int)(ease * 16));
             for (int i = 0; i < starCount && used < budget; i++) {
@@ -264,7 +419,7 @@ public final class CataclysmChargeVfx {
             }
 
             // -----------------------------------
-            // 5) FLASHES (NO vanilla FLASH)
+            // 5) FLASHES
             // -----------------------------------
             float flashChance = 0.018f + ease * 0.06f;
             if (suckT > 0.0f) flashChance += 0.22f * suckEase;
@@ -291,50 +446,7 @@ public final class CataclysmChargeVfx {
             }
 
             // -----------------------------------
-            // 6) SKY BEAM (last second)
-            // -----------------------------------
-            if (remainingTicks <= BEAM_START_TICKS) {
-                float beamT = 1.0f - (remainingTicks / (float) Math.max(1, BEAM_START_TICKS));
-                float beamEase = (float) Math.pow(beamT, 2.0);
-
-                int steps = Math.min(42, 10 + power * 3 + (int)(beamEase * 18));
-                float height = Math.min(160f, 70f + power * 8f);
-
-                for (int i = 0; i < steps && used < budget; i++) {
-                    double yy = cy + (world.random.nextDouble() * height);
-                    double ox = (world.random.nextDouble() - 0.5) * (0.18 + beamEase * 0.25);
-                    double oz = (world.random.nextDouble() - 0.5) * (0.18 + beamEase * 0.25);
-
-                    float sc = BEAM_CORE_THICKNESS * (0.35f + beamEase * 1.15f);
-
-                    WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
-                            .setScaleData(GenericParticleData.create(sc, 0.0f).setEasing(Easing.SINE_IN).build())
-                            .setTransparencyData(GenericParticleData.create(0.70f, 0.0f).setEasing(Easing.SINE_IN).build())
-                            .setColorData(ColorParticleData.create(cB, cW).setCoefficient(1.6f).setEasing(Easing.SINE_IN_OUT).build())
-                            .setLifetime(14 + (int)(beamEase * 10))
-                            .addMotion(0.0f, 0.018f + beamEase * 0.06f, 0.0f)
-                            .enableNoClip()
-                            .spawn(world, cx + ox, yy, cz + oz);
-
-                    used++;
-                }
-
-                if (remainingTicks <= 6 && used < budget) {
-                    double topY = cy + height;
-                    WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
-                            .setScaleData(GenericParticleData.create(0.55f + beamEase * 0.9f, 0.0f).setEasing(Easing.QUARTIC_IN).build())
-                            .setTransparencyData(GenericParticleData.create(0.95f, 0.0f).setEasing(Easing.SINE_IN).build())
-                            .setColorData(ColorParticleData.create(cW, cA).setCoefficient(1.8f).setEasing(Easing.SINE_IN_OUT).build())
-                            .setLifetime(10)
-                            .enableNoClip()
-                            .spawn(world, cx, topY, cz);
-
-                    used++;
-                }
-            }
-
-            // -----------------------------------
-            // 7) LINGERING FOG (last few ticks)
+            // 6) LINGERING FOG
             // -----------------------------------
             if (remainingTicks <= FOG_SPAWN_TICKS) {
                 int fogCount = Math.min(28, 10 + power * 2);
@@ -362,14 +474,71 @@ public final class CataclysmChargeVfx {
                 }
             }
 
+            // -----------------------------------
+            // 7) FINAL BURST (one-shot)
+            // -----------------------------------
+            if (remainingTicks <= 1 && !BURSTED.contains(id)) {
+                BURSTED.add(id);
+
+                int count = Math.min(260, 110 + power * 18);
+                double baseSpeed = 0.18 + power * 0.012;
+
+                for (int i = 0; i < count && used < budget + 220; i++) {
+                    double u = world.random.nextDouble();
+                    double v = world.random.nextDouble();
+
+                    double theta = u * (Math.PI * 2.0);
+                    double phi = Math.acos(2.0 * v - 1.0);
+
+                    double sx = Math.sin(phi) * Math.cos(theta);
+                    double sy = Math.cos(phi);
+                    double sz = Math.sin(phi) * Math.sin(theta);
+
+                    double speed = baseSpeed * (0.55 + world.random.nextDouble() * 1.25);
+
+                    double mx = sx * speed;
+                    double my = (sy * speed) + 0.02;
+                    double mz = sz * speed;
+
+                    float sc = 0.12f + world.random.nextFloat() * (0.18f + power * 0.01f);
+                    float alpha = 0.85f;
+
+                    int life = 110 + world.random.nextInt(110);
+
+                    WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
+                            .setScaleData(GenericParticleData.create(sc, sc * 0.15f).setEasing(Easing.QUARTIC_OUT).build())
+                            .setTransparencyData(GenericParticleData.create(alpha, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                            .setColorData(ColorParticleData.create(cW, cB).setCoefficient(1.55f).setEasing(Easing.SINE_IN_OUT).build())
+                            .setLifetime(life)
+                            .addMotion(mx, my, mz)
+                            .enableNoClip()
+                            .spawn(world, cx, cy, cz);
+
+                    used++;
+
+                    if (i % 8 == 0 && used < budget + 220) {
+                        WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
+                                .setScaleData(GenericParticleData.create(0.35f + sc, 0.0f).setEasing(Easing.QUARTIC_IN).build())
+                                .setTransparencyData(GenericParticleData.create(0.95f, 0.0f).setEasing(Easing.SINE_IN).build())
+                                .setColorData(ColorParticleData.create(cW, cA).setCoefficient(1.9f).setEasing(Easing.SINE_IN_OUT).build())
+                                .setLifetime(life + 40)
+                                .addMotion(mx * 0.35, my * 0.35, mz * 0.35)
+                                .enableNoClip()
+                                .spawn(world, cx, cy, cz);
+
+                        used++;
+                    }
+                }
+            }
+
+            LAST_CRYSTAL_Y.put(id, crystalY);
+            LAST_FUSE.put(id, remainingTicks);
+
         } finally {
             CataclysmParticleHooks.popForceLongDistance();
         }
     }
 
-    // ----------------------------
-    // Rotation helpers
-    // ----------------------------
     private static float getBlockYawRad(CataclysmEntity e) {
         BlockState s = e.getDisplayBlockState();
         if (s == null) return 0.0f;
@@ -401,6 +570,18 @@ public final class CataclysmChargeVfx {
         double x = v.x * c - v.z * s;
         double z = v.x * s + v.z * c;
         return new Vec3d(x, v.y, z);
+    }
+
+    private static float easeInCubic(float x) {
+        x = MathHelper.clamp(x, 0.0f, 1.0f);
+        return x * x * x;
+    }
+
+    private static Vec3d randomUnit(ClientWorld world) {
+        double theta = world.random.nextDouble() * (Math.PI * 2.0);
+        double u = world.random.nextDouble() * 2.0 - 1.0;
+        double sin = Math.sqrt(1.0 - u * u);
+        return new Vec3d(Math.cos(theta) * sin, u, Math.sin(theta) * sin);
     }
 
     private record RayDir(Vec3d dir, float lenMul, float radMul, float phase) {

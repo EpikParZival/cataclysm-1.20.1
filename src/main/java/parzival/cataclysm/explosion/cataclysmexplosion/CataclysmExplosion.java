@@ -15,6 +15,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 import parzival.cataclysm.entity.FallingSpinningBlockEntity;
 import parzival.cataclysm.index.CataclysmEntities;
@@ -52,15 +53,14 @@ public class CataclysmExplosion {
 
     private static final Map<ServerWorld, List<LaunchSequence>> LAUNCH_SEQUENCES = new WeakHashMap<>();
 
-    // 🔊 Explosion sound tuning (easy to tweak)
+    // 🔊 Explosion sound tuning
     private static final SoundCategory EXPLOSION_SOUND_CATEGORY = SoundCategory.BLOCKS;
     private static final float EXPLOSION_VOLUME_1 = 20.0F;
     private static final float EXPLOSION_VOLUME_2 = 20.0F;
     private static final float EXPLOSION_PITCH_1 = 1.0F;
     private static final float EXPLOSION_PITCH_2 = 1.0F;
 
-    // ✅ Screenshake tuning (INT knob)
-    // 100 = normal, 50 = half, 200 = double, etc.
+    // ✅ Screenshake tuning
     public static int SCREEN_SHAKE_INTENSITY_PERCENT = 300; // 0..300
 
     static {
@@ -82,17 +82,15 @@ public class CataclysmExplosion {
 
         clearAffectedBlocksNoDrops(world, affectedBlocks);
 
-        // ✅ Custom explosion sounds (both, same tick)
         playCustomExplosionSounds(world, Vec3d.ofCenter(targetPos));
 
-        // ✅ Screenshake (server -> clients)
         if (!world.isClient && world instanceof ServerWorld sw) {
             float shakeRadius = Math.max(32f, radius * 8f);
 
             float shakeStrength = MathHelper.clamp(0.9f + radius * 0.08f, 0.4f, 2.5f);
             shakeStrength = applyShakeIntensity(shakeStrength);
 
-            int shakeDuration = 28 + radius; // ~1.5s-ish
+            int shakeDuration = 28 + radius;
             CataclysmScreenShakePacket.send(sw, targetPos, shakeRadius, shakeStrength, shakeDuration);
         }
     }
@@ -106,16 +104,14 @@ public class CataclysmExplosion {
         int radius = MathHelper.clamp(power, 1, 64);
         Vec3d center = Vec3d.ofCenter(targetPos);
 
-        // ✅ Custom explosion sounds (both, same tick)
         playCustomExplosionSounds(world, center);
 
-        // ✅ Screenshake (server -> clients)
         float shakeRadius = Math.max(40f, radius * 9f);
 
         float shakeStrength = MathHelper.clamp(1.1f + radius * 0.09f, 0.5f, 2.5f);
         shakeStrength = applyShakeIntensity(shakeStrength);
 
-        int shakeDuration = 36 + radius; // longer for charged boom
+        int shakeDuration = 36 + radius;
         CataclysmScreenShakePacket.send(world, targetPos, shakeRadius, shakeStrength, shakeDuration);
 
         applyEntityPhysics(world, targetPos, radius, direction);
@@ -181,7 +177,7 @@ public class CataclysmExplosion {
         private final boolean horizontal;
         private final int radius;
         private final List<UUID> ids;
-        private final Random random = new Random();
+        private final Random random;
 
         private int age = 0;
         private int index = 0;
@@ -193,6 +189,7 @@ public class CataclysmExplosion {
             this.horizontal = direction.getAxis().isHorizontal();
             this.radius = MathHelper.clamp(power, 1, 64);
             this.ids = ids;
+            this.random = world.getRandom();
         }
 
         private boolean tick() {
@@ -227,6 +224,7 @@ public class CataclysmExplosion {
 
             Vec3d vel = computeLaunchVelocity(center, target, direction, distance, BLOCK_SPEED_DIV, random);
 
+            vel = scaleVerticalByRadius(vel, radius, direction);
             vel = applyYeetDampener(vel);
             vel = applyCenterHeightBoost(vel, center, target, radius, direction);
 
@@ -268,6 +266,17 @@ public class CataclysmExplosion {
         return new Vec3d(vel.x, vel.y * m, vel.z);
     }
 
+    private static double getHeightFactor(int radius) {
+        double f = radius / 9.0;
+        return MathHelper.clamp(f, 0.55, 1.85);
+    }
+
+    private static Vec3d scaleVerticalByRadius(Vec3d vel, int radius, Direction direction) {
+        if (direction == Direction.DOWN) return vel;
+        double factor = getHeightFactor(radius);
+        return new Vec3d(vel.x, vel.y * factor, vel.z);
+    }
+
     private static Vec3d applyCenterHeightBoost(Vec3d vel, Vec3d center, Vec3d target, int radius, Direction direction) {
         if (radius <= 0) return vel;
         if (direction == Direction.DOWN) return vel;
@@ -279,13 +288,15 @@ public class CataclysmExplosion {
         double norm = MathHelper.clamp(horizDist / (double) radius, 0.0, 1.0);
 
         double t = 1.0 - norm;
-        double boost = Math.pow(t, CENTER_UP_BOOST_CURVE) * CENTER_UP_BOOST_MAX;
+        double factor = getHeightFactor(radius);
+
+        double boost = Math.pow(t, CENTER_UP_BOOST_CURVE) * (CENTER_UP_BOOST_MAX * factor);
 
         return new Vec3d(vel.x, vel.y + boost, vel.z);
     }
 
     private static void applyFallingBlocksPhysics(World world, BlockPos explosionCenter, List<BlockPos> affectedBlocks, Direction direction, int radius) {
-        Random random = new Random();
+        Random random = world.getRandom();
         Vec3d center = Vec3d.ofCenter(explosionCenter);
 
         boolean horizontalBlast = direction.getAxis().isHorizontal();
@@ -315,6 +326,7 @@ public class CataclysmExplosion {
 
             Vec3d vel = computeLaunchVelocity(center, blockCenter, direction, distance, BLOCK_SPEED_DIV, random);
 
+            vel = scaleVerticalByRadius(vel, radius, direction);
             vel = applyYeetDampener(vel);
             vel = applyCenterHeightBoost(vel, center, blockCenter, radius, direction);
 
@@ -451,109 +463,158 @@ public class CataclysmExplosion {
         int interval = Math.max(1, SMOKE_TRAIL_INTERVAL_TICKS);
         boolean spawnThisTick = (world.getTime() % interval) == 0;
 
+        if (!spawnThisTick) return;
+
+        List<Entity> snapshot;
         synchronized (entitiesWithSmokeTrail) {
-            Set<Entity> toRemove = new HashSet<>();
+            snapshot = new ArrayList<>(entitiesWithSmokeTrail);
+        }
 
-            for (Entity entity : new HashSet<>(entitiesWithSmokeTrail)) {
-                if (!entity.isAlive()) {
-                    toRemove.add(entity);
-                    smokeTrailParticles.remove(entity.getUuid());
-                    continue;
+        for (Entity entity : snapshot) {
+            if (entity == null || !entity.isAlive()) {
+                synchronized (entitiesWithSmokeTrail) {
+                    if (entity != null) smokeTrailParticles.remove(entity.getUuid());
+                    entitiesWithSmokeTrail.remove(entity);
                 }
-
-                Vec3d pos = entity.getPos();
-
-                if (spawnThisTick) {
-                    ParticleEffect particle = smokeTrailParticles.getOrDefault(
-                            entity.getUuid(),
-                            ParticleTypes.CAMPFIRE_SIGNAL_SMOKE
-                    );
-
-                    if (isServer) {
-                        ((ServerWorld) world).spawnParticles(particle, pos.x, pos.y, pos.z, 3, 0.1, 0.1, 0.1, 0.0);
-                    } else {
-                        world.addParticle(particle, pos.x, pos.y, pos.z, 0, 0, 0);
-                    }
-                }
-
-                if (entity.isOnGround() && entity.getVelocity().lengthSquared() < 0.001) {
-                    toRemove.add(entity);
-                    smokeTrailParticles.remove(entity.getUuid());
-                }
+                continue;
             }
 
-            entitiesWithSmokeTrail.removeAll(toRemove);
+            ParticleEffect particle = smokeTrailParticles.getOrDefault(entity.getUuid(), ParticleTypes.SMOKE);
+            spawnSmokeTrailParticles(world, entity.getPos(), particle, isServer);
         }
+    }
+
+    private static void spawnSmokeTrailParticles(World world, Vec3d pos, ParticleEffect particle, boolean isServer) {
+        double x = pos.x;
+        double y = pos.y + 0.25;
+        double z = pos.z;
+
+        if (isServer && world instanceof ServerWorld sw) {
+            sw.spawnParticles(particle, x, y, z, 2, 0.08, 0.08, 0.08, 0.01);
+        } else {
+            world.addParticle(particle, x, y, z, 0, 0.0, 0);
+            world.addParticle(particle, x, y, z, 0, 0.0, 0);
+        }
+    }
+
+    private static boolean isFirePlacer(BlockState state) {
+        Block b = state.getBlock();
+        return b instanceof TorchBlock
+                || b instanceof WallTorchBlock
+                || b instanceof LanternBlock;
+    }
+
+    private static BlockState getFireVisualReplacement(BlockState state) {
+        Block b = state.getBlock();
+
+        if (b == Blocks.SOUL_TORCH || b == Blocks.SOUL_WALL_TORCH || b == Blocks.SOUL_LANTERN) {
+            return Blocks.SOUL_FIRE.getDefaultState();
+        }
+
+        return Blocks.FIRE.getDefaultState();
     }
 
     private static ParticleEffect getParticleForState(BlockState state) {
         Block b = state.getBlock();
 
-        if (b == Blocks.LAVA) return ParticleTypes.DRIPPING_LAVA;
-        if (b == Blocks.WATER) return ParticleTypes.DRIPPING_WATER;
+        if (b == Blocks.FIRE) return ParticleTypes.FLAME;
+        if (b == Blocks.SOUL_FIRE) return ParticleTypes.SOUL_FIRE_FLAME;
 
-        if (b == Blocks.SNOW || b == Blocks.SNOW_BLOCK || b == Blocks.POWDER_SNOW) return ParticleTypes.SNOWFLAKE;
+        if (b == Blocks.WATER) return ParticleTypes.SPLASH;
+        if (b == Blocks.LAVA) return ParticleTypes.LAVA;
+
+        if (b == Blocks.OAK_LEAVES || b == Blocks.BIRCH_LEAVES || b == Blocks.SPRUCE_LEAVES
+                || b == Blocks.JUNGLE_LEAVES || b == Blocks.ACACIA_LEAVES || b == Blocks.DARK_OAK_LEAVES
+                || b == Blocks.MANGROVE_LEAVES || b == Blocks.AZALEA_LEAVES || b == Blocks.FLOWERING_AZALEA_LEAVES) {
+            return ParticleTypes.FALLING_SPORE_BLOSSOM;
+        }
+
+        if (b == Blocks.SAND || b == Blocks.RED_SAND) return ParticleTypes.CAMPFIRE_SIGNAL_SMOKE;
+        if (b == Blocks.GRAVEL) return ParticleTypes.ASH;
+
+        if (b == Blocks.NETHERRACK) return ParticleTypes.ASH;
+        if (b == Blocks.SOUL_SAND || b == Blocks.SOUL_SOIL) return ParticleTypes.SOUL;
+        if (b == Blocks.MAGMA_BLOCK) return ParticleTypes.FLAME;
 
         if (b == Blocks.HONEY_BLOCK) return ParticleTypes.DRIPPING_HONEY;
 
-        if (b == Blocks.TORCH || b == Blocks.WALL_TORCH || b == Blocks.LANTERN) return ParticleTypes.FLAME;
+        if (b == Blocks.SLIME_BLOCK) return new DustParticleEffect(Vec3d.unpackRgb(0x63FF63).toVector3f(), 1.0f);
 
-        if (b == Blocks.SOUL_TORCH || b == Blocks.SOUL_WALL_TORCH || b == Blocks.SOUL_LANTERN) return ParticleTypes.SOUL_FIRE_FLAME;
-
-        if (b == Blocks.REDSTONE_TORCH || b == Blocks.REDSTONE_WALL_TORCH) return DustParticleEffect.DEFAULT;
-
-        return ParticleTypes.CAMPFIRE_SIGNAL_SMOKE;
+        return ParticleTypes.SMOKE;
     }
 
     private static void applyEntityPhysics(World world, BlockPos explosionCenter, int radius, Direction direction) {
-        Random random = new Random();
         Vec3d center = Vec3d.ofCenter(explosionCenter);
+        Random random = world.getRandom();
 
-        Box affectedArea = new Box(
-                Vec3d.ofCenter(explosionCenter).subtract(radius, radius, radius),
-                Vec3d.ofCenter(explosionCenter).add(radius, radius, radius)
+        double r2 = (double) radius * (double) radius;
+
+        Box box = new Box(
+                explosionCenter.getX() - radius, explosionCenter.getY() - radius, explosionCenter.getZ() - radius,
+                explosionCenter.getX() + radius + 1, explosionCenter.getY() + radius + 1, explosionCenter.getZ() + radius + 1
         );
 
-        List<Entity> nearbyEntities = world.getEntitiesByClass(Entity.class, affectedArea,
-                e -> !(e instanceof FallingSpinningBlockEntity));
+        List<Entity> entities = world.getOtherEntities(null, box, e -> e != null && e.isAlive());
 
-        for (Entity entity : nearbyEntities) {
+        for (Entity entity : entities) {
             Vec3d entityPos = entity.getPos();
-            double distance = Math.min(center.distanceTo(entityPos), MAX_TRAVEL_DISTANCE);
+            double d2 = entityPos.squaredDistanceTo(center);
+            if (d2 > r2) continue;
+
+            double distance = Math.min(Math.sqrt(d2), MAX_TRAVEL_DISTANCE);
 
             Vec3d vel = computeLaunchVelocity(center, entityPos, direction, distance, ENTITY_SPEED_DIV, random);
-            vel = new Vec3d(vel.x * 0.9, vel.y, vel.z * 0.9);
 
-            entity.setVelocity(vel);
-            entity.damage(world.getDamageSources().explosion(null), (float) Math.max(20, radius - distance * 3));
+            vel = scaleVerticalByRadius(vel, radius, direction);
+            vel = applyYeetDampener(vel);
+            vel = applyCenterHeightBoost(vel, center, entityPos, radius, direction);
+
+            entity.addVelocity(vel.x, vel.y, vel.z);
             entity.velocityModified = true;
+
             world.addParticle(ParticleTypes.EXPLOSION, entity.getX(), entity.getY(), entity.getZ(), 0, 0, 0);
         }
     }
 
     private static void applyFallingBlocksEntityPhysics(World world, BlockPos explosionCenter, int radius, Direction direction) {
-        Random random = new Random();
         Vec3d center = Vec3d.ofCenter(explosionCenter);
+        Random random = world.getRandom();
 
-        Box affectedArea = new Box(
-                Vec3d.ofCenter(explosionCenter).subtract(radius, radius, radius),
-                Vec3d.ofCenter(explosionCenter).add(radius, radius, radius)
+        double r2 = (double) radius * (double) radius;
+
+        Box box = new Box(
+                explosionCenter.getX() - radius, explosionCenter.getY() - radius, explosionCenter.getZ() - radius,
+                explosionCenter.getX() + radius + 1, explosionCenter.getY() + radius + 1, explosionCenter.getZ() + radius + 1
         );
 
-        List<FallingSpinningBlockEntity> fallingBlocks =
-                world.getEntitiesByClass(FallingSpinningBlockEntity.class, affectedArea, e -> true);
+        List<FallingSpinningBlockEntity> entities = world.getEntitiesByClass(
+                FallingSpinningBlockEntity.class,
+                box,
+                e -> e != null && e.isAlive()
+        );
 
-        for (FallingSpinningBlockEntity spinningBlock : fallingBlocks) {
+        for (FallingSpinningBlockEntity spinningBlock : entities) {
             Vec3d entityPos = spinningBlock.getPos();
-            double distance = Math.min(center.distanceTo(entityPos), MAX_TRAVEL_DISTANCE);
+            double d2 = entityPos.squaredDistanceTo(center);
+            if (d2 > r2) continue;
+
+            double distance = Math.min(Math.sqrt(d2), MAX_TRAVEL_DISTANCE);
 
             Vec3d vel = computeLaunchVelocity(center, entityPos, direction, distance, BLOCK_SPEED_DIV, random);
 
+            vel = scaleVerticalByRadius(vel, radius, direction);
             vel = applyYeetDampener(vel);
             vel = applyCenterHeightBoost(vel, center, entityPos, radius, direction);
 
-            spinningBlock.setVelocity(vel);
+            spinningBlock.addVelocity(vel.x, vel.y, vel.z);
             spinningBlock.velocityModified = true;
+
+            double horiz = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
+            float initYaw = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+            float initPitch = (float) -Math.toDegrees(Math.atan2(vel.y, horiz));
+            float initRoll = random.nextFloat() * 360f;
+            spinningBlock.setInitialRotation(initYaw, initPitch, initRoll);
+
             world.addParticle(ParticleTypes.EXPLOSION, spinningBlock.getX(), spinningBlock.getY(), spinningBlock.getZ(), 0, 0, 0);
         }
     }
@@ -563,29 +624,15 @@ public class CataclysmExplosion {
     }
 
     public static List<BlockPos> getAffectedBlocks(World world, BlockPos explosionCenter, int radius) {
-        double radiusSquared = (double) radius * (double) radius;
+        int r = MathHelper.clamp(radius, 1, 64);
+        int r2 = r * r;
+
         return BlockPos.stream(
-                        explosionCenter.add(-radius, -radius, -radius),
-                        explosionCenter.add(radius, radius, radius)
+                        explosionCenter.add(-r, -r, -r),
+                        explosionCenter.add(r, r, r)
                 )
-                .filter(pos -> !world.getBlockState(pos).isAir())
-                .filter(pos -> pos.getSquaredDistance(explosionCenter.getX(), explosionCenter.getY(), explosionCenter.getZ()) <= radiusSquared)
+                .filter(pos -> pos.getSquaredDistance(explosionCenter.getX(), explosionCenter.getY(), explosionCenter.getZ()) <= r2)
                 .map(BlockPos::toImmutable)
                 .collect(Collectors.toList());
-    }
-
-    private static boolean isFirePlacer(BlockState state) {
-        Block b = state.getBlock();
-        return b == Blocks.TORCH || b == Blocks.WALL_TORCH || b == Blocks.LANTERN
-                || b == Blocks.SOUL_TORCH || b == Blocks.SOUL_WALL_TORCH || b == Blocks.SOUL_LANTERN
-                || b == Blocks.CAMPFIRE || b == Blocks.SOUL_CAMPFIRE;
-    }
-
-    private static BlockState getFireVisualReplacement(BlockState state) {
-        Block b = state.getBlock();
-        if (b == Blocks.SOUL_TORCH || b == Blocks.SOUL_WALL_TORCH || b == Blocks.SOUL_LANTERN || b == Blocks.SOUL_CAMPFIRE) {
-            return Blocks.SOUL_FIRE.getDefaultState();
-        }
-        return Blocks.FIRE.getDefaultState();
     }
 }

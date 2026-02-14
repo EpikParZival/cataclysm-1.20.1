@@ -1,6 +1,7 @@
 package parzival.cataclysm.index;
 
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
+import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
 import net.minecraft.block.*;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -34,12 +35,13 @@ public class CataclysmBlocks {
 
     public static final Block DEFAULT_CATACLYSM_BLOCK = registerBlock("default_cataclysm_block",
             new DefaultCataclysmBlock(
-                    Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE),
+                    Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE).luminance(state -> 10),
                     CataclysmEntities.DEFAULT_CATACLYSM_ENTITY,
                     9,    // ✅ power/tier = explosion radius
-                    120   // ✅ charge duration in ticks (120 = 6 seconds)
+                    240   // ✅ charge duration in ticks (120 = 6 seconds)
             )
     );
+
 
   /*  public static final Block EARTH_CATACLYSM_BLOCK = registerBlock("earth_cataclysm_block",
             new EarthCataclysmBlock(Block.Settings.copy(Blocks.SPAWNER).sounds(BlockSoundGroup.STONE), CataclysmEntities.EARTH_CATACLYSM_ENTITY));
