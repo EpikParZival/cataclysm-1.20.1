@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "name": "Cataclysm",
   "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [
@@ -25,8 +25,12 @@
     ],
     "fabric-datagen": [
       "parzival.cataclysm.CataclysmDatagen"
+    ],
+    "cardinal-components": [
+      "parzival.cataclysm.index.CataclysmComponents"
     ]
   },
+
   "mixins": [
     "cataclysm.mixins.json"
   ],
@@ -40,13 +44,20 @@
     "cardinal-components": "*",
     "porting_lib": "*",
     "malum": "*",
-    "lodestone": "*"
+    "lodestone": "*",
+    "spell_engine": "*",
+    "spell_power": "*",
+    "player-animator": "*",
+    "cloth-config": "*"
   },
   "custom": {
     "mixin:ordering": {
       "cataclysm.mixins.json": [
         "arsenal.mixins.json"
       ]
-    }
+    },
+    "cardinal-components": [
+      "cataclysm:powers"
+    ]
   }
 }

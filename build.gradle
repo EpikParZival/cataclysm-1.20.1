@@ -18,56 +18,61 @@ repositories {
     maven { url = "https://maven.fabricmc.net/" }
     maven { url = "https://maven.ladysnake.org/releases" }
     maven { url = "https://maven.nucleoid.xyz/" }
-
-    // ✅ DataSync lives here (NOT the root domain)
     maven { url = "https://maven.uuid.gg/releases" }
     maven { url = "https://mvn.devos.one/releases/" }
-
-    // ✅ Reach Entity Attributes lives here
     maven { url = "https://maven.jamieswhiteshirt.com/libs-release" }
     maven { url = "https://maven.terraformersmc.com/releases" }
+    maven { url = "https://jitpack.io" }
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = uri("https://api.modrinth.com/maven")
+            }
+        }
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 dependencies {
-    // Core
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // Cardinal Components + PB4
     modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
     modImplementation "eu.pb4:common-protection-api:1.0.0"
 
-    // ✅ REQUIRED because your local mods depend on these at runtime
     modImplementation "dev.upcraft.datasync:datasync-minecraft-1.20.1-fabric:0.6.1"
     modImplementation "com.terraformersmc.terraform-api:terraform-wood-api-v1:7.0.3"
     modImplementation "com.jamieswhiteshirt:reach-entity-attributes:2.4.0"
 
-    // Local mods (JARs in /libs folder)
-    // IMPORTANT: do NOT also copy these into run/client/mods manually
+    modImplementation "dev.emi:trinkets:3.7.2"
+
+    modImplementation "maven.modrinth:spell-engine:0.15.12+1.20.1"
+    modImplementation "maven.modrinth:spell-power:0.12.0+1.20.1"
+    modImplementation "maven.modrinth:playeranimator:1.0.2-rc1+1.20-fabric"
+    modImplementation "maven.modrinth:cloth-config:11.1.136+fabric"
+
+    implementation include("com.github.ZsoltMolnarrr:TinyConfig:2.3.2")
+
     modImplementation files(
             "libs/ratatouille-1.0.9-1.20.1.jar",
             "libs/arsenal-0.1.5-1.20.1.jar",
             "libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
-            "libs/malum-1.20.1-1.6.3.0b-fabric.jar",
-            "libs/trinkets-3.7.2.jar",
+            "libs/malum-1.20.1-1.6.3.0b-fabric.jar"
     )
 
-// Porting Lib (pin to 2.3.9+1.20.1)
     def portingLibVersion = project.porting_lib_version
 
     modImplementation "io.github.fabricators_of_create.Porting-Lib:core:${portingLibVersion}"
     modImplementation "io.github.fabricators_of_create.Porting-Lib:common:${portingLibVersion}"
     modImplementation "io.github.fabricators_of_create.Porting-Lib:base:${portingLibVersion}"
-
-// This one is typically where Forge-y registry helpers live
     modImplementation "io.github.fabricators_of_create.Porting-Lib:registries:${portingLibVersion}"
-
-// Lodestone specifically uses Porting Lib's lazy registration module
     modImplementation "io.github.fabricators_of_create.Porting-Lib:lazy_registration:${portingLibVersion}"
-
-
 
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }
