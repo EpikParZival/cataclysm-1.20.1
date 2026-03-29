@@ -6,15 +6,22 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 
 public class CataclysmItemGroups {
-    public static final ItemGroup CATACLYSM_GROUP = Registry.register(Registries.ITEM_GROUP,
-            new Identifier(Cataclysm.MOD_ID, "cataclysm"),
-            FabricItemGroup.builder().displayName(Text.translatable("itemgroup.cataclysm"))
-                    .icon(() -> new ItemStack(Items.DRAGON_EGG)).entries((displayContext, entries) -> {
+    public static final RegistryKey<ItemGroup> CATACLYSM_GROUP_KEY =
+            RegistryKey.of(Registries.ITEM_GROUP.getKey(), new Identifier(Cataclysm.MOD_ID, "cataclysm"));
+
+    public static final ItemGroup CATACLYSM_GROUP = Registry.register(
+            Registries.ITEM_GROUP,
+            CATACLYSM_GROUP_KEY,
+            FabricItemGroup.builder()
+                    .displayName(Text.translatable("itemgroup.cataclysm"))
+                    .icon(() -> new ItemStack(Items.DRAGON_EGG))
+                    .entries((displayContext, entries) -> {
                         // Items
                 //        entries.add(CataclysmItems.CATACLYSMIC_CORE);
                         entries.add(CataclysmItems.POLLUM);

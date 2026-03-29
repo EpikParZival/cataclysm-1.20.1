@@ -1,0 +1,89 @@
+{
+  "school": "ARCANE",
+  "range": 36,
+  "learn": {
+    "tier": 2
+  },
+  "cast": {
+    "duration": 0.9,
+    "animation": "spell_engine:one_handed_projectile_charge",
+    "sound": {
+      "id": "spell_engine:generic_arcane_casting",
+      "randomness": 0
+    },
+    "start_sound": {
+      "id": "minecraft:item.crossbow.loading_start"
+    },
+    "particles": [
+      {
+        "particle_id": "spell_engine:magic_spell_ascend",
+        "shape": "PIPE",
+        "rotation": "LOOK",
+        "origin": "LAUNCH_POINT",
+        "count": 0.4,
+        "min_speed": 0.08,
+        "max_speed": 0.16
+      }
+    ]
+  },
+  "release": {
+    "target": {
+      "type": "PROJECTILE",
+      "projectile": {
+        "velocity": 2.6,
+        "divergence": 0.08,
+        "inherit_shooter_velocity": true
+      }
+    },
+    "sound": {
+      "id": "minecraft:item.crossbow.shoot"
+    }
+  },
+  "impact": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 1.0,
+          "knockback": 0.4
+        }
+      },
+      "particles": [
+        {
+          "particle_id": "spell_engine:magic_arcane_burst",
+          "shape": "SPHERE",
+          "origin": "CENTER",
+          "count": 0.8,
+          "min_speed": 0.12,
+          "max_speed": 0.22
+        },
+        {
+          "particle_id": "firework",
+          "shape": "SPHERE",
+          "origin": "CENTER",
+          "count": 0.6,
+          "min_speed": 0.08,
+          "max_speed": 0.18
+        }
+      ],
+      "sound": {
+        "id": "minecraft:entity.arrow.hit_player"
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:glowing",
+          "duration": 5,
+          "amplifier": 0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "exhaust": 0.12,
+    "cooldown_duration": 4,
+    "cooldown_proportional": false
+  }
+}

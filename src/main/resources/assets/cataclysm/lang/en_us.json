@@ -12,6 +12,27 @@
   "item.cataclysm.pollum": "Pollum",
   "item.cataclysm.maligold_ingot": "Maligold Ingot",
   "item.cataclysm.folly_red_dye": "Folly Red Dye",
+
+
+
+  "item.cataclysm.spell_book/book_of_pillagers": "Book of Pillagers",
+  "item.cataclysm.spell_book/book_of_pillagers.description": "A black book of raid craft, horns, banners, and blood.",
+
+
+  "spell.cataclysm.raid_call.name": "Raid Call",
+  "spell.cataclysm.raid_call.description": "Blasts enemies around you with a war cry, dealing {damage} arcane damage, marking them, and weakening them.",
+
+  "spell.cataclysm.pillager_volley.name": "Pillager Volley",
+  "spell.cataclysm.pillager_volley.description": "Fires a charged royal shot that deals {damage} arcane damage and marks the target.",
+
+  "spell.cataclysm.kings_decree.name": "King's Decree",
+  "spell.cataclysm.kings_decree.description": "Empowers yourself with royal command, granting Resistance and Speed for {effect_duration} seconds.",
+
+
+  "item.cataclysm.pillager_raid_horn": "Raid Horn",
+
+
+
   "block.cataclysm.myrtles_folly": "Myrtle's Folly",
   "color.cataclysm.folly_red": "Folly Red",
 

@@ -11,38 +11,24 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.item.MaligoldScytheItem;
-import parzival.cataclysm.item.SpearOfDivinityItem;
+import parzival.cataclysm.item.*;
 
 public class CataclysmItems {
 
 //    public static final Item CATACLYSMIC_CORE = registerFormattedItem("cataclysmic_core", Formatting.AQUA);
     public static final Item POLLUM = registerFormattedItem("pollum", Formatting.DARK_BLUE);
-//    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
-//    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
 
-/*    public static final Item OBSCURIUM_DAGGER = registerItem(
-            "obscurium_dagger",
-            new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings())
-    );
-
-    public static final Item MALIGOLD_SCYTHE = registerItem(
-            "maligold_scythe",
-            new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f,
-                    new FabricItemSettings().maxCount(1)
-            )
-    );
-
-    public static final Item SPEAR_OF_DIVINITY = registerItem(
-            "spear_of_divinity",
-            new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f,
-                    new FabricItemSettings().maxCount(1)
-            )
-    ); */
+    public static final Item BLOODSPARK_ROD = registerItem("bloodspark_rod", new BloodsparkRodItem(new FabricItemSettings().maxCount(1)));
+    public static final Item PILLAGER_RAID_HORN = registerItem("pillager_raid_horn", new PillagerRaidHornItem(new FabricItemSettings().maxCount(1).fireproof()));
+/*    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
+      public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
+/*    public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings()));
+      public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
+      public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1))); */
 
     private static void IngredientTab(FabricItemGroupEntries entries) {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
-        entries.addAfter(Items.NETHER_STAR, POLLUM);
+          entries.addAfter(Items.NETHER_STAR, POLLUM);
 //        entries.addAfter(Items.GOLD_INGOT, MALIGOLD_INGOT);
 //        entries.addAfter(Items.AMETHYST_SHARD, CURSED_AMETHYST_SHARD);
     }
@@ -54,7 +40,7 @@ public class CataclysmItems {
     }
 
     private static void RedstoneTab(FabricItemGroupEntries entries) {
-//        entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
+        entries.addAfter(Blocks.REDSTONE_ORE, CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK);
     }
 
     private static void NaturalTab(FabricItemGroupEntries entries) {

@@ -8,6 +8,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import parzival.cataclysm.client.render.BloodsparkRodBeamRenderer;
+import parzival.cataclysm.commands.StartKingsRaidCommand;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
@@ -15,6 +17,9 @@ import parzival.cataclysm.index.CataclysmItemGroups;
 // import parzival.cataclysm.powers.PowerEvents;
 // import parzival.cataclysm.powers.gods.MischiefGodPowers;
 // import parzival.cataclysm.powers.gods.WarGodPowers;
+import parzival.cataclysm.power.PowerAssignmentSystem;
+import parzival.cataclysm.power.PowerRegistry;
+import parzival.cataclysm.power.type.PillagerKingPower;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
 // import parzival.cataclysm.systems.GodAssignmentSystem;
 
@@ -33,16 +38,15 @@ public class Cataclysm implements ModInitializer {
         ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
 
 
-      /*  MischiefGodPowers.register();
-        WarGodPowers.register();
-        PowerEvents.register();
-        GodAssignmentSystem.register(); */
+        PowerRegistry.bootstrap();
+        PowerAssignmentSystem.register();
+        PillagerKingPower.register();
 
         CataclysmBlockEntities.register(
                 CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK
         );
 
-
+        CataclysmSpellBooks.register();
         CataclysmItemGroups.registerModItemGroups();
         SpinKnockbackHandler.register();
         CataclysmItems.registerCataclysmItems();
@@ -52,6 +56,9 @@ public class Cataclysm implements ModInitializer {
         DragonEggWhisperer.register();
         CataclysmSounds.init();
         CataclysmBlocks.registerModBlocks();
+
+        KingsRaidManager.register();
+        StartKingsRaidCommand.register();
 
 	/*	EggHuntHandler.register();
 		EggHuntCommand.register();

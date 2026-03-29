@@ -37,7 +37,7 @@ public abstract class ScytheItemMixin {
     @Inject(method = "getUseAction", at = @At("HEAD"), cancellable = true)
     private void cataclysm$getUseAction(ItemStack stack, CallbackInfoReturnable<UseAction> cir) {
         if ((Object)this instanceof ScytheItem &&
-                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+                EnchantmentHelper.getLevel(CataclysmEnchants.HURLING, stack) > 0) {
             cir.setReturnValue(UseAction.SPEAR);
         }
     }
@@ -45,7 +45,7 @@ public abstract class ScytheItemMixin {
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
     private void cataclysm$getMaxUseTime(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
         if ((Object)this instanceof ScytheItem &&
-                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+                EnchantmentHelper.getLevel(CataclysmEnchants.HURLING, stack) > 0) {
             cir.setReturnValue(72000);
         }
     }
@@ -54,7 +54,7 @@ public abstract class ScytheItemMixin {
     private void cataclysm$use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
         if ((Object)this instanceof ScytheItem &&
-                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+                EnchantmentHelper.getLevel(CataclysmEnchants.HURLING, stack) > 0) {
             user.setCurrentHand(hand);
             cir.setReturnValue(TypedActionResult.consume(stack));
         }
@@ -65,7 +65,7 @@ public abstract class ScytheItemMixin {
         if (!(user instanceof PlayerEntity player)) return;
 
         if ((Object)this instanceof ScytheItem &&
-                EnchantmentHelper.getLevel(CataclysmEnchants.THROW, stack) > 0) {
+                EnchantmentHelper.getLevel(CataclysmEnchants.HURLING, stack) > 0) {
 
             int useTicks = 72000 - remainingUseTicks;
             if (useTicks < 10) return;
