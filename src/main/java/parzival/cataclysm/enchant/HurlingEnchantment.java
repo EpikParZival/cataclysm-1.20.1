@@ -7,9 +7,9 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
-public class ThrowEnchantment extends Enchantment {
+public class HurlingEnchantment extends Enchantment {
 
-    public ThrowEnchantment(Rarity weight, EquipmentSlot... slots) {
+    public HurlingEnchantment(Rarity weight, EquipmentSlot... slots) {
         super(weight, EnchantmentTarget.WEAPON, slots); // base target is weapon
     }
 
