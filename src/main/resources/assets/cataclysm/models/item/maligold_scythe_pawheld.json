@@ -1,0 +1,6 @@
+{
+  "parent": "cataclysm:item/pawheld_weapon",
+  "textures": {
+    "layer0": "cataclysm:item/maligold_scythe_pawheld"
+  }
+}
