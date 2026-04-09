@@ -1,0 +1,6 @@
+{
+  "parent": "cataclysm:item/pawheld_raid_horn",
+  "textures": {
+    "layer0": "cataclysm:item/golden_raid_horn_pawheld"
+  }
+}

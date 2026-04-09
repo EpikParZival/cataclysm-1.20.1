@@ -15,39 +15,30 @@ import parzival.cataclysm.index.CataclysmItems;
 
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
-/*    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
-    public BakedModel useMaligoldScytheModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
-        if (stack.isOf(CataclysmItems.MALIGOLD_SCYTHE) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
-            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_pawheld", "inventory"));
+    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
+    public BakedModel useCustomPawheldModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
+        if (renderMode == ModelTransformationMode.GUI || renderMode == ModelTransformationMode.GROUND) {
+            return value;
         }
+
+        ModelIdentifier modelId = null;
+
+        if (stack.isOf(CataclysmItems.POLLUM)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.BLOODSPARK_ROD)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "bloodspark_rod_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.GOLDEN_RAID_HORN)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "golden_raid_horn_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.DIAMOND_RAID_HORN)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "diamond_raid_horn_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.NETHERITE_RAID_HORN)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "netherite_raid_horn_pawheld", "inventory");
+        }
+
+        if (modelId != null) {
+            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(modelId);
+        }
+
         return value;
     }
-    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
-    public BakedModel useSpearOfDivinityModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
-        if (stack.isOf(CataclysmItems.SPEAR_OF_DIVINITY) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
-            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "spear_of_divinity_pawheld", "inventory"));
-        }
-        return value;
-    } */
-    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
-    public BakedModel usePollumModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
-        if (stack.isOf(CataclysmItems.POLLUM) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
-            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory"));
-        }
-        return value;
-    }
-    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
-    public BakedModel useBloodsparkRodModel(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
-        if (stack.isOf(CataclysmItems.BLOODSPARK_ROD) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
-            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "bloodspark_rod_pawheld", "inventory"));
-        }
-        return value;
-    }
-/*    @ModifyVariable(method = "renderItem", at = @At(value = "HEAD"), argsOnly = true)
-    public BakedModel useObscuriumDagger(BakedModel value, ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
-        if (stack.isOf(CataclysmItems.OBSCURIUM_DAGGER) && renderMode != ModelTransformationMode.GUI && renderMode != ModelTransformationMode.GROUND) {
-            return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(new ModelIdentifier(Cataclysm.MOD_ID, "obscurium_dagger_pawheld", "inventory"));
-        }
-        return value;
-    } */
 }

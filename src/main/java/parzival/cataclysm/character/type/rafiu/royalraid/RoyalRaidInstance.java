@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+package parzival.cataclysm.character.type.rafiu.royalraid;
 
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.boss.ServerBossBar;
@@ -7,40 +7,50 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-public class KingsRaidInstance {
+public class RoyalRaidInstance {
     private final RegistryKey<World> worldKey;
     private final BlockPos center;
     private final UUID ownerUuid;
+    private final RaidHornTier tier;
+    private final RaidCallProfile profile;
     private final ServerBossBar bossBar;
     private final Set<UUID> siegeMobUuids = new HashSet<>();
 
-    private final int maxWaves;
     private int currentWave;
     private int ticksUntilNextWave;
     private int currentWaveSpawnCount;
     private int spellReinforcementCooldown;
     private int spellReinforcementsUsed;
+    private boolean towersPlaced;
     private boolean finished;
 
-    public KingsRaidInstance(RegistryKey<World> worldKey, BlockPos center, UUID ownerUuid, int maxWaves, int initialDelayTicks) {
+    public RoyalRaidInstance(RegistryKey<World> worldKey,
+                             BlockPos center,
+                             UUID ownerUuid,
+                             RaidHornTier tier,
+                             RaidCallProfile profile,
+                             int initialDelayTicks) {
         this.worldKey = worldKey;
         this.center = center.toImmutable();
         this.ownerUuid = ownerUuid;
-        this.maxWaves = maxWaves;
+        this.tier = tier;
+        this.profile = profile;
         this.currentWave = 0;
         this.ticksUntilNextWave = initialDelayTicks;
         this.currentWaveSpawnCount = 0;
         this.spellReinforcementCooldown = 0;
         this.spellReinforcementsUsed = 0;
+        this.towersPlaced = false;
         this.finished = false;
         this.bossBar = new ServerBossBar(
-                Text.literal("King's Siege").formatted(Formatting.DARK_RED, Formatting.BOLD),
-                BossBar.Color.RED,
+                Text.literal(profile.getSiegeName()).formatted(tier.getFormatting(), Formatting.BOLD),
+                tier.getBossBarColor(),
                 BossBar.Style.NOTCHED_12
         );
         this.bossBar.setPercent(0.0F);
@@ -56,6 +66,14 @@ public class KingsRaidInstance {
 
     public UUID getOwnerUuid() {
         return ownerUuid;
+    }
+
+    public RaidHornTier getTier() {
+        return tier;
+    }
+
+    public RaidCallProfile getProfile() {
+        return profile;
     }
 
     public ServerBossBar getBossBar() {
@@ -83,7 +101,7 @@ public class KingsRaidInstance {
     }
 
     public int getMaxWaves() {
-        return maxWaves;
+        return profile.getMaxWaves();
     }
 
     public int getCurrentWave() {
@@ -103,8 +121,8 @@ public class KingsRaidInstance {
     }
 
     public void decrementTicksUntilNextWave() {
-        if (this.ticksUntilNextWave > 0) {
-            this.ticksUntilNextWave--;
+        if (ticksUntilNextWave > 0) {
+            ticksUntilNextWave--;
         }
     }
 
@@ -129,8 +147,8 @@ public class KingsRaidInstance {
     }
 
     public void decrementSpellReinforcementCooldown() {
-        if (this.spellReinforcementCooldown > 0) {
-            this.spellReinforcementCooldown--;
+        if (spellReinforcementCooldown > 0) {
+            spellReinforcementCooldown--;
         }
     }
 
@@ -144,6 +162,14 @@ public class KingsRaidInstance {
 
     public void incrementSpellReinforcementsUsed() {
         this.spellReinforcementsUsed++;
+    }
+
+    public boolean hasPlacedTowers() {
+        return towersPlaced;
+    }
+
+    public void markTowersPlaced() {
+        this.towersPlaced = true;
     }
 
     public boolean isFinished() {

@@ -1,7 +1,7 @@
 {
   "spell_ids": [
-    "cataclysm:raid_call",
-    "cataclysm:pillager_volley",
-    "cataclysm:kings_decree"
+    "cataclysm:royal_raid_call",
+    "cataclysm:princes_raid_call",
+    "cataclysm:kings_raid_call"
   ]
 }

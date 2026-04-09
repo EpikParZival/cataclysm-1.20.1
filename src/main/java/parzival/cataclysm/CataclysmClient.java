@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
+import net.minecraft.client.render.entity.*;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 import parzival.cataclysm.client.render.*;
 import parzival.cataclysm.client.render.cataclysmblockentityrender.types.DefaultCataclysmBlockEntityRenderer;
@@ -42,6 +43,16 @@ public class CataclysmClient implements ClientModInitializer {
         EntityRendererRegistry.register(CataclysmEntities.SPEAR_OF_DIVINITY_ENTITY, SpearOfDivinityEntityRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
 
+        EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.PRINCES_GUARD, VindicatorEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.ROYAL_ALCHEMIST, WitchEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.BLACKPOWDER_BREACHER, VindicatorEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.ASHEN_TORCHBEARER, VindicatorEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.KINGS_ILLUSIONER, IllusionerEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.PILLAGER_PRINCE, PillagerEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.DEADGUARD, ZombieEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.BANNER_CAPTAIN, PillagerEntityRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.ROYAL_VEX, VexEntityRenderer::new);
 
 
     //    BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.SMALL_CURSED_AMETHYST_BUD, RenderLayer.getCutout());

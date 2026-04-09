@@ -12,7 +12,7 @@
       "randomness": 0
     },
     "start_sound": {
-      "id": "minecraft:entity.evoker.prepare_summon"
+      "id": "minecraft:event.raid.horn"
     },
     "particles": [
       {
@@ -23,15 +23,6 @@
         "count": 1.0,
         "min_speed": 0.08,
         "max_speed": 0.18
-      },
-      {
-        "particle_id": "smoke",
-        "shape": "PILLAR",
-        "rotation": "LOOK",
-        "origin": "CENTER",
-        "count": 0.6,
-        "min_speed": 0.03,
-        "max_speed": 0.10
       }
     ]
   },
@@ -40,16 +31,17 @@
       "type": "SELF"
     },
     "sound": {
-      "id": "minecraft:entity.illusioner.cast_spell"
+      "id": "minecraft:event.raid.horn"
     }
   },
   "impact": [
     {
       "action": {
         "type": "STATUS_EFFECT",
+        "apply_to_caster": true,
         "status_effect": {
-          "effect_id": "minecraft:resistance",
-          "duration": 10,
+          "effect_id": "cataclysm:raid_call_pending",
+          "duration": 1,
           "amplifier": 0
         }
       },
@@ -64,33 +56,13 @@
         }
       ],
       "sound": {
-        "id": "minecraft:item.totem.use"
-      }
-    },
-    {
-      "action": {
-        "type": "STATUS_EFFECT",
-        "status_effect": {
-          "effect_id": "minecraft:speed",
-          "duration": 10,
-          "amplifier": 1
-        }
-      }
-    },
-    {
-      "action": {
-        "type": "STATUS_EFFECT",
-        "status_effect": {
-          "effect_id": "minecraft:strength",
-          "duration": 10,
-          "amplifier": 0
-        }
+        "id": "minecraft:entity.illusioner.cast_spell"
       }
     }
   ],
   "cost": {
-    "exhaust": 0.2,
-    "cooldown_duration": 20,
+    "exhaust": 0.12,
+    "cooldown_duration": 60,
     "cooldown_proportional": false
   }
 }

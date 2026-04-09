@@ -1,4 +1,4 @@
-package parzival.cataclysm.power.type;
+package parzival.cataclysm.character.type.rafiu;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -13,25 +13,19 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Box;
 import parzival.cataclysm.index.CataclysmItems;
-import parzival.cataclysm.power.Power;
-import parzival.cataclysm.power.PowerAccess;
-import parzival.cataclysm.power.PowerIds;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class PillagerKingPower extends Power {
-    public static final PillagerKingPower INSTANCE = new PillagerKingPower();
-
+public final class PillagerKingPower {
     private static final double PACIFY_RADIUS = 32.0D;
     private static final String GRANTED_TAG = "CataclysmGrantedByPillagerKing";
+    private static final Set<UUID> RAFIU_PLAYERS = ConcurrentHashMap.newKeySet();
 
     private PillagerKingPower() {
-        super(PowerIds.PILLAGER_KING, "King of Pillagers");
-    }
-
-    @Override
-    public boolean canUse(PlayerEntity player) {
-        return PowerAccess.canUsePillagerKingPowers(player);
     }
 
     public static void register() {
@@ -40,7 +34,7 @@ public final class PillagerKingPower extends Power {
                 return true;
             }
 
-            if (!PowerAccess.canUsePillagerKingPowers(player)) {
+            if (!hasAccess(player)) {
                 return true;
             }
 
@@ -50,20 +44,39 @@ public final class PillagerKingPower extends Power {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-                if (PowerAccess.isPillagerKing(player)) {
-                    ensureGrantedItem(
-                            player,
-                            CataclysmItems.PILLAGER_RAID_HORN,
-                            Text.literal("Raid Horn").formatted(Formatting.GOLD),
-                            1
-                    );
+                if (!hasAccess(player)) {
+                    continue;
                 }
 
-                if (PowerAccess.canUsePillagerKingPowers(player)) {
-                    pacifyNearbyRaiders(player);
-                }
+                ensureGrantedHornItems(player);
+                pacifyNearbyRaiders(player);
             }
         });
+    }
+
+    public static void setKnownHolders(Collection<UUID> uuids) {
+        RAFIU_PLAYERS.clear();
+        RAFIU_PLAYERS.addAll(uuids);
+    }
+
+    public static void grantAccess(UUID uuid) {
+        RAFIU_PLAYERS.add(uuid);
+    }
+
+    public static void revokeAccess(UUID uuid) {
+        RAFIU_PLAYERS.remove(uuid);
+    }
+
+    public static boolean hasAccess(PlayerEntity player) {
+        return RAFIU_PLAYERS.contains(player.getUuid());
+    }
+
+    public static boolean isPillagerKing(PlayerEntity player) {
+        return hasAccess(player);
+    }
+
+    public static boolean canCastHornSpells(ServerPlayerEntity player) {
+        return !hasAccess(player);
     }
 
     private static void pacifyNearbyRaiders(ServerPlayerEntity player) {
@@ -85,12 +98,30 @@ public final class PillagerKingPower extends Power {
         }
     }
 
-    private static void ensureGrantedItem(ServerPlayerEntity player, Item item, Text customName, int count) {
+    private static void ensureGrantedHornItems(ServerPlayerEntity player) {
+        ensureGrantedItem(
+                player,
+                CataclysmItems.GOLDEN_RAID_HORN,
+                Text.literal("Royal Raid Horn").formatted(Formatting.GOLD)
+        );
+        ensureGrantedItem(
+                player,
+                CataclysmItems.DIAMOND_RAID_HORN,
+                Text.literal("Prince's Raid Horn").formatted(Formatting.AQUA)
+        );
+        ensureGrantedItem(
+                player,
+                CataclysmItems.NETHERITE_RAID_HORN,
+                Text.literal("King's Raid Horn").formatted(Formatting.DARK_GRAY)
+        );
+    }
+
+    private static void ensureGrantedItem(ServerPlayerEntity player, Item item, Text customName) {
         if (hasGrantedItem(player, item)) {
             return;
         }
 
-        ItemStack stack = new ItemStack(item, count);
+        ItemStack stack = new ItemStack(item, 1);
         stack.setCustomName(customName);
 
         NbtCompound nbt = stack.getOrCreateNbt();
@@ -119,10 +150,7 @@ public final class PillagerKingPower extends Power {
             return false;
         }
 
+        assert stack.getNbt() != null;
         return stack.getNbt().getBoolean(GRANTED_TAG);
-    }
-
-    public static boolean canCastHornSpells(ServerPlayerEntity player) {
-        return PowerAccess.canUsePillagerKingPowers(player);
     }
 }

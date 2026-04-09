@@ -9,7 +9,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
-import parzival.cataclysm.events.KingsRaidManager;
+import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.royalraid.RoyalRaidManager;
 
 public class StartKingsRaidCommand {
     public static void register() {
@@ -20,32 +21,37 @@ public class StartKingsRaidCommand {
         dispatcher.register(CommandManager.literal("kingsraid")
                 .requires(source -> source.hasPermissionLevel(2))
                 .then(CommandManager.literal("start")
-                        .executes(context -> {
-                            ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
-                            ServerWorld world = player.getServerWorld();
-                            BlockPos center = player.getBlockPos();
+                        .then(CommandManager.literal("gold")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.GOLD)))
+                        .then(CommandManager.literal("diamond")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.DIAMOND)))
+                        .then(CommandManager.literal("netherite")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.NETHERITE)))
+                        .then(CommandManager.literal("royal")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.GOLD)))
+                        .then(CommandManager.literal("prince")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.DIAMOND)))
+                        .then(CommandManager.literal("king")
+                                .executes(context -> executeStartRaid(context.getSource(), RaidHornTier.NETHERITE)))));
+    }
 
-                            boolean started = KingsRaidManager.startRaid(world, center, player.getUuid());
+    private static int executeStartRaid(ServerCommandSource source, RaidHornTier tier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayerEntity player = source.getPlayerOrThrow();
+        ServerWorld world = player.getServerWorld();
+        BlockPos center = player.getBlockPos();
 
-                            if (started) {
-                                context.getSource().sendFeedback(
-                                        () -> Text.literal("Started a King's Raid at your position.").formatted(Formatting.RED),
-                                        true
-                                );
-                                return 1;
-                            }
+        boolean started = RoyalRaidManager.startRaid(world, center, player.getUuid(), tier);
 
-                            context.getSource().sendError(Text.literal("A King's Raid is already active nearby."));
-                            return 0;
-                        }))
-                .then(CommandManager.literal("stopall")
-                        .executes(context -> {
-                            KingsRaidManager.clearAllRaids();
-                            context.getSource().sendFeedback(
-                                    () -> Text.literal("Cleared all active King's Raids.").formatted(Formatting.YELLOW),
-                                    true
-                            );
-                            return 1;
-                        })));
+        if (started) {
+            source.sendFeedback(
+                    () -> Text.literal("Started " + tier.getDisplayName() + " at your position.")
+                            .formatted(tier.getFormatting(), Formatting.BOLD),
+                    true
+            );
+            return 1;
+        }
+
+        source.sendError(Text.literal("A raid is already active nearby."));
+        return 0;
     }
 }

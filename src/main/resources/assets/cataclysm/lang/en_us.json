@@ -28,8 +28,19 @@
   "spell.cataclysm.kings_decree.name": "King's Decree",
   "spell.cataclysm.kings_decree.description": "Empowers yourself with royal command, granting Resistance and Speed for {effect_duration} seconds.",
 
+  "item.cataclysm.rafiu_spell_book": "Rafiu Character Book",
+  "item.cataclysm.parzival_spell_book": "Parzival Character Book",
 
-  "item.cataclysm.pillager_raid_horn": "Raid Horn",
+  "spell.cataclysm.royal_raid_call.name": "Royal Raid Call",
+  "spell.cataclysm.royal_raid_call.description": "Blow the gold horn and call in a royal strike force.",
+  "spell.cataclysm.princes_raid_call.name": "Prince's Raid Call",
+  "spell.cataclysm.princes_raid_call.description": "Blow the diamond horn and call in the prince with stronger towers.",
+  "spell.cataclysm.kings_raid_call.name": "King's Raid Call",
+  "spell.cataclysm.kings_raid_call.description": "Blow the netherite horn and call in Rafiu's full royal wrath.",
+  "item.cataclysm.golden_raid_horn": "Golden Raid Horn",
+  "item.cataclysm.diamond_raid_horn": "Diamond Raid Horn",
+  "item.cataclysm.netherite_raid_horn": "Netherite Raid Horn",
+  "effect.cataclysm.raid_call_pending": "Raid Call Pending",
 
 
 
