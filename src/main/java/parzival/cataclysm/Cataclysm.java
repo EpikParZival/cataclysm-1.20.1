@@ -4,34 +4,33 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.CharacterSpellBookRegistry;
 import parzival.cataclysm.commands.StartKingsRaidCommand;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
-import parzival.cataclysm.character.type.rafiu.PillagerKingPower;
-import parzival.cataclysm.character.type.rafiu.royalraid.RoyalRaidManager;
+import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
 
 public class Cataclysm implements ModInitializer {
-	public static final String MOD_ID = "cataclysm";
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final String MOD_ID = "cataclysm";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static Identifier id(String path) {
-		return new Identifier(MOD_ID, path);
-	}
+    public static Identifier id(String path) {
+        return new Identifier(MOD_ID, path);
+    }
 
-	@Override
-	public void onInitialize() {
-		LOGGER.info(">> Initializing Cataclysm...");
+    @Override
+    public void onInitialize() {
+        LOGGER.info(">> Initializing Cataclysm...");
 
         ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
-
-
 
         CataclysmBlockEntities.register(
                 CataclysmBlocks.DEFAULT_CATACLYSM_BLOCK
@@ -47,6 +46,8 @@ public class Cataclysm implements ModInitializer {
         DragonEggWhisperer.register();
         CataclysmSounds.init();
         CataclysmBlocks.registerModBlocks();
+
+        CharacterSpellBookAssigner.register();
 
         RoyalRaidManager.register();
         PillagerKingPower.register();
@@ -77,27 +78,19 @@ public class Cataclysm implements ModInitializer {
 		ProximityDeathHandler.register();
         */
 
-		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-			if (oldPlayer.hasStatusEffect(CataclysmEffects.CURSED_PHOENIX)) {
-				StatusEffectInstance effect = oldPlayer.getStatusEffect(CataclysmEffects.CURSED_PHOENIX);
-				assert effect != null;
-				newPlayer.addStatusEffect(new StatusEffectInstance(
-						CataclysmEffects.CURSED_PHOENIX,
-						effect.getDuration(),
-						effect.getAmplifier(),
-						false,
-						false,
-						true
-				));
-			}
-		});
-
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-				if (player.getUuid().equals(CataclysmConstants.NOSWIM_UUID)) {
-					NoSwimHandler.applyTo(player);
-				}
-			}
-		});
-	}
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            if (oldPlayer.hasStatusEffect(CataclysmEffects.CURSED_PHOENIX)) {
+                StatusEffectInstance effect = oldPlayer.getStatusEffect(CataclysmEffects.CURSED_PHOENIX);
+                assert effect != null;
+                newPlayer.addStatusEffect(new StatusEffectInstance(
+                        CataclysmEffects.CURSED_PHOENIX,
+                        effect.getDuration(),
+                        effect.getAmplifier(),
+                        false,
+                        false,
+                        true
+                ));
+            }
+        });
+    }
 }

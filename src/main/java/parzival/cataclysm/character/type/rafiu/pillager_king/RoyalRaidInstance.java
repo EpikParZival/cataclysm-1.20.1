@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid;
+package parzival.cataclysm.character.type.rafiu.pillager_king;
 
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.boss.ServerBossBar;
@@ -7,7 +7,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 import java.util.HashSet;
 import java.util.Set;

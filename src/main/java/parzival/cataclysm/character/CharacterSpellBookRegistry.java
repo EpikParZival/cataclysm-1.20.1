@@ -9,8 +9,8 @@ public final class CharacterSpellBookRegistry {
     private static final Map<UUID, String> UUID_TO_BOOK = new HashMap<>();
 
     static {
-        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "rafiu");
-        // register(UUID.fromString("your-parzival-uuid-here"), "parzival");
+        // register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "rafiu");
+         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "parzival");
     }
 
     private CharacterSpellBookRegistry() {

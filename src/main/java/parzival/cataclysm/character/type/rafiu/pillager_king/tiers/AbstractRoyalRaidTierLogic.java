@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid.tiers;
+package parzival.cataclysm.character.type.rafiu.pillager_king.tiers;
 
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -16,8 +16,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
-import parzival.cataclysm.character.type.rafiu.royalraid.RaidCallEntityEntry;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RaidCallEntityEntry;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 public abstract class AbstractRoyalRaidTierLogic implements RoyalRaidTierLogic {
     private static final int LONG_DURATION = 20 * 120;

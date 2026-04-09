@@ -9,8 +9,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
-import parzival.cataclysm.character.type.rafiu.royalraid.RoyalRaidManager;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 
 public class StartKingsRaidCommand {
     public static void register() {

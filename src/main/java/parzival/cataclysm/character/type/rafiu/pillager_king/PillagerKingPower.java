@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu;
+package parzival.cataclysm.character.type.rafiu.pillager_king;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;

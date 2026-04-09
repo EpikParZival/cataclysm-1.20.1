@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid.raidhorn;
+package parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn;
 
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.util.Formatting;

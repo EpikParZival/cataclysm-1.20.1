@@ -1,4 +1,4 @@
-package parzival.cataclysm.events;
+package parzival.cataclysm.character.type.parzival.ability;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -6,7 +6,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
-public class NoSwimHandler {
+public final class SwimmingDisablility {
+
+    private SwimmingDisablility() {
+    }
 
     public static void applyTo(ServerPlayerEntity player) {
         if (!player.isTouchingWater()) return;
@@ -22,7 +25,7 @@ public class NoSwimHandler {
             player.setVelocity(velocity.x, y, velocity.z);
             player.velocityModified = true;
         } else {
-            if (velocity.y > 0.42) { // normal jump height
+            if (velocity.y > 0.42) {
                 player.setVelocity(velocity.x, 0.42, velocity.z);
                 player.velocityModified = true;
             }

@@ -1,8 +1,8 @@
-package parzival.cataclysm.character.type.rafiu.royalraid.tiers;
+package parzival.cataclysm.character.type.rafiu.pillager_king.tiers;
 
 import net.minecraft.entity.mob.MobEntity;
-import parzival.cataclysm.character.type.rafiu.royalraid.RaidCallEntityEntry;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RaidCallEntityEntry;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 public interface RoyalRaidTierLogic {
     RaidHornTier getTier();

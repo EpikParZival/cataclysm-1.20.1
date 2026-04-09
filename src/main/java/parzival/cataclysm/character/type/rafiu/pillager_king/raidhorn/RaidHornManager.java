@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid.raidhorn;
+package parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -12,8 +12,8 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import parzival.cataclysm.index.CataclysmEffects;
 import parzival.cataclysm.item.PillagerRaidHornItem;
-import parzival.cataclysm.character.type.rafiu.PillagerKingPower;
-import parzival.cataclysm.character.type.rafiu.royalraid.RoyalRaidManager;
+import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 
 import java.util.HashMap;
 import java.util.Map;

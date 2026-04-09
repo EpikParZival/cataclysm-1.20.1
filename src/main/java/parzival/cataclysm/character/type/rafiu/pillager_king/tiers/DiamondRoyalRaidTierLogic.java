@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid.tiers;
+package parzival.cataclysm.character.type.rafiu.pillager_king.tiers;
 
 import net.minecraft.entity.mob.EvokerEntity;
 import net.minecraft.entity.mob.IllusionerEntity;
@@ -9,8 +9,8 @@ import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.entity.mob.VindicatorEntity;
 import net.minecraft.entity.mob.WitchEntity;
 import net.minecraft.item.Items;
-import parzival.cataclysm.character.type.rafiu.royalraid.RaidCallEntityEntry;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.RaidCallEntityEntry;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 public final class DiamondRoyalRaidTierLogic extends AbstractRoyalRaidTierLogic {
     public DiamondRoyalRaidTierLogic() {

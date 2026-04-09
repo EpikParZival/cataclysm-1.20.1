@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.type.rafiu.royalraid;
+package parzival.cataclysm.character.type.rafiu.pillager_king;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
@@ -25,11 +25,11 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
-import parzival.cataclysm.character.type.rafiu.royalraid.tiers.DiamondRoyalRaidTierLogic;
-import parzival.cataclysm.character.type.rafiu.royalraid.tiers.GoldRoyalRaidTierLogic;
-import parzival.cataclysm.character.type.rafiu.royalraid.tiers.NetheriteRoyalRaidTierLogic;
-import parzival.cataclysm.character.type.rafiu.royalraid.tiers.RoyalRaidTierLogic;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.tiers.DiamondRoyalRaidTierLogic;
+import parzival.cataclysm.character.type.rafiu.pillager_king.tiers.GoldRoyalRaidTierLogic;
+import parzival.cataclysm.character.type.rafiu.pillager_king.tiers.NetheriteRoyalRaidTierLogic;
+import parzival.cataclysm.character.type.rafiu.pillager_king.tiers.RoyalRaidTierLogic;
 
 import java.util.ArrayList;
 import java.util.EnumMap;

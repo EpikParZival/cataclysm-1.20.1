@@ -12,7 +12,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.item.*;
-import parzival.cataclysm.character.type.rafiu.royalraid.raidhorn.RaidHornTier;
+import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 public class CataclysmItems {
 
