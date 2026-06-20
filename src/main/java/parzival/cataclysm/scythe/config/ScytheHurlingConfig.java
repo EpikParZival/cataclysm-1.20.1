@@ -121,8 +121,7 @@ public final class ScytheHurlingConfig {
 
         if (migratePinningDefaults) {
             pinning.pinnedScytheDistanceFromWall = -0.09D;
-            pinning.pinnedEntityWallGap = 0.03D;
-            pinning.maximumPinnedHeadTurnDegrees = 30.0F;
+            pinning.pinnedEntityWallGap = Math.max(0.06D, pinning.pinnedEntityWallGap);
         }
 
         configVersion = 3;
@@ -139,11 +138,13 @@ public final class ScytheHurlingConfig {
         public double pinnedScytheDistanceFromWall = -0.09D;
         public double pinnedScytheHeightMultiplier = 0.72D;
         public double pinnedScytheMaxHeightOffset = 1.0D;
-        public double pinnedEntityWallGap = 0.03D;
+        public double pinnedEntityWallGap = 0.06D;
         public double minimumPinnableHeight = 1.5D;
         public double maximumPinnableHeight = 3.0D;
         public double maximumPinnableWidth = 1.0D;
-        public float maximumPinnedHeadTurnDegrees = 30.0F;
+        public double scytheLoosenDistancePerSound = 0.045D;
+        public double maximumScytheLoosenDistance = 0.25D;
+
 
         private void sanitize() {
             pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);
@@ -153,7 +154,8 @@ public final class ScytheHurlingConfig {
             minimumPinnableHeight = clamp(minimumPinnableHeight, 0.0D, 10.0D);
             maximumPinnableHeight = Math.max(minimumPinnableHeight, clamp(maximumPinnableHeight, 0.0D, 10.0D));
             maximumPinnableWidth = clamp(maximumPinnableWidth, 0.05D, 10.0D);
-            maximumPinnedHeadTurnDegrees = clamp(maximumPinnedHeadTurnDegrees, 0.0F, 90.0F);
+            scytheLoosenDistancePerSound = clamp(scytheLoosenDistancePerSound, 0.0D, 1.0D);
+            maximumScytheLoosenDistance = clamp(maximumScytheLoosenDistance, 0.0D, 3.0D);
         }
     }
 
@@ -164,10 +166,6 @@ public final class ScytheHurlingConfig {
         public float notePitchStep = 0.25F;
         public float escapedNotePitch = 1.75F;
         public double pinnedScytheSearchRange = 128.0D;
-        public double scytheLoosenDistancePerSound = 0.045D;
-        public double maximumScytheLoosenDistance = 0.25D;
-        public double breakFreeJitterDistance = 0.055D;
-        public int breakFreeJitterTicks = 6;
 
         private void sanitize() {
             jumpsToEscape = clamp(jumpsToEscape, 1, 200);
@@ -176,10 +174,6 @@ public final class ScytheHurlingConfig {
             notePitchStep = clamp(notePitchStep, 0.0F, 1.0F);
             escapedNotePitch = clamp(escapedNotePitch, 0.5F, 2.0F);
             pinnedScytheSearchRange = clamp(pinnedScytheSearchRange, 8.0D, 512.0D);
-            scytheLoosenDistancePerSound = clamp(scytheLoosenDistancePerSound, 0.0D, 1.0D);
-            maximumScytheLoosenDistance = clamp(maximumScytheLoosenDistance, 0.0D, 2.0D);
-            breakFreeJitterDistance = clamp(breakFreeJitterDistance, 0.0D, 0.5D);
-            breakFreeJitterTicks = clamp(breakFreeJitterTicks, 0, 40);
         }
     }
 

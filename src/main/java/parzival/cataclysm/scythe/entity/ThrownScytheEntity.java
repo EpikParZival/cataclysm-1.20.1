@@ -25,10 +25,10 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import parzival.cataclysm.index.CataclysmEntities;
+import parzival.cataclysm.scythe.ScythePinning;
 import parzival.cataclysm.scythe.config.ScytheHurlingConfig;
 
 import java.util.ArrayList;
@@ -36,7 +36,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,8 +47,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private static final TrackedData<Float> STUCK_PITCH = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> STUCK_ROLL = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Integer> RENDER_STATE = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Optional<UUID>> PINNED_ENTITY_UUID = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
-    private static final TrackedData<Boolean> HAS_ANCHOR = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Float> ANCHOR_X = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> ANCHOR_Y = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> ANCHOR_Z = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
@@ -77,10 +74,8 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private final List<LivingEntity> pinnedEntities = new ArrayList<>();
     private final List<UUID> pinnedEntityUuids = new ArrayList<>();
     private final Map<UUID, Integer> pinnedEscapeJumps = new HashMap<>();
-    private final Map<UUID, Float> pinnedBodyYaws = new HashMap<>();
-    private final Map<UUID, Integer> pinnedJitterTicks = new HashMap<>();
     private int pendingPinnedResolveTicks = 0;
-    private double pinnedLoosenOffset = 0.0D;
+    private double scytheLoosenDistance = 0.0D;
     private Vec3d pinnedEntityPosition = Vec3d.ZERO;
     private int pinnedWallHeight = 2;
 
@@ -115,8 +110,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.dataTracker.startTracking(STUCK_PITCH, 0f);
         this.dataTracker.startTracking(STUCK_ROLL, 0f);
         this.dataTracker.startTracking(RENDER_STATE, RENDER_STATE_FLYING);
-        this.dataTracker.startTracking(PINNED_ENTITY_UUID, Optional.empty());
-        this.dataTracker.startTracking(HAS_ANCHOR, false);
         this.dataTracker.startTracking(ANCHOR_X, 0.0F);
         this.dataTracker.startTracking(ANCHOR_Y, 0.0F);
         this.dataTracker.startTracking(ANCHOR_Z, 0.0F);
@@ -213,7 +206,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
 
         this.inGround = false;
         this.inGroundTime = 0;
-        clearAnchor();
         setNoClip(true);
         setNoGravity(true);
         pickupType = PickupPermission.DISALLOWED;
@@ -382,19 +374,18 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
 
     private void pinEntity(LivingEntity entity, BlockPos wallPos, Direction wallFace, int wallHeight) {
         if (pinnedEntities.contains(entity)) return;
+
         pinnedEntities.add(entity);
         pinnedEscapeJumps.put(entity.getUuid(), 0);
-        pinnedJitterTicks.put(entity.getUuid(), 0);
-        pinnedBodyYaws.put(entity.getUuid(), yawForWallFace(wallFace));
         if (!pinnedEntityUuids.contains(entity.getUuid())) {
             pinnedEntityUuids.add(entity.getUuid());
         }
         pendingPinnedResolveTicks = 0;
-        pinnedLoosenOffset = 0.0D;
+        scytheLoosenDistance = 0.0D;
 
         this.pinnedWallHeight = wallHeight;
         this.pinnedEntityPosition = flushPositionAgainstWall(entity, wallPos, wallFace);
-        this.dataTracker.set(PINNED_ENTITY_UUID, Optional.of(entity.getUuid()));
+        ScythePinning.registerPinned(entity, this, pinnedEntityPosition);
         holdPinnedEntity(entity);
 
         Vec3d scythePosition = scytheSurfacePosition(entity, wallPos, wallFace, pinnedEntityPosition);
@@ -425,23 +416,22 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     public void releasePinned() {
-        for (LivingEntity pinned : pinnedEntities) {
-            if (pinned != null) {
-                pinned.setNoGravity(false);
-                pinned.setVelocity(Vec3d.ZERO);
-                pinned.fallDistance = 0.0F;
+        if (!getWorld().isClient) {
+            for (LivingEntity entity : new ArrayList<>(pinnedEntities)) {
+                entity.setVelocity(Vec3d.ZERO);
+                entity.fallDistance = 0.0F;
+                entity.setNoGravity(false);
+                ScythePinning.unregisterPinned(entity, this);
             }
+            ScythePinning.unregisterScythe(this);
         }
 
         pinnedEntities.clear();
         pinnedEntityUuids.clear();
         pinnedEscapeJumps.clear();
-        pinnedBodyYaws.clear();
-        pinnedJitterTicks.clear();
         pendingPinnedResolveTicks = 0;
-        pinnedLoosenOffset = 0.0D;
+        scytheLoosenDistance = 0.0D;
         this.dataTracker.set(PINNED, false);
-        this.dataTracker.set(PINNED_ENTITY_UUID, Optional.empty());
         if (!recalling) {
             setRenderState(inGround ? RENDER_STATE_STUCK : RENDER_STATE_FLYING);
         }
@@ -453,8 +443,10 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         if (player == null || getWorld().isClient || !isEntityPinned(player)) return;
 
         ScytheHurlingConfig.Escape escape = ScytheHurlingConfig.get().escape;
+        ScytheHurlingConfig.Pinning pinning = ScytheHurlingConfig.get().pinning;
         UUID uuid = player.getUuid();
-        int jumps = Math.min(escape.jumpsToEscape, pinnedEscapeJumps.getOrDefault(uuid, 0) + 1);
+        int previousJumps = pinnedEscapeJumps.getOrDefault(uuid, 0);
+        int jumps = Math.min(escape.jumpsToEscape, previousJumps + 1);
         pinnedEscapeJumps.put(uuid, jumps);
 
         if (jumps % escape.jumpSoundInterval == 0 || jumps >= escape.jumpsToEscape) {
@@ -464,8 +456,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
                     : clamp(escape.firstNotePitch + (milestone * escape.notePitchStep), 0.5F, 2.0F);
             getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.9F, pitch);
 
-            pinnedLoosenOffset = Math.min(escape.maximumScytheLoosenDistance, pinnedLoosenOffset + escape.scytheLoosenDistancePerSound);
-            pinnedJitterTicks.put(uuid, escape.breakFreeJitterTicks);
+            scytheLoosenDistance = Math.min(pinning.maximumScytheLoosenDistance, scytheLoosenDistance + pinning.scytheLoosenDistancePerSound);
             updatePinnedScythePositionFromConfig();
         }
 
@@ -479,18 +470,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         return isEntityPinned(entity) ? pinnedEntityPosition : null;
     }
 
-    public boolean isClientTrackingPinnedEntity(LivingEntity entity) {
-        if (entity == null) return false;
-        Optional<UUID> pinnedUuid = this.dataTracker.get(PINNED_ENTITY_UUID);
-        return pinnedUuid.isPresent() && pinnedUuid.get().equals(entity.getUuid());
-    }
-
-    public boolean enforcePinnedPlayer(ServerPlayerEntity player, float requestedYaw, float requestedPitch) {
-        if (player == null || !isEntityPinned(player)) return false;
-        holdPinnedPlayer(player, requestedYaw, requestedPitch);
-        return true;
-    }
-
     public void setReturnSlot(int returnSlot) {
         this.returnHotbarSlot = returnSlot;
     }
@@ -501,24 +480,24 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         double z = entity.getZ();
 
         double halfWidth = entity.getWidth() / 2.0D;
-        double gap = ScytheHurlingConfig.get().pinning.pinnedEntityWallGap;
+        double inset = ScytheHurlingConfig.get().pinning.pinnedEntityWallGap;
 
         switch (wallFace) {
             case NORTH -> {
-                z = wallPos.getZ() - gap - halfWidth;
-                x = clamp(x, wallPos.getX() + halfWidth + 0.001D, wallPos.getX() + 1.0D - halfWidth - 0.001D);
+                z = wallPos.getZ() - inset - halfWidth;
+                x = clamp(x, wallPos.getX() + halfWidth + inset, wallPos.getX() + 1.0D - halfWidth - inset);
             }
             case SOUTH -> {
-                z = wallPos.getZ() + 1.0D + gap + halfWidth;
-                x = clamp(x, wallPos.getX() + halfWidth + 0.001D, wallPos.getX() + 1.0D - halfWidth - 0.001D);
+                z = wallPos.getZ() + 1.0D + inset + halfWidth;
+                x = clamp(x, wallPos.getX() + halfWidth + inset, wallPos.getX() + 1.0D - halfWidth - inset);
             }
             case WEST -> {
-                x = wallPos.getX() - gap - halfWidth;
-                z = clamp(z, wallPos.getZ() + halfWidth + 0.001D, wallPos.getZ() + 1.0D - halfWidth - 0.001D);
+                x = wallPos.getX() - inset - halfWidth;
+                z = clamp(z, wallPos.getZ() + halfWidth + inset, wallPos.getZ() + 1.0D - halfWidth - inset);
             }
             case EAST -> {
-                x = wallPos.getX() + 1.0D + gap + halfWidth;
-                z = clamp(z, wallPos.getZ() + halfWidth + 0.001D, wallPos.getZ() + 1.0D - halfWidth - 0.001D);
+                x = wallPos.getX() + 1.0D + inset + halfWidth;
+                z = clamp(z, wallPos.getZ() + halfWidth + inset, wallPos.getZ() + 1.0D - halfWidth - inset);
             }
             default -> {
             }
@@ -543,7 +522,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         double x = entityPosition.x;
         double y = entityPosition.y + Math.min(pinning.pinnedScytheMaxHeightOffset, entityHeight * pinning.pinnedScytheHeightMultiplier);
         double z = entityPosition.z;
-        double distance = pinning.pinnedScytheDistanceFromWall + pinnedLoosenOffset;
+        double distance = pinning.pinnedScytheDistanceFromWall + scytheLoosenDistance;
 
         switch (wallFace) {
             case NORTH -> z = wallFaceZ - distance;
@@ -613,7 +592,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
 
         checkPinnedBlock();
-        pinnedEntities.removeIf(entity -> !entity.isAlive());
+        removeDeadPinnedEntities();
         pinnedEscapeJumps.keySet().removeIf(uuid -> pinnedEntities.stream().noneMatch(entity -> entity.getUuid().equals(uuid)));
         pinnedEntityUuids.removeIf(uuid -> pinnedEntities.stream().noneMatch(entity -> entity.getUuid().equals(uuid)) && pendingPinnedResolveTicks <= 0);
 
@@ -694,73 +673,88 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     private void holdPinnedEntity(LivingEntity pinned) {
-        if (pinned instanceof ServerPlayerEntity serverPlayer) {
-            holdPinnedPlayer(serverPlayer, serverPlayer.getYaw(), serverPlayer.getPitch());
-            return;
-        }
-
-        float bodyYaw = pinnedBodyYaws.getOrDefault(pinned.getUuid(), yawForWallFace(getStuckFace()));
-        Vec3d position = getPinnedRenderPosition(pinned);
-
-        pinned.setNoGravity(false);
         pinned.setVelocity(Vec3d.ZERO);
         pinned.fallDistance = 0.0F;
-        pinned.refreshPositionAndAngles(position.x, position.y, position.z, bodyYaw, pinned.getPitch());
-        pinned.setYaw(bodyYaw);
-        pinned.bodyYaw = bodyYaw;
-        pinned.prevBodyYaw = bodyYaw;
-        pinned.headYaw = bodyYaw;
-        pinned.prevHeadYaw = bodyYaw;
         pinned.setSprinting(false);
         pinned.setSneaking(false);
         pinned.setSwimming(false);
         pinned.setJumping(false);
+        pinned.setNoGravity(false);
+
+        float lockedBodyYaw = getPinnedBodyYaw();
+        pinned.bodyYaw = lockedBodyYaw;
+        pinned.prevBodyYaw = lockedBodyYaw;
+        pinned.headYaw = pinned.getYaw();
+        pinned.prevHeadYaw = pinned.getYaw();
+
+        ScythePinning.updatePinnedPosition(pinned, this, pinnedEntityPosition);
+
+        if (pinned instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.networkHandler.requestTeleport(pinnedEntityPosition.x, pinnedEntityPosition.y, pinnedEntityPosition.z, serverPlayer.getYaw(), serverPlayer.getPitch());
+        } else {
+            pinned.refreshPositionAndAngles(pinnedEntityPosition.x, pinnedEntityPosition.y, pinnedEntityPosition.z, pinned.getYaw(), pinned.getPitch());
+        }
     }
 
-    private void holdPinnedPlayer(ServerPlayerEntity player, float requestedYaw, float requestedPitch) {
-        UUID uuid = player.getUuid();
-        float bodyYaw = pinnedBodyYaws.getOrDefault(uuid, yawForWallFace(getStuckFace()));
-        float clampedYaw = clampYawAround(requestedYaw, bodyYaw, ScytheHurlingConfig.get().pinning.maximumPinnedHeadTurnDegrees);
-        Vec3d position = getPinnedRenderPosition(player);
+    private void removeDeadPinnedEntities() {
+        List<LivingEntity> dead = new ArrayList<>();
+        for (LivingEntity entity : pinnedEntities) {
+            if (!entity.isAlive() || entity.isRemoved()) {
+                dead.add(entity);
+            }
+        }
 
-        player.setNoGravity(false);
-        player.setVelocity(Vec3d.ZERO);
-        player.fallDistance = 0.0F;
-        player.setSprinting(false);
-        player.setSneaking(false);
-        player.setSwimming(false);
-        player.setJumping(false);
-        player.bodyYaw = bodyYaw;
-        player.prevBodyYaw = bodyYaw;
-        player.headYaw = clampedYaw;
-        player.prevHeadYaw = clampedYaw;
-        player.networkHandler.requestTeleport(position.x, position.y, position.z, clampedYaw, requestedPitch);
+        for (LivingEntity entity : dead) {
+            ScythePinning.unregisterPinned(entity, this);
+            entity.setNoGravity(false);
+            pinnedEntities.remove(entity);
+        }
     }
 
-    private Vec3d getPinnedRenderPosition(LivingEntity entity) {
-        int jitterTicks = pinnedJitterTicks.getOrDefault(entity.getUuid(), 0);
-        if (jitterTicks <= 0) return pinnedEntityPosition;
+    private float getPinnedBodyYaw() {
+        return switch (getStuckFace()) {
+            case NORTH -> 180.0F;
+            case SOUTH -> 0.0F;
+            case WEST -> 90.0F;
+            case EAST -> -90.0F;
+            default -> getYaw();
+        };
+    }
 
-        pinnedJitterTicks.put(entity.getUuid(), jitterTicks - 1);
-        double distance = ScytheHurlingConfig.get().escape.breakFreeJitterDistance;
-        if (distance <= 0.0D) return pinnedEntityPosition;
+    private void snapClientToAnchor() {
+        Vec3d anchor = getAnchoredPosition();
+        if (anchor.equals(Vec3d.ZERO)) return;
 
-        double sign = (jitterTicks % 2 == 0) ? 1.0D : -1.0D;
-        Direction face = getStuckFace();
-        if (face == Direction.NORTH || face == Direction.SOUTH) {
-            return pinnedEntityPosition.add(distance * sign, 0.0D, 0.0D);
-        }
-        if (face == Direction.EAST || face == Direction.WEST) {
-            return pinnedEntityPosition.add(0.0D, 0.0D, distance * sign);
-        }
-        return pinnedEntityPosition;
+        setPos(anchor.x, anchor.y, anchor.z);
+        prevX = anchor.x;
+        prevY = anchor.y;
+        prevZ = anchor.z;
+        setVelocity(Vec3d.ZERO);
+        velocityDirty = true;
+    }
+
+    private void setAnchoredPosition(Vec3d position) {
+        if (position == null) return;
+
+        setPos(position.x, position.y, position.z);
+        prevX = position.x;
+        prevY = position.y;
+        prevZ = position.z;
+        lastRenderX = position.x;
+        lastRenderY = position.y;
+        lastRenderZ = position.z;
+        this.dataTracker.set(ANCHOR_X, (float) position.x);
+        this.dataTracker.set(ANCHOR_Y, (float) position.y);
+        this.dataTracker.set(ANCHOR_Z, (float) position.z);
+        setVelocity(Vec3d.ZERO);
+        velocityDirty = true;
+    }
+
+    private Vec3d getAnchoredPosition() {
+        return new Vec3d(this.dataTracker.get(ANCHOR_X), this.dataTracker.get(ANCHOR_Y), this.dataTracker.get(ANCHOR_Z));
     }
 
     private void tickClientRenderState() {
-        if (hasAnchor() && !isReturningRenderState()) {
-            snapToAnchor();
-        }
-
         if (isReturningRenderState()) {
             setNoGravity(true);
             setNoClip(true);
@@ -768,12 +762,13 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
 
         if (hasPinnedEntities() || getRenderState() == RENDER_STATE_PINNED) {
-            updatePinnedScythePositionFromConfig();
+            snapClientToAnchor();
             freezeInPlace();
             return;
         }
 
         if (isStuckRenderState()) {
+            snapClientToAnchor();
             freezeInPlace();
             return;
         }
@@ -799,9 +794,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     public boolean isEntityPinned(LivingEntity entity) {
-        if (entity == null) return false;
-        if (pinnedEntities.contains(entity)) return true;
-        return isClientTrackingPinnedEntity(entity);
+        return pinnedEntities.contains(entity);
     }
 
     public boolean isOwnedBy(PlayerEntity player) {
@@ -882,9 +875,11 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         tag.putDouble("PinnedEntityX", pinnedEntityPosition.x);
         tag.putDouble("PinnedEntityY", pinnedEntityPosition.y);
         tag.putDouble("PinnedEntityZ", pinnedEntityPosition.z);
-        tag.putDouble("PinnedLoosenOffset", pinnedLoosenOffset);
-        Optional<UUID> trackedPinnedUuid = this.dataTracker.get(PINNED_ENTITY_UUID);
-        if (trackedPinnedUuid.isPresent()) tag.putUuid("PrimaryPinnedEntity", trackedPinnedUuid.get());
+        tag.putDouble("ScytheLoosenDistance", scytheLoosenDistance);
+        Vec3d anchor = getAnchoredPosition();
+        tag.putDouble("AnchorX", anchor.x);
+        tag.putDouble("AnchorY", anchor.y);
+        tag.putDouble("AnchorZ", anchor.z);
         if (!pinnedEntityUuids.isEmpty()) {
             NbtList pinnedList = new NbtList();
             for (UUID uuid : pinnedEntityUuids) {
@@ -933,9 +928,11 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         if (tag.contains("PinnedEntityX") && tag.contains("PinnedEntityY") && tag.contains("PinnedEntityZ")) {
             pinnedEntityPosition = new Vec3d(tag.getDouble("PinnedEntityX"), tag.getDouble("PinnedEntityY"), tag.getDouble("PinnedEntityZ"));
         }
-        pinnedLoosenOffset = tag.contains("PinnedLoosenOffset") ? tag.getDouble("PinnedLoosenOffset") : 0.0D;
-        if (tag.containsUuid("PrimaryPinnedEntity")) {
-            this.dataTracker.set(PINNED_ENTITY_UUID, Optional.of(tag.getUuid("PrimaryPinnedEntity")));
+        scytheLoosenDistance = tag.contains("ScytheLoosenDistance") ? tag.getDouble("ScytheLoosenDistance") : 0.0D;
+        if (tag.contains("AnchorX") && tag.contains("AnchorY") && tag.contains("AnchorZ")) {
+            this.dataTracker.set(ANCHOR_X, (float) tag.getDouble("AnchorX"));
+            this.dataTracker.set(ANCHOR_Y, (float) tag.getDouble("AnchorY"));
+            this.dataTracker.set(ANCHOR_Z, (float) tag.getDouble("AnchorZ"));
         }
         pinnedEntityUuids.clear();
         if (tag.contains("PinnedEntityUuids", NbtElement.LIST_TYPE)) {
@@ -952,9 +949,6 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
         if (tag.containsUuid("CataclysmOwner")) ownerUuid = tag.getUuid("CataclysmOwner");
         if (tag.contains("StuckPos")) stuckPos = BlockPos.fromLong(tag.getLong("StuckPos"));
-        if (inGround || this.dataTracker.get(PINNED)) {
-            setAnchoredPosition(getPos());
-        }
     }
 
     private boolean tryResolvePinnedEntities() {
@@ -967,8 +961,8 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
             Entity entity = serverWorld.getEntity(uuid);
             if (entity instanceof LivingEntity living && living.isAlive() && !pinnedEntities.contains(living)) {
                 pinnedEntities.add(living);
-                pinnedBodyYaws.putIfAbsent(living.getUuid(), yawForWallFace(getStuckFace()));
-                this.dataTracker.set(PINNED_ENTITY_UUID, Optional.of(living.getUuid()));
+                pinnedEscapeJumps.putIfAbsent(living.getUuid(), 0);
+                ScythePinning.registerPinned(living, this, pinnedEntityPosition);
                 resolvedAny = true;
             }
         }
@@ -980,88 +974,31 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
 
-        if (HAS_ANCHOR.equals(data) || ANCHOR_X.equals(data) || ANCHOR_Y.equals(data) || ANCHOR_Z.equals(data)) {
-            if (hasAnchor() && !isReturningRenderState()) {
-                snapToAnchor();
-            }
-        }
-
-        if (RENDER_STATE.equals(data) || PINNED.equals(data)) {
+        if (RENDER_STATE.equals(data) || PINNED.equals(data) || ANCHOR_X.equals(data) || ANCHOR_Y.equals(data) || ANCHOR_Z.equals(data)) {
             int state = getRenderState();
             boolean pinned = this.dataTracker.get(PINNED) || state == RENDER_STATE_PINNED;
 
             if (state == RENDER_STATE_RETURNING) {
                 recalling = true;
                 inGround = false;
-                clearAnchor();
                 setNoGravity(true);
                 setNoClip(true);
             } else if (pinned || state == RENDER_STATE_STUCK) {
                 inGround = true;
                 setNoGravity(true);
                 setNoClip(true);
-                if (hasAnchor()) snapToAnchor();
+                snapClientToAnchor();
             }
         }
     }
 
     @Override
-    public void updateTrackedPosition(double x, double y, double z) {
-        if (getWorld().isClient && hasAnchor() && !isReturningRenderState()) {
-            snapToAnchor();
-            return;
+    public void remove(RemovalReason reason) {
+        if (!getWorld().isClient) {
+            releasePinned();
+            ScythePinning.unregisterScythe(this);
         }
-        super.updateTrackedPosition(x, y, z);
-    }
-
-    private void setAnchoredPosition(Vec3d position) {
-        this.dataTracker.set(HAS_ANCHOR, true);
-        this.dataTracker.set(ANCHOR_X, (float) position.x);
-        this.dataTracker.set(ANCHOR_Y, (float) position.y);
-        this.dataTracker.set(ANCHOR_Z, (float) position.z);
-        setPos(position.x, position.y, position.z);
-        prevX = position.x;
-        prevY = position.y;
-        prevZ = position.z;
-        velocityDirty = true;
-    }
-
-    private void clearAnchor() {
-        this.dataTracker.set(HAS_ANCHOR, false);
-    }
-
-    private boolean hasAnchor() {
-        return this.dataTracker.get(HAS_ANCHOR);
-    }
-
-    private Vec3d getAnchor() {
-        return new Vec3d(this.dataTracker.get(ANCHOR_X), this.dataTracker.get(ANCHOR_Y), this.dataTracker.get(ANCHOR_Z));
-    }
-
-    private void snapToAnchor() {
-        Vec3d anchor = getAnchor();
-        setPos(anchor.x, anchor.y, anchor.z);
-        prevX = anchor.x;
-        prevY = anchor.y;
-        prevZ = anchor.z;
-        setVelocity(Vec3d.ZERO);
-        velocityDirty = true;
-    }
-
-    private float yawForWallFace(Direction wallFace) {
-        return switch (wallFace) {
-            case NORTH -> 180.0F;
-            case SOUTH -> 0.0F;
-            case WEST -> 90.0F;
-            case EAST -> -90.0F;
-            default -> 0.0F;
-        };
-    }
-
-    private float clampYawAround(float requestedYaw, float centerYaw, float maxDifference) {
-        float wrappedDifference = MathHelper.wrapDegrees(requestedYaw - centerYaw);
-        float clampedDifference = clamp(wrappedDifference, -maxDifference, maxDifference);
-        return centerYaw + clampedDifference;
+        super.remove(reason);
     }
 
     @Override

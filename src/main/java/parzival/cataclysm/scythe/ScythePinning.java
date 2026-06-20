@@ -1,17 +1,17 @@
 package parzival.cataclysm.scythe;
 
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-import parzival.cataclysm.scythe.config.ScytheHurlingConfig;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
 public final class ScythePinning {
-    private static final double MIN_PIN_SEARCH_EXPANSION = 8.0D;
+    private static final Map<UUID, PinnedEntry> PINNED_ENTITIES = new HashMap<>();
 
     private ScythePinning() {
     }
@@ -21,67 +21,72 @@ public final class ScythePinning {
     }
 
     public static boolean isEntityPinned(LivingEntity entity) {
-        if (entity == null) return false;
-
-        World world = entity.getWorld();
-        double searchRange = Math.max(MIN_PIN_SEARCH_EXPANSION, ScytheHurlingConfig.get().escape.pinnedScytheSearchRange);
-        Box searchBox = entity.getBoundingBox().expand(searchRange);
-
-        for (ThrownScytheEntity scythe : world.getEntitiesByClass(ThrownScytheEntity.class, searchBox, Entity::isAlive)) {
-            if (scythe.isEntityPinned(entity)) {
-                return true;
-            }
-        }
-
-        return false;
+        if (entity == null || entity.getWorld().isClient) return false;
+        PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
+        return entry != null && entry.isValidFor(entity);
     }
 
     public static Vec3d getPinnedPosition(LivingEntity entity) {
-        if (entity == null) return null;
-
-        World world = entity.getWorld();
-        if (world.isClient) return null;
-
-        double searchRange = Math.max(MIN_PIN_SEARCH_EXPANSION, ScytheHurlingConfig.get().escape.pinnedScytheSearchRange);
-        Box searchBox = entity.getBoundingBox().expand(searchRange);
-        for (ThrownScytheEntity scythe : world.getEntitiesByClass(ThrownScytheEntity.class, searchBox, Entity::isAlive)) {
-            Vec3d pinnedPosition = scythe.getPinnedPositionFor(entity);
-            if (pinnedPosition != null) {
-                return pinnedPosition;
-            }
-        }
-
-        return null;
+        if (entity == null || entity.getWorld().isClient) return null;
+        PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
+        return entry != null && entry.isValidFor(entity) ? entry.position : null;
     }
 
-    public static boolean enforcePinnedPlayerMovement(ServerPlayerEntity player, float requestedYaw, float requestedPitch) {
-        if (player == null) return false;
+    public static void registerPinned(LivingEntity entity, ThrownScytheEntity scythe, Vec3d position) {
+        if (entity == null || scythe == null || position == null || entity.getWorld().isClient) return;
+        PINNED_ENTITIES.put(entity.getUuid(), new PinnedEntry(scythe, position));
+    }
 
-        World world = player.getWorld();
-        double searchRange = Math.max(MIN_PIN_SEARCH_EXPANSION, ScytheHurlingConfig.get().escape.pinnedScytheSearchRange);
-        Box searchBox = player.getBoundingBox().expand(searchRange);
-        for (ThrownScytheEntity scythe : world.getEntitiesByClass(ThrownScytheEntity.class, searchBox, Entity::isAlive)) {
-            if (scythe.enforcePinnedPlayer(player, requestedYaw, requestedPitch)) {
-                return true;
+    public static void updatePinnedPosition(LivingEntity entity, ThrownScytheEntity scythe, Vec3d position) {
+        if (entity == null || scythe == null || position == null || entity.getWorld().isClient) return;
+        PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
+        if (entry == null || entry.scythe != scythe || !entry.isValidFor(entity)) {
+            registerPinned(entity, scythe, position);
+            return;
+        }
+        entry.position = position;
+    }
+
+    public static void unregisterPinned(LivingEntity entity, ThrownScytheEntity scythe) {
+        if (entity == null || scythe == null || entity.getWorld().isClient) return;
+        PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
+        if (entry != null && entry.scythe == scythe) {
+            PINNED_ENTITIES.remove(entity.getUuid());
+        }
+    }
+
+    public static void unregisterScythe(ThrownScytheEntity scythe) {
+        if (scythe == null || scythe.getWorld().isClient) return;
+        Iterator<Map.Entry<UUID, PinnedEntry>> iterator = PINNED_ENTITIES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, PinnedEntry> entry = iterator.next();
+            if (entry.getValue().scythe == scythe) {
+                iterator.remove();
             }
         }
-
-        return false;
     }
 
     public static void recordPinnedJumpEscape(PlayerEntity player) {
-        if (player == null) return;
+        if (player == null || player.getWorld().isClient) return;
+        PinnedEntry entry = PINNED_ENTITIES.get(player.getUuid());
+        if (entry != null && entry.isValidFor(player)) {
+            entry.scythe.recordPinnedJumpEscape(player);
+        }
+    }
 
-        World world = player.getWorld();
-        if (world.isClient) return;
+    private static final class PinnedEntry {
+        private final ThrownScytheEntity scythe;
+        private Vec3d position;
 
-        double searchRange = ScytheHurlingConfig.get().escape.pinnedScytheSearchRange;
-        Box searchBox = player.getBoundingBox().expand(searchRange);
-        for (ThrownScytheEntity scythe : world.getEntitiesByClass(ThrownScytheEntity.class, searchBox, Entity::isAlive)) {
-            if (scythe.isEntityPinned(player)) {
-                scythe.recordPinnedJumpEscape(player);
-                return;
-            }
+        private PinnedEntry(ThrownScytheEntity scythe, Vec3d position) {
+            this.scythe = scythe;
+            this.position = position;
+        }
+
+        private boolean isValidFor(LivingEntity entity) {
+            if (scythe == null || scythe.isRemoved() || !scythe.isAlive()) return false;
+            if (entity == null || entity.isRemoved() || !entity.isAlive()) return false;
+            return scythe.isEntityPinned(entity);
         }
     }
 }
