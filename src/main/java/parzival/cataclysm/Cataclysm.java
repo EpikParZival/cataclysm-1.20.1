@@ -4,11 +4,13 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.CharacterSpellBookRegistry;
+import parzival.cataclysm.character.type.parzival.ability.SwimmingDisablility;
 import parzival.cataclysm.commands.StartKingsRaidCommand;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
@@ -17,6 +19,7 @@ import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
 import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 import parzival.cataclysm.spin.SpinKnockbackHandler;
+import parzival.cataclysm.scythe.network.ScytheRecallNetworking;
 
 public class Cataclysm implements ModInitializer {
     public static final String MOD_ID = "cataclysm";
@@ -46,6 +49,7 @@ public class Cataclysm implements ModInitializer {
         DragonEggWhisperer.register();
         CataclysmSounds.init();
         CataclysmBlocks.registerModBlocks();
+        ScytheRecallNetworking.registerServerReceiver();
 
         CharacterSpellBookAssigner.register();
 
@@ -90,6 +94,13 @@ public class Cataclysm implements ModInitializer {
                         false,
                         true
                 ));
+            }
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                if (player.getUuid().equals(CataclysmConstants.NOSWIM_UUID)) {
+                    SwimmingDisablility.applyTo(player);
+                }
             }
         });
     }

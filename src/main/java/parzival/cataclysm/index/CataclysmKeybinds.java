@@ -11,9 +11,9 @@ public class CataclysmKeybinds {
 
     public static void registerKeybinds() {
         RECALL_SCYTHE = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.cataclysm.recall_scythe", // translation key
+                "key.cataclysm.recall_scythe",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_GRAVE_ACCENT,    // ` key
+                GLFW.GLFW_KEY_X,
                 "category.cataclysm"
         ));
     }

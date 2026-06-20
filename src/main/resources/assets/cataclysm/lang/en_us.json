@@ -5,8 +5,8 @@
 
   "key.cataclysm.recall_scythe": "Recall",
 
-  "enchantment.cataclysm.throw": "Throw",
-  "enchantment.cataclysm.throw.desc": "Allows you to hurl your weapon against enemies, and pin foes against walls.",
+  "enchantment.cataclysm.hurling": "Hurling",
+  "enchantment.cataclysm.hurling.desc": "Allows you to hurl your weapon against enemies, and pin foes against walls.",
 
   "item.cataclysm.cataclysmic_core": "Cataclysmic Core",
   "item.cataclysm.pollum": "Pollum",
@@ -30,6 +30,15 @@
 
   "item.cataclysm.rafiu_spell_book": "Rafiu Character Book",
   "item.cataclysm.parzival_spell_book": "Parzival Character Book",
+  "item.cataclysm.kjenta_spell_book": "Kjenta Character Book",
+  "item.cataclysm.katya_spell_book": "Katya Character Book",
+  "item.cataclysm.valtr_spell_book": "Valtr Character Book",
+  "item.cataclysm.mackenzie_spell_book": "Mackenzie Character Book",
+  "item.cataclysm.grand_spell_book": "Grand Character Book",
+  "item.cataclysm.ace_spell_book": "Ace Character Book",
+  "item.cataclysm.scott_spell_book": "Scott Character Book",
+  "item.cataclysm.alys_spell_book": "Alys Character Book",
+  "item.cataclysm.yureh_spell_book": "Yureh Character Book",
 
   "spell.cataclysm.royal_raid_call.name": "Royal Raid Call",
   "spell.cataclysm.royal_raid_call.description": "Blow the gold horn and call in a royal strike force.",

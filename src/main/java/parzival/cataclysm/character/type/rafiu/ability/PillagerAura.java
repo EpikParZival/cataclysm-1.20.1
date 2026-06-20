@@ -11,7 +11,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.village.Merchant;
 import net.minecraft.village.TradeOffer;
 import net.minecraft.village.TradeOfferList;
-import parzival.cataclysm.character.CharacterSpellBookRegistry;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.entity.kingsraidentity.RoyalSiegeMob;
 
 public final class PillagerAura {
@@ -29,7 +29,7 @@ public final class PillagerAura {
                 return true;
             }
 
-            if (!isRafiu(player)) {
+            if (!CharacterSpellBookAssigner.hasEquippedAssignedBook(player, "rafiu")) {
                 return true;
             }
 
@@ -87,12 +87,6 @@ public final class PillagerAura {
                 offer.setSpecialPrice(TRADE_SURCHARGE);
             }
         }
-    }
-
-    private static boolean isRafiu(ServerPlayerEntity player) {
-        return CharacterSpellBookRegistry.getBookKey(player.getUuid())
-                .filter("rafiu"::equals)
-                .isPresent();
     }
 
     private static boolean isRaidAllyMob(MobEntity mob) {

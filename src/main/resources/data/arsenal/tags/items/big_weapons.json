@@ -24,8 +24,6 @@
     { "id": "echomist:ambracite_falchion", "required": false },
     { "id": "daggerlance:daggerlance", "required": false },
     { "id": "amarite:amarite_longsword", "required": false },
-    { "id": "malum:soul_stained_steel_scythe", "required": false },
-    { "id": "malum:crude_scythe", "required": false },
     { "id": "malum:soul_stained_steel_sword", "required": false },
     { "id": "malum:soul_stained_steel_pickaxe", "required": false },
     { "id": "malum:soul_stained_steel_axe", "required": false },

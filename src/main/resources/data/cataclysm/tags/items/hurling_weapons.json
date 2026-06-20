@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+
+    { "id": "arsenal:scythe", "required": false },
+    { "id": "cataclysm:maligold_scythe", "required": false },
+
+    { "id": "malum:crude_scythe", "required": false },
+    { "id": "malum:soul_stained_steel_scythe", "required": false },
+
+    { "id": "reeling_scythes:diamond_scythe", "required": false },
+    { "id": "reeling_scythes:netherite_scythe", "required": false }
+  ]
+}

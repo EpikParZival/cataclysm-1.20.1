@@ -10,7 +10,7 @@ public final class CharacterSpellBookRegistry {
 
     static {
         // register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "rafiu");
-         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "parzival");
+        // register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "parzival");
     }
 
     private CharacterSpellBookRegistry() {

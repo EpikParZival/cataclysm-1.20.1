@@ -1,16 +1,15 @@
-package parzival.cataclysm.enchant;
+package parzival.cataclysm.scythe.enchant;
 
-import dev.doctor4t.arsenal.item.ScytheItem;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import parzival.cataclysm.scythe.CataclysmScytheTags;
 
 public class HurlingEnchantment extends Enchantment {
 
     public HurlingEnchantment(Rarity weight, EquipmentSlot... slots) {
-        super(weight, EnchantmentTarget.WEAPON, slots); // base target is weapon
+        super(weight, EnchantmentTarget.WEAPON, slots);
     }
 
     @Override
@@ -20,6 +19,6 @@ public class HurlingEnchantment extends Enchantment {
 
     @Override
     public boolean isAcceptableItem(ItemStack stack) {
-        return stack.getItem() instanceof ScytheItem; // Only Arsenals' Scythe
+        return stack.isIn(CataclysmScytheTags.HURLING_WEAPONS);
     }
 }

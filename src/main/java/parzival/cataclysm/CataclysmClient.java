@@ -11,19 +11,21 @@ import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 import parzival.cataclysm.client.render.*;
 import parzival.cataclysm.client.render.cataclysmblockentityrender.types.DefaultCataclysmBlockEntityRenderer;
 import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCataclysmEntityRenderer;
-import parzival.cataclysm.events.KeybindHandler;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.CataclysmBlockEntities;
 import parzival.cataclysm.index.CataclysmBlocks;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmKeybinds;
+import parzival.cataclysm.scythe.client.ScytheKeybindHandler;
+import parzival.cataclysm.scythe.client.render.ThrownScytheRenderer;
 
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
         CataclysmKeybinds.registerKeybinds();
-        KeybindHandler.register();
+        
+        ScytheKeybindHandler.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.world != null) {

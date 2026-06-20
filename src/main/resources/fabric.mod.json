@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "name": "Cataclysm",
   "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [
-    "Parzival"
+    "ParZival"
   ],
   "contact": {
     "homepage": "https://fabricmc.net/",
@@ -35,7 +35,7 @@
     "cataclysm.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.1",
+    "fabricloader": ">=0.18.4",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*",
@@ -45,6 +45,7 @@
     "porting_lib": "*",
     "malum": "*",
     "lodestone": "*",
+
     "spell_engine": "*",
     "spell_power": "*",
     "player-animator": "*",

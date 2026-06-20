@@ -19,7 +19,12 @@ public final class CataclysmSpellBooks {
                 "valtr",
                 "katya",
                 "kjenta",
-                "lucina"
+                "lucina",
+                "ace",
+                "axel",
+                "scott",
+                "alys",
+                "yureh"
         );
 
         for (var name : books) {
