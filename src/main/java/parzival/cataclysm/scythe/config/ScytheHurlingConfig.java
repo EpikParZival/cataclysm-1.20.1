@@ -135,7 +135,7 @@ public final class ScytheHurlingConfig {
     }
 
     public static final class Pinning {
-        public double pinnedScytheDistanceFromWall = -0.09D;
+        public double pinnedScytheDistanceFromWall = 0.35D;
         public double pinnedScytheHeightMultiplier = 0.72D;
         public double pinnedScytheMaxHeightOffset = 1.0D;
         public double pinnedEntityWallGap = 0.06D;
