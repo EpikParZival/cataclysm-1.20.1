@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import parzival.cataclysm.index.CataclysmEnchants;
 import parzival.cataclysm.scythe.CataclysmScytheTags;
+import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 @Mixin(Item.class)
@@ -34,6 +35,20 @@ public abstract class TaggedHurlingWeaponMixin {
     @Unique
     private static int cataclysm$getHurlingLevel(ItemStack stack) {
         return EnchantmentHelper.getLevel(CataclysmEnchants.HURLING, stack);
+    }
+
+    @Unique
+    private static ItemStack cataclysm$getUsableHurlingStack(PlayerEntity player, ItemStack handStack) {
+        if (cataclysm$canHurl(handStack)) {
+            return handStack;
+        }
+
+        ItemStack backStack = ScytheBackSlotHelper.getBackWeapon(player);
+        if (ScytheBackSlotHelper.isHoldingBackWeapon(player) && cataclysm$canHurl(backStack)) {
+            return backStack;
+        }
+
+        return ItemStack.EMPTY;
     }
 
     @Inject(method = "getUseAction", at = @At("HEAD"), cancellable = true)
@@ -53,7 +68,8 @@ public abstract class TaggedHurlingWeaponMixin {
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void cataclysm$use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
-        if (cataclysm$canHurl(stack)) {
+        ItemStack usableStack = cataclysm$getUsableHurlingStack(user, stack);
+        if (!usableStack.isEmpty()) {
             user.setCurrentHand(hand);
             cir.setReturnValue(TypedActionResult.consume(stack));
         }
@@ -62,22 +78,31 @@ public abstract class TaggedHurlingWeaponMixin {
     @Inject(method = "onStoppedUsing", at = @At("HEAD"), cancellable = true)
     private void cataclysm$onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
         if (!(user instanceof PlayerEntity player)) return;
-        if (!cataclysm$canHurl(stack)) return;
+
+        ItemStack sourceStack = stack;
+        boolean fromBackSlot = ScytheBackSlotHelper.isHoldingSameBackWeapon(player, stack);
+        if (fromBackSlot) {
+            sourceStack = ScytheBackSlotHelper.getBackWeapon(player);
+        }
+
+        if (!cataclysm$canHurl(sourceStack)) return;
 
         int useTicks = 72000 - remainingUseTicks;
         if (useTicks < 10) return;
 
         if (!world.isClient) {
-            ItemStack thrownStack = stack.copy();
+            ItemStack thrownStack = sourceStack.copy();
             thrownStack.setCount(1);
 
             ThrownScytheEntity entity = new ThrownScytheEntity(world, player, thrownStack);
-            int level = cataclysm$getHurlingLevel(stack);
+            int level = cataclysm$getHurlingLevel(sourceStack);
             float speed = 2.4F + (0.25F * level);
             entity.setVelocity(player, player.getPitch(), player.getYaw(), 0.0F, speed, 1.0F);
 
             Hand activeHand = player.getActiveHand();
-            if (activeHand == Hand.OFF_HAND) {
+            if (fromBackSlot) {
+                entity.setReturnSlot(ScytheBackSlotHelper.BACK_SLOT_RETURN_SLOT);
+            } else if (activeHand == Hand.OFF_HAND) {
                 entity.setReturnSlot(-2);
             }
 
@@ -89,7 +114,14 @@ public abstract class TaggedHurlingWeaponMixin {
             world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1f, 1f);
 
             if (!player.getAbilities().creativeMode) {
-                player.setStackInHand(activeHand, ItemStack.EMPTY);
+                if (fromBackSlot) {
+                    ScytheBackSlotHelper.removeBackWeapon(player);
+                    if (ScytheBackSlotHelper.sameItemAndNbt(player.getStackInHand(activeHand), sourceStack)) {
+                        player.setStackInHand(activeHand, ItemStack.EMPTY);
+                    }
+                } else {
+                    player.setStackInHand(activeHand, ItemStack.EMPTY);
+                }
             }
         }
 

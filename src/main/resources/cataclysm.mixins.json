@@ -9,7 +9,7 @@
     "ExampleMixin",
     "LockedCharacterSpellBookScreenSlotMixin",
     "LockedCharacterSpellBookSlotMixin",
-    "PinnedPlayerMovePacketMixin",
+    "scythe.PinnedPlayerMovePacketMixin",
     "ReboundFixMixin",
     "scythe.PinnedEntityInsideWallMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",

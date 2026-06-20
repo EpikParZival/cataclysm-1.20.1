@@ -17,7 +17,7 @@ public final class ScytheHurlingConfig {
     private static ScytheHurlingConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
 
-    public int configVersion = 3;
+    public int configVersion = 4;
     public Pinning pinning = new Pinning();
     public Escape escape = new Escape();
     public Stage throwing = Stage.throwingDefaults();
@@ -100,6 +100,7 @@ public final class ScytheHurlingConfig {
     private void sanitize() {
         boolean migrateStageFlags = configVersion < 2;
         boolean migratePinningDefaults = configVersion < 3;
+        boolean migratePinnedHeadDefaults = configVersion < 4;
 
         if (pinning == null) pinning = new Pinning();
         if (escape == null) escape = new Escape();
@@ -124,7 +125,13 @@ public final class ScytheHurlingConfig {
             pinning.pinnedEntityWallGap = Math.max(0.06D, pinning.pinnedEntityWallGap);
         }
 
-        configVersion = 3;
+        if (migratePinnedHeadDefaults) {
+            pinning.maximumPinnedHeadTurnDegrees = 30.0D;
+            pinning.breakFreeJitterDistance = 0.045D;
+            pinning.breakFreeJitterTicks = 6;
+        }
+
+        configVersion = 4;
 
         pinning.sanitize();
         escape.sanitize();
@@ -144,7 +151,9 @@ public final class ScytheHurlingConfig {
         public double maximumPinnableWidth = 1.0D;
         public double scytheLoosenDistancePerSound = 0.045D;
         public double maximumScytheLoosenDistance = 0.25D;
-
+        public double maximumPinnedHeadTurnDegrees = 30.0D;
+        public double breakFreeJitterDistance = 0.045D;
+        public int breakFreeJitterTicks = 6;
 
         private void sanitize() {
             pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);
@@ -156,6 +165,9 @@ public final class ScytheHurlingConfig {
             maximumPinnableWidth = clamp(maximumPinnableWidth, 0.05D, 10.0D);
             scytheLoosenDistancePerSound = clamp(scytheLoosenDistancePerSound, 0.0D, 1.0D);
             maximumScytheLoosenDistance = clamp(maximumScytheLoosenDistance, 0.0D, 3.0D);
+            maximumPinnedHeadTurnDegrees = clamp(maximumPinnedHeadTurnDegrees, 0.0D, 90.0D);
+            breakFreeJitterDistance = clamp(breakFreeJitterDistance, 0.0D, 0.35D);
+            breakFreeJitterTicks = clamp(breakFreeJitterTicks, 0, 40);
         }
     }
 

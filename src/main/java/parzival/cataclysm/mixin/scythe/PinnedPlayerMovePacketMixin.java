@@ -20,9 +20,21 @@ public abstract class PinnedPlayerMovePacketMixin {
         Vec3d pinnedPosition = ScythePinning.getPinnedPosition(player);
         if (pinnedPosition == null) return;
 
+        float requestedYaw = packet.changesLook() ? packet.getYaw(player.getYaw()) : player.getYaw();
+        float requestedPitch = packet.changesLook() ? packet.getPitch(player.getPitch()) : player.getPitch();
+        float clampedYaw = ScythePinning.clampPinnedHeadYaw(player, requestedYaw);
+        float lockedBodyYaw = ScythePinning.getPinnedBodyYaw(player);
+
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0.0F;
-        player.networkHandler.requestTeleport(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, player.getYaw(), player.getPitch());
+        player.setYaw(clampedYaw);
+        player.setPitch(requestedPitch);
+        player.bodyYaw = lockedBodyYaw;
+        player.prevBodyYaw = lockedBodyYaw;
+        player.headYaw = clampedYaw;
+        player.prevHeadYaw = clampedYaw;
+        player.networkHandler.requestTeleport(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, requestedPitch);
+
         ci.cancel();
     }
 }
