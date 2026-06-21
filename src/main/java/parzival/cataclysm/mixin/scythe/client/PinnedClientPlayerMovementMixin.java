@@ -28,6 +28,8 @@ public abstract class PinnedClientPlayerMovementMixin {
         player.prevHeadYaw = clampedYaw;
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0.0F;
+        player.setNoGravity(true);
+        player.noClip = true;
     }
 
     @SuppressWarnings("ConstantValue")
@@ -48,5 +50,9 @@ public abstract class PinnedClientPlayerMovementMixin {
         player.setSwimming(false);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0.0F;
+        player.setNoGravity(true);
+        player.noClip = true;
+        player.setNoGravity(true);
+        player.noClip = true;
     }
 }

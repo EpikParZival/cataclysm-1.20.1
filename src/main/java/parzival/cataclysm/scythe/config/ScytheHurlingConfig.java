@@ -17,7 +17,7 @@ public final class ScytheHurlingConfig {
     private static ScytheHurlingConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
 
-    public int configVersion = 5;
+    public int configVersion = 6;
 
     public Pinning pinning = new Pinning();
     public Escape escape = new Escape();
@@ -103,6 +103,7 @@ public final class ScytheHurlingConfig {
         boolean migratePinningDefaults = configVersion < 3;
         boolean migratePinnedHeadDefaults = configVersion < 4;
         boolean migrateBodyAndReturnDefaults = configVersion < 5;
+        boolean migrateRequestedPinnedDefaults = configVersion < 6;
 
         if (pinning == null) pinning = new Pinning();
         if (escape == null) escape = new Escape();
@@ -143,7 +144,30 @@ public final class ScytheHurlingConfig {
             returning.spinDegreesPerTick = 0.0F;
         }
 
-        configVersion = 5;
+
+        if (migrateRequestedPinnedDefaults) {
+            pinning.pinnedScytheDistanceFromWall = 0.23D;
+            pinning.pinnedScytheHeightMultiplier = 0.72D;
+            pinning.pinnedScytheMaxHeightOffset = 1.0D;
+            pinning.pinnedEntityWallGap = -0.14D;
+            pinning.minimumPinnableHeight = 1.5D;
+            pinning.maximumPinnableHeight = 3.0D;
+            pinning.maximumPinnableWidth = 1.0D;
+            pinning.scytheLoosenDistancePerSound = 0.045D;
+            pinning.maximumScytheLoosenDistance = 0.25D;
+            pinning.maximumPinnedHeadTurnDegrees = 30.0D;
+            pinning.maximumPinnedHeadPitchUpDegrees = 80.0D;
+            pinning.maximumPinnedHeadPitchDownDegrees = 80.0D;
+            pinning.pinnedBodyYawNorth = 180.0D;
+            pinning.pinnedBodyYawSouth = 0.0D;
+            pinning.pinnedBodyYawWest = 90.0D;
+            pinning.pinnedBodyYawEast = -90.0D;
+            pinning.breakFreeJitterDistance = 0.045D;
+            pinning.breakFreeJitterTicks = 6;
+            escape.jumpsToEscape = 30;
+        }
+
+        configVersion = 6;
 
         pinning.sanitize();
         escape.sanitize();
@@ -250,8 +274,8 @@ public final class ScytheHurlingConfig {
 
         public static Stage returningDefaults() {
             Stage stage = new Stage();
-            stage.useEntityYaw = true;
-            stage.useStuckRotation = false;
+            stage.useEntityYaw = false;
+            stage.useStuckRotation = true;
             stage.spinDegreesPerTick = 0.0F;
             return stage;
         }

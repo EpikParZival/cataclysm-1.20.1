@@ -5,6 +5,10 @@
     { "id": "arsenal:scythe", "required": false },
     { "id": "cataclysm:maligold_scythe", "required": false },
 
+    { "id": "minecraft:white_banner", "required": false },
+
+    { "id": "cataclysm:pollum", "required": false },
+
     { "id": "malum:crude_scythe", "required": false },
     { "id": "malum:soul_stained_steel_scythe", "required": false },
 

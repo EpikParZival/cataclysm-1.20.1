@@ -73,6 +73,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private boolean recalling = false;
     private int recallDelay = 0;
     private int ticksInAir = 0;
+    private int recallRenderTicks = 0;
 
     private final List<LivingEntity> pinnedEntities = new ArrayList<>();
     private final List<UUID> pinnedEntityUuids = new ArrayList<>();
@@ -219,6 +220,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         setVelocity(Vec3d.ZERO);
         velocityDirty = true;
         ticksInAir = 0;
+        recallRenderTicks = 0;
 
     }
 
@@ -429,6 +431,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
                 entity.setVelocity(Vec3d.ZERO);
                 entity.fallDistance = 0.0F;
                 entity.setNoGravity(false);
+                entity.noClip = false;
                 ScythePinning.unregisterPinned(entity, this);
             }
             ScythePinning.unregisterScythe(this);
@@ -634,24 +637,27 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
                     velocityDirty = true;
                 }
 
+                recallRenderTicks++;
+
                 if (distance < 1.5D) {
                     ItemStack returningStack = getStack().copy();
                     if (returningStack.isEmpty()) returningStack = stack.copy();
 
-                    boolean placed = false;
-                    if (returnHotbarSlot == ScytheBackSlotHelper.BACK_SLOT_RETURN_SLOT) {
-                        placed = ScytheBackSlotHelper.returnToBackSlot(owner, returningStack);
+                    boolean placed = ScytheBackSlotHelper.returnToOriginalThrownSlot(owner, returningStack, returnHotbarSlot);
+
+                    if (!placed) {
+                        ScytheBackSlotHelper.clearThrownMarker(returningStack);
+
+                        if (returnHotbarSlot >= 0 && returnHotbarSlot < owner.getInventory().main.size() && owner.getInventory().getStack(returnHotbarSlot).isEmpty()) {
+                            owner.getInventory().setStack(returnHotbarSlot, returningStack);
+                            placed = true;
+                        } else if (returnHotbarSlot == -2 && owner.getOffHandStack().isEmpty()) {
+                            owner.setStackInHand(net.minecraft.util.Hand.OFF_HAND, returningStack);
+                            placed = true;
+                        }
                     }
 
-                    if (!placed && returnHotbarSlot >= 0 && owner.getInventory().getStack(returnHotbarSlot).isEmpty()) {
-                        owner.getInventory().setStack(returnHotbarSlot, returningStack);
-                        placed = true;
-                    } else if (!placed && returnHotbarSlot == -2 && owner.getOffHandStack().isEmpty()) {
-                        owner.setStackInHand(net.minecraft.util.Hand.OFF_HAND, returningStack);
-                        placed = true;
-                    }
-
-                    if (!placed && !owner.getInventory().insertStack(returningStack)) {
+                    if (!placed && !returningStack.isEmpty() && !owner.getInventory().insertStack(returningStack)) {
                         owner.dropItem(returningStack, false);
                     }
 
@@ -704,7 +710,8 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         pinned.setSneaking(false);
         pinned.setSwimming(false);
         pinned.setJumping(false);
-        pinned.setNoGravity(false);
+        pinned.setNoGravity(true);
+        pinned.noClip = true;
         pinned.setYaw(clampedHeadYaw);
         pinned.setPitch(clampedPitch);
         pinned.prevYaw = clampedHeadYaw;
@@ -714,13 +721,11 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         pinned.headYaw = clampedHeadYaw;
         pinned.prevHeadYaw = clampedHeadYaw;
 
-        ScythePinning.updatePinnedPosition(pinned, this, holdPosition);
+        ScythePinning.updatePinnedPosition(pinned, holdPosition);
 
+        pinned.refreshPositionAndAngles(holdPosition.x, holdPosition.y, holdPosition.z, clampedHeadYaw, clampedPitch);
         if (pinned instanceof ServerPlayerEntity serverPlayer) {
-            serverPlayer.networkHandler.requestTeleport(holdPosition.x, holdPosition.y, holdPosition.z, clampedHeadYaw, clampedPitch);
             serverPlayer.setVelocity(Vec3d.ZERO);
-        } else {
-            pinned.refreshPositionAndAngles(holdPosition.x, holdPosition.y, holdPosition.z, clampedHeadYaw, clampedPitch);
         }
     }
 
@@ -735,9 +740,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
 
         Direction face = getStuckFace();
-        Vec3d side = face.getAxis() == Direction.Axis.X ? new Vec3d(0.0D, 0.0D, 1.0D) : new Vec3d(1.0D, 0.0D, 0.0D);
-        double sign = ((breakFreeJitterTicksRemaining & 1) == 0 ? 1.0D : -1.0D) * breakFreeJitterDirection;
-        return pinnedEntityPosition.add(side.multiply(amount * sign));
+        Vec3d outward = Vec3d.of(face.getVector()).normalize();
+        double pulse = ((breakFreeJitterTicksRemaining & 1) == 0 ? 1.0D : 0.35D);
+        return pinnedEntityPosition.add(outward.multiply(amount * pulse));
     }
 
     private void removeDeadPinnedEntities() {
@@ -751,6 +756,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         for (LivingEntity entity : dead) {
             ScythePinning.unregisterPinned(entity, this);
             entity.setNoGravity(false);
+            entity.noClip = false;
             pinnedEntities.remove(entity);
         }
 
@@ -930,7 +936,14 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     public float getReturnSpin(float tickDelta) {
-        return (spin + (ScytheHurlingConfig.get().returning.spinDegreesPerTick * tickDelta)) % 360f;
+        return ScytheHurlingConfig.get().returning.spinDegreesPerTick == 0.0F
+                ? spin
+                : (spin + (ScytheHurlingConfig.get().returning.spinDegreesPerTick * tickDelta)) % 360f;
+    }
+
+    public float getRecallRenderProgress(float tickDelta) {
+        if (!isReturningRenderState()) return 0.0F;
+        return MathHelper.clamp((recallRenderTicks + tickDelta) / 8.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -942,6 +955,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         tag.putBoolean("Recalling", recalling);
         tag.putInt("RecallDelay", recallDelay);
         tag.putInt("TicksInAir", ticksInAir);
+        tag.putInt("RecallRenderTicks", recallRenderTicks);
         tag.putInt("StuckFace", this.dataTracker.get(STUCK_FACE));
         tag.putFloat("StuckYaw", this.dataTracker.get(STUCK_YAW));
         tag.putFloat("StuckPitch", this.dataTracker.get(STUCK_PITCH));
@@ -985,6 +999,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         recalling = tag.getBoolean("Recalling");
         recallDelay = tag.getInt("RecallDelay");
         ticksInAir = tag.getInt("TicksInAir");
+        recallRenderTicks = tag.contains("RecallRenderTicks") ? tag.getInt("RecallRenderTicks") : 0;
         this.dataTracker.set(STUCK_FACE, tag.contains("StuckFace") ? tag.getInt("StuckFace") : Direction.UP.getId());
         this.dataTracker.set(STUCK_YAW, tag.getFloat("StuckYaw"));
         this.dataTracker.set(STUCK_PITCH, tag.getFloat("StuckPitch"));

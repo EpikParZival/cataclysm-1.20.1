@@ -18,7 +18,7 @@ import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 public abstract class DisabledBackSlotHeldItemFeatureRendererMixin {
     @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true, require = 0)
     private void cataclysm$hideDisabledThrownScytheThirdPersonItem(LivingEntity entity, ItemStack stack, ModelTransformationMode transformationMode, Arm arm, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
-        if (entity instanceof PlayerEntity player && ScytheBackSlotHelper.shouldHideBackWeaponRender(player, stack)) {
+        if (entity instanceof PlayerEntity player && ScytheBackSlotHelper.shouldHideBackWeaponRender(stack)) {
             ci.cancel();
         }
     }

@@ -1,6 +1,5 @@
 package parzival.cataclysm.scythe;
 
-import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Direction;
@@ -89,9 +88,9 @@ public final class ScythePinning {
 
     public static float clampPinnedHeadPitch(float requestedPitch) {
         ScytheHurlingConfig.Pinning pinning = ScytheHurlingConfig.get().pinning;
-        float maxUp = (float) pinning.maximumPinnedHeadPitchUpDegrees;
-        float maxDown = (float) pinning.maximumPinnedHeadPitchDownDegrees;
-        return MathHelper.clamp(requestedPitch, -maxUp, maxDown);
+        float up = (float) pinning.maximumPinnedHeadPitchUpDegrees;
+        float down = (float) pinning.maximumPinnedHeadPitchDownDegrees;
+        return MathHelper.clamp(requestedPitch, -up, down);
     }
 
     public static float getBodyYawFacingAwayFromWall(Direction wallFace, float fallbackYaw) {
@@ -111,7 +110,7 @@ public final class ScythePinning {
         INSIDE_WALL_SUPPRESSION_UNTIL.remove(entity.getUuid());
     }
 
-    public static void updatePinnedPosition(LivingEntity entity, ThrownScytheEntity thrownScytheEntity, Vec3d position) {
+    public static void updatePinnedPosition(LivingEntity entity, Vec3d position) {
         if (entity == null || position == null || entity.getWorld().isClient) return;
 
         PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());

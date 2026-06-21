@@ -15,7 +15,7 @@ import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 public abstract class DisabledArsenalBackWeaponFeatureRendererMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
     private void cataclysm$hideDisabledThrownScytheOnBack(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
-        if (ScytheBackSlotHelper.shouldHideBackWeaponRender(player, ScytheBackSlotHelper.getBackWeapon(player))) {
+        if (ScytheBackSlotHelper.shouldHideBackWeaponRender(ScytheBackSlotHelper.getBackWeapon(player))) {
             ci.cancel();
         }
     }

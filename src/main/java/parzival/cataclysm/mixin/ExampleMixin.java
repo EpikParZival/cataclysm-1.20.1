@@ -13,3 +13,4 @@ public class ExampleMixin {
 		System.out.println("[Cataclysm] MinecraftServer.loadWorld() started!");
 	}
 }
+

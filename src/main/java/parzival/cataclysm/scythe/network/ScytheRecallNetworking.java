@@ -26,11 +26,12 @@ public final class ScytheRecallNetworking {
         });
     }
 
-    public static void recallOwnedScythes(PlayerEntity player) {
+    public static boolean recallOwnedScythes(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity serverPlayer)) {
-            return;
+            return false;
         }
 
+        boolean recalledAny = false;
         Box searchBox = serverPlayer.getBoundingBox().expand(128.0D);
         for (ThrownScytheEntity scythe : serverPlayer.getWorld().getEntitiesByClass(
                 ThrownScytheEntity.class,
@@ -39,7 +40,9 @@ public final class ScytheRecallNetworking {
         )) {
             if (!scythe.isRecalling()) {
                 scythe.startRecall();
+                recalledAny = true;
             }
         }
+        return recalledAny;
     }
 }

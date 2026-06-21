@@ -34,6 +34,8 @@ public abstract class PinnedPlayerMovePacketMixin {
         player.setSneaking(false);
         player.setSwimming(false);
         player.setJumping(false);
+        player.setNoGravity(true);
+        player.noClip = true;
 
         player.refreshPositionAndAngles(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
         player.bodyYaw = bodyYaw;
@@ -41,7 +43,6 @@ public abstract class PinnedPlayerMovePacketMixin {
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
 
-        player.networkHandler.requestTeleport(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
         ci.cancel();
     }
 }

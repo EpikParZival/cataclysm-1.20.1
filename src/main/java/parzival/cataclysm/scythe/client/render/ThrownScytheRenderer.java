@@ -10,7 +10,9 @@ import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 import parzival.cataclysm.scythe.config.ScytheHurlingConfig;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
@@ -64,12 +66,16 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
     }
 
     private void applyStageRotation(ThrownScytheEntity entity, float entityYaw, float tickDelta, MatrixStack matrices, ScytheHurlingConfig.Stage stage) {
-        if (stage.useEntityYaw) {
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entityYaw));
-        }
+        if (entity.isReturningRenderState()) {
+            applyReturningRotation(entity, entityYaw, tickDelta, matrices);
+        } else {
+            if (stage.useEntityYaw) {
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entityYaw));
+            }
 
-        if (stage.useStuckRotation) {
-            applyStuckRotation(entity, matrices);
+            if (stage.useStuckRotation) {
+                applyStuckRotation(entity, matrices);
+            }
         }
 
         if (stage.baseYaw != 0.0F) {
@@ -83,6 +89,33 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
         }
 
         applyStageSpin(entity, tickDelta, matrices, stage);
+    }
+
+    private void applyReturningRotation(ThrownScytheEntity entity, float entityYaw, float tickDelta, MatrixStack matrices) {
+        float progress = entity.getRecallRenderProgress(tickDelta);
+        Vec3d velocity = entity.getVelocity();
+
+        float targetYaw = entityYaw;
+        float targetPitch = entity.getStuckPitch();
+        if (velocity.lengthSquared() > 1.0E-5D) {
+            double horizontal = Math.sqrt((velocity.x * velocity.x) + (velocity.z * velocity.z));
+            targetYaw = (float) (MathHelper.atan2(velocity.x, velocity.z) * MathHelper.DEGREES_PER_RADIAN);
+            targetPitch = (float) (-(MathHelper.atan2(velocity.y, horizontal) * MathHelper.DEGREES_PER_RADIAN));
+        }
+
+        float yaw = lerpDegrees(progress, entity.getStuckYaw(), targetYaw);
+        float pitch = MathHelper.lerp(progress, entity.getStuckPitch(), targetPitch);
+        float roll = MathHelper.lerp(progress, entity.getStuckRoll(), 0.0F);
+
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
+        if (roll != 0.0F) {
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(roll));
+        }
+    }
+
+    private float lerpDegrees(float progress, float start, float end) {
+        return start + MathHelper.wrapDegrees(end - start) * progress;
     }
 
     private void applyStuckRotation(ThrownScytheEntity entity, MatrixStack matrices) {

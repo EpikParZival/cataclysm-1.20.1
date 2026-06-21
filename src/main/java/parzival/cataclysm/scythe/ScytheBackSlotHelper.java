@@ -30,7 +30,7 @@ public final class ScytheBackSlotHelper {
     public static boolean isHoldingBackWeapon(PlayerEntity player) {
         if (!hasBackSlot(player)) return false;
         ItemStack backWeapon = getBackWeapon(player);
-        if (backWeapon.isEmpty()) return false;
+        if (backWeapon.isEmpty() || isThrownDisabledStack(backWeapon)) return false;
         return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
     }
 
@@ -60,16 +60,6 @@ public final class ScytheBackSlotHelper {
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
     }
 
-    public static void clearBackWeaponDisabled(PlayerEntity player, ItemStack returningStack) {
-        if (!hasBackSlot(player)) return;
-
-        ItemStack backWeapon = getBackWeapon(player);
-        if (backWeapon.isEmpty() || !matchesThrownSource(backWeapon, returningStack)) return;
-
-        clearThrownMarker(backWeapon);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
-    }
-
     public static boolean returnToBackSlot(PlayerEntity player, ItemStack returningStack) {
         if (!hasBackSlot(player)) return false;
 
@@ -85,60 +75,92 @@ public final class ScytheBackSlotHelper {
     public static boolean returnToOriginalThrownSlot(PlayerEntity player, ItemStack returningStack, int returnSlot) {
         if (player == null || returningStack == null || returningStack.isEmpty()) return false;
 
-        if (returnSlot == BACK_SLOT_RETURN_SLOT && returnToBackSlot(player, returningStack)) {
-            return true;
+        boolean restored = false;
+
+        if (returnSlot == BACK_SLOT_RETURN_SLOT) {
+            restored = restoreBackSlot(player, returningStack);
+        } else if (returnSlot == -2) {
+            restored = restoreOffhand(player, returningStack);
+        } else if (returnSlot >= 0 && returnSlot < player.getInventory().main.size()) {
+            restored = restoreMainSlot(player, returningStack, returnSlot);
         }
 
-        if (returnSlot == -2) {
-            ItemStack offhand = player.getOffHandStack();
-            if (matchesThrownSource(offhand, returningStack)) {
-                clearThrownMarker(offhand);
-                player.setStackInHand(Hand.OFF_HAND, offhand);
-                returningStack.setCount(0);
-                return true;
-            }
-        }
+        if (!restored) restored = restoreBackSlot(player, returningStack);
+        if (!restored) restored = restoreOffhand(player, returningStack);
+        if (!restored) restored = restoreAnyMainSlot(player, returningStack);
 
-        if (returnSlot >= 0 && returnSlot < player.getInventory().main.size()) {
-            ItemStack slotStack = player.getInventory().getStack(returnSlot);
-            if (matchesThrownSource(slotStack, returningStack)) {
-                clearThrownMarker(slotStack);
-                player.getInventory().setStack(returnSlot, slotStack);
-                returningStack.setCount(0);
-                return true;
-            }
-        }
-
-        ItemStack backWeapon = getBackWeapon(player);
-        if (matchesThrownSource(backWeapon, returningStack)) {
-            clearThrownMarker(backWeapon);
-            ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        if (restored) {
+            removeDuplicateThrownCopies(player, returningStack);
             returningStack.setCount(0);
-            return true;
+        }
+
+        return restored;
+    }
+
+    private static boolean restoreBackSlot(PlayerEntity player, ItemStack returningStack) {
+        if (!hasBackSlot(player)) return false;
+        ItemStack backWeapon = getBackWeapon(player);
+        if (!matchesThrownSource(backWeapon, returningStack)) return false;
+
+        clearThrownMarker(backWeapon);
+        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        return true;
+    }
+
+    private static boolean restoreOffhand(PlayerEntity player, ItemStack returningStack) {
+        ItemStack offhand = player.getOffHandStack();
+        if (!matchesThrownSource(offhand, returningStack)) return false;
+
+        clearThrownMarker(offhand);
+        player.setStackInHand(Hand.OFF_HAND, offhand);
+        return true;
+    }
+
+    private static boolean restoreMainSlot(PlayerEntity player, ItemStack returningStack, int slot) {
+        ItemStack slotStack = player.getInventory().getStack(slot);
+        if (!matchesThrownSource(slotStack, returningStack)) return false;
+
+        clearThrownMarker(slotStack);
+        player.getInventory().setStack(slot, slotStack);
+        return true;
+    }
+
+    private static boolean restoreAnyMainSlot(PlayerEntity player, ItemStack returningStack) {
+        for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
+            if (restoreMainSlot(player, returningStack, slot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void removeDuplicateThrownCopies(PlayerEntity player, ItemStack returningStack) {
+        if (player == null || returningStack == null || returningStack.isEmpty()) return;
+
+        UUID returningId = getThrowId(returningStack);
+        if (returningId == null) return;
+
+        if (hasBackSlot(player)) {
+            ItemStack backWeapon = getBackWeapon(player);
+            if (isThrownDisabledStack(backWeapon) && returningId.equals(getThrowId(backWeapon))) {
+                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(ItemStack.EMPTY);
+            }
         }
 
         ItemStack offhand = player.getOffHandStack();
-        if (matchesThrownSource(offhand, returningStack)) {
-            clearThrownMarker(offhand);
-            player.setStackInHand(Hand.OFF_HAND, offhand);
-            returningStack.setCount(0);
-            return true;
+        if (isThrownDisabledStack(offhand) && returningId.equals(getThrowId(offhand))) {
+            player.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
         }
 
         for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
             ItemStack slotStack = player.getInventory().getStack(slot);
-            if (matchesThrownSource(slotStack, returningStack)) {
-                clearThrownMarker(slotStack);
-                player.getInventory().setStack(slot, slotStack);
-                returningStack.setCount(0);
-                return true;
+            if (isThrownDisabledStack(slotStack) && returningId.equals(getThrowId(slotStack))) {
+                player.getInventory().setStack(slot, ItemStack.EMPTY);
             }
         }
-
-        return false;
     }
 
-    public static boolean shouldHideBackWeaponRender(PlayerEntity player, ItemStack renderedStack) {
+    public static boolean shouldHideBackWeaponRender(ItemStack renderedStack) {
         return isThrownDisabledStack(renderedStack);
     }
 
