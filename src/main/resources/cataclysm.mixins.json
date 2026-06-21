@@ -34,6 +34,9 @@
     "WorldAddParticleLongDistanceMixin",
     "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "scythe.client.DisabledBackSlotHeldItemFeatureRendererMixin",
-    "scythe.client.DisabledBackSlotHeldItemRendererMixin"
+    "scythe.client.DisabledBackSlotHeldItemRendererMixin",
+    "scythe.client.PinnedCameraSubmersionMixin",
+    "scythe.client.PinnedClientInteractionMixin",
+    "scythe.client.PinnedClientPlayerMovementMixin"
   ]
 }

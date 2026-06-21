@@ -10,11 +10,11 @@ import parzival.cataclysm.scythe.ScythePinning;
 
 @Mixin(Entity.class)
 public abstract class PinnedEntityInsideWallMixin {
-
+    @SuppressWarnings("ConstantValue")
     @Inject(method = "isInsideWall", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$ignorePinnedInsideWallOverlay(CallbackInfoReturnable<Boolean> cir) {
-        Entity entity = (Entity)(Object)this;
-        if (entity instanceof LivingEntity living && ScythePinning.isEntityPinned(living)) {
+    private void cataclysm$notInsideWallWhenPinned(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self instanceof LivingEntity living && ScythePinning.shouldSuppressInsideWall(living)) {
             cir.setReturnValue(false);
         }
     }

@@ -16,43 +16,32 @@ public abstract class PinnedPlayerMovePacketMixin {
     @Shadow public ServerPlayerEntity player;
 
     @Inject(method = "onPlayerMove", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$blockPinnedMovementPackets(PlayerMoveC2SPacket packet, CallbackInfo ci) {
-        Vec3d pinnedPosition = ScythePinning.getPinnedPosition(player);
-        if (pinnedPosition == null) return;
+    private void cataclysm$freezePinnedPlayerBodyButAllowClampedHead(PlayerMoveC2SPacket packet, CallbackInfo ci) {
+        if (!ScythePinning.isPlayerPinned(player)) return;
 
+        Vec3d pinnedPosition = ScythePinning.getPinnedPosition(player);
+        if (pinnedPosition == null) pinnedPosition = player.getPos();
+
+        float bodyYaw = ScythePinning.getPinnedBodyYaw(player);
         float requestedYaw = packet.changesLook() ? packet.getYaw(player.getYaw()) : player.getYaw();
         float requestedPitch = packet.changesLook() ? packet.getPitch(player.getPitch()) : player.getPitch();
         float clampedYaw = ScythePinning.clampPinnedHeadYaw(player, requestedYaw);
         float clampedPitch = ScythePinning.clampPinnedHeadPitch(requestedPitch);
-        float lockedBodyYaw = ScythePinning.getPinnedBodyYaw(player);
 
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0.0F;
-        player.setYaw(clampedYaw);
-        player.setPitch(clampedPitch);
-        player.bodyYaw = lockedBodyYaw;
-        player.prevBodyYaw = lockedBodyYaw;
-        player.headYaw = clampedYaw;
-        player.prevHeadYaw = clampedYaw;
-
-        double packetX = packet.changesPosition() ? packet.getX(player.getX()) : player.getX();
-        double packetY = packet.changesPosition() ? packet.getY(player.getY()) : player.getY();
-        double packetZ = packet.changesPosition() ? packet.getZ(player.getZ()) : player.getZ();
-        double dx = packetX - pinnedPosition.x;
-        double dy = packetY - pinnedPosition.y;
-        double dz = packetZ - pinnedPosition.z;
-        boolean triedToMove = (dx * dx) + (dy * dy) + (dz * dz) > 1.0E-4D;
+        player.setSprinting(false);
+        player.setSneaking(false);
+        player.setSwimming(false);
+        player.setJumping(false);
 
         player.refreshPositionAndAngles(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
-        player.bodyYaw = lockedBodyYaw;
-        player.prevBodyYaw = lockedBodyYaw;
+        player.bodyYaw = bodyYaw;
+        player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
 
-        if (triedToMove) {
-            player.networkHandler.requestTeleport(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
-        }
-
+        player.networkHandler.requestTeleport(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
         ci.cancel();
     }
 }
