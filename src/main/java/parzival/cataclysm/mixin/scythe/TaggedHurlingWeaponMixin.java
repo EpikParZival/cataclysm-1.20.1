@@ -24,7 +24,6 @@ import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 @Mixin(Item.class)
 public abstract class TaggedHurlingWeaponMixin {
-
     @Unique
     private static boolean cataclysm$canHurl(ItemStack stack) {
         return !stack.isEmpty()
@@ -44,7 +43,9 @@ public abstract class TaggedHurlingWeaponMixin {
         }
 
         ItemStack backStack = ScytheBackSlotHelper.getBackWeapon(player);
-        if (ScytheBackSlotHelper.isHoldingBackWeapon(player) && cataclysm$canHurl(backStack)) {
+        if (ScytheBackSlotHelper.isHoldingBackWeapon(player)
+                && !ScytheBackSlotHelper.isBackWeaponDisabled(player)
+                && cataclysm$canHurl(backStack)) {
             return backStack;
         }
 
@@ -69,6 +70,7 @@ public abstract class TaggedHurlingWeaponMixin {
     private void cataclysm$use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
         ItemStack usableStack = cataclysm$getUsableHurlingStack(user, stack);
+
         if (!usableStack.isEmpty()) {
             user.setCurrentHand(hand);
             cir.setReturnValue(TypedActionResult.consume(stack));
@@ -77,18 +79,30 @@ public abstract class TaggedHurlingWeaponMixin {
 
     @Inject(method = "onStoppedUsing", at = @At("HEAD"), cancellable = true)
     private void cataclysm$onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
-        if (!(user instanceof PlayerEntity player)) return;
-
-        ItemStack sourceStack = stack;
-        boolean fromBackSlot = ScytheBackSlotHelper.isHoldingSameBackWeapon(player, stack);
-        if (fromBackSlot) {
-            sourceStack = ScytheBackSlotHelper.getBackWeapon(player);
+        if (!(user instanceof PlayerEntity player)) {
+            return;
         }
 
-        if (!cataclysm$canHurl(sourceStack)) return;
+        ItemStack sourceStack = stack;
+        ItemStack backStack = ScytheBackSlotHelper.getBackWeapon(player);
+
+        boolean fromBackSlot = ScytheBackSlotHelper.isHoldingBackWeapon(player)
+                && !ScytheBackSlotHelper.isBackWeaponDisabled(player)
+                && cataclysm$canHurl(backStack)
+                && (stack.isEmpty() || ScytheBackSlotHelper.sameItemAndNbt(backStack, stack));
+
+        if (fromBackSlot) {
+            sourceStack = backStack;
+        }
+
+        if (!cataclysm$canHurl(sourceStack)) {
+            return;
+        }
 
         int useTicks = 72000 - remainingUseTicks;
-        if (useTicks < 10) return;
+        if (useTicks < 10) {
+            return;
+        }
 
         if (!world.isClient) {
             ItemStack thrownStack = sourceStack.copy();
@@ -115,7 +129,8 @@ public abstract class TaggedHurlingWeaponMixin {
 
             if (!player.getAbilities().creativeMode) {
                 if (fromBackSlot) {
-                    ScytheBackSlotHelper.removeBackWeapon(player);
+                    ScytheBackSlotHelper.disableBackWeapon(player, sourceStack);
+
                     if (ScytheBackSlotHelper.sameItemAndNbt(player.getStackInHand(activeHand), sourceStack)) {
                         player.setStackInHand(activeHand, ItemStack.EMPTY);
                     }

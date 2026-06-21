@@ -9,13 +9,13 @@
     "ExampleMixin",
     "LockedCharacterSpellBookScreenSlotMixin",
     "LockedCharacterSpellBookSlotMixin",
-    "scythe.PinnedPlayerMovePacketMixin",
     "ReboundFixMixin",
     "scythe.PinnedEntityInsideWallMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",
     "scythe.PinnedPlayerMovePacketMixin",
     "scythe.PreventPinnedPlayerActionsMixin",
-    "scythe.TaggedHurlingWeaponMixin"
+    "scythe.TaggedHurlingWeaponMixin",
+    "scythe.ThrownScytheBackSlotReturnMixin"
   ],
   "injectors": {
     "defaultRequire": 1
