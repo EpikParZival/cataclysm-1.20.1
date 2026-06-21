@@ -37,6 +37,7 @@
     "scythe.client.DisabledBackSlotHeldItemRendererMixin",
     "scythe.client.PinnedCameraSubmersionMixin",
     "scythe.client.PinnedClientInteractionMixin",
-    "scythe.client.PinnedClientPlayerMovementMixin"
+    "scythe.client.PinnedClientPlayerMovementMixin",
+    "scythe.client.ReturningScytheArmPoseMixin"
   ]
 }

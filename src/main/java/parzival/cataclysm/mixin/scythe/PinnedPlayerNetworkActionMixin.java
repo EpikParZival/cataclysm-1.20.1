@@ -43,9 +43,14 @@ public abstract class PinnedPlayerNetworkActionMixin {
 
     @Inject(method = "onPlayerAction", at = @At("HEAD"), cancellable = true, require = 0)
     private void cataclysm$blockPinnedPlayerActions(PlayerActionC2SPacket packet, CallbackInfo ci) {
-        if (ScythePinning.isPlayerPinned(player)) {
-            player.clearActiveItem();
-            ci.cancel();
+        if (!ScythePinning.isPlayerPinned(player)) return;
+
+        PlayerActionC2SPacket.Action action = packet.getAction();
+        if (action == PlayerActionC2SPacket.Action.DROP_ITEM || action == PlayerActionC2SPacket.Action.DROP_ALL_ITEMS) {
+            return;
         }
+
+        player.clearActiveItem();
+        ci.cancel();
     }
 }

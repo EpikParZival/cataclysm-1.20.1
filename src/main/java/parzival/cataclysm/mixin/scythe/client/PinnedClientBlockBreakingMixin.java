@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import parzival.cataclysm.scythe.ScythePinning;
 
@@ -31,10 +30,10 @@ public abstract class PinnedClientBlockBreakingMixin {
         }
     }
 
-    @Inject(method = "cancelBlockBreaking", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$keepPinnedClientBlockBreakingCancelled(CallbackInfo ci) {
+    @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedClientBreakBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (client.player != null && ScythePinning.isPlayerPinned(client.player)) {
-            ci.cancel();
+            cir.setReturnValue(false);
         }
     }
 }

@@ -12,31 +12,26 @@ import parzival.cataclysm.scythe.ScythePinning;
 public abstract class PinnedClientPlayerMovementMixin {
     @SuppressWarnings("ConstantValue")
     @Inject(method = "tick", at = @At("HEAD"))
-    private void cataclysm$clampPinnedCameraAndBody(CallbackInfo ci) {
+    private void cataclysm$freezePinnedLocalBodyBeforeTick(CallbackInfo ci) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
-        if (!ScythePinning.isPlayerPinned(player)) return;
-
-        float bodyYaw = ScythePinning.getPinnedBodyYaw(player);
-        float clampedYaw = ScythePinning.clampPinnedHeadYaw(player, player.getYaw());
-        float clampedPitch = ScythePinning.clampPinnedHeadPitch(player.getPitch());
-
-        player.setYaw(clampedYaw);
-        player.setPitch(clampedPitch);
-        player.bodyYaw = bodyYaw;
-        player.prevBodyYaw = bodyYaw;
-        player.headYaw = clampedYaw;
-        player.prevHeadYaw = clampedYaw;
-        player.setVelocity(Vec3d.ZERO);
-        player.fallDistance = 0.0F;
-        player.setNoGravity(true);
-        player.noClip = true;
+        cataclysm$freezePinnedClientPlayer(player);
     }
 
     @SuppressWarnings("ConstantValue")
-    @Inject(method = "tickMovement", at = @At("HEAD"))
-    private void cataclysm$freezePinnedLocalMovementInput(CallbackInfo ci) {
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void cataclysm$freezePinnedLocalBodyAfterTick(CallbackInfo ci) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
-        if (!ScythePinning.isPlayerPinned(player)) return;
+        cataclysm$freezePinnedClientPlayer(player);
+    }
+
+    @SuppressWarnings("ConstantValue")
+    @Inject(method = "tickMovement", at = @At("HEAD"), cancellable = true)
+    private void cataclysm$cancelPinnedLocalMovementTick(CallbackInfo ci) {
+        ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
+        if (!ScythePinning.isPlayerPinned(player)) {
+            ScythePinning.clearClientPinnedPosition(player);
+            return;
+        }
 
         if (player.input != null) {
             player.input.movementForward = 0.0F;
@@ -45,14 +40,41 @@ public abstract class PinnedClientPlayerMovementMixin {
             player.input.sneaking = false;
         }
 
+        cataclysm$freezePinnedClientPlayer(player);
+        ci.cancel();
+    }
+
+    private void cataclysm$freezePinnedClientPlayer(ClientPlayerEntity player) {
+        if (!ScythePinning.isPlayerPinned(player)) {
+            ScythePinning.clearClientPinnedPosition(player);
+            return;
+        }
+
+        Vec3d pinnedPosition = ScythePinning.getPinnedPosition(player);
+        if (pinnedPosition == null) {
+            pinnedPosition = player.getPos();
+            ScythePinning.updatePinnedPosition(player, pinnedPosition);
+        }
+
+        float bodyYaw = ScythePinning.getPinnedBodyYaw(player);
+        float clampedYaw = ScythePinning.clampPinnedHeadYaw(player, player.getYaw());
+        float clampedPitch = ScythePinning.clampPinnedHeadPitch(player.getPitch());
+
+        player.setVelocity(Vec3d.ZERO);
+        player.fallDistance = 0.0F;
         player.setSprinting(false);
         player.setSneaking(false);
         player.setSwimming(false);
-        player.setVelocity(Vec3d.ZERO);
-        player.fallDistance = 0.0F;
+        player.setJumping(false);
         player.setNoGravity(true);
         player.noClip = true;
-        player.setNoGravity(true);
-        player.noClip = true;
+        player.refreshPositionAndAngles(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
+        player.prevX = pinnedPosition.x;
+        player.prevY = pinnedPosition.y;
+        player.prevZ = pinnedPosition.z;
+        player.bodyYaw = bodyYaw;
+        player.prevBodyYaw = bodyYaw;
+        player.headYaw = clampedYaw;
+        player.prevHeadYaw = clampedYaw;
     }
 }

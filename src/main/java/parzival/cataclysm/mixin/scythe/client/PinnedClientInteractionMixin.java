@@ -28,4 +28,11 @@ public abstract class PinnedClientInteractionMixin {
             ci.cancel();
         }
     }
+    @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedClientHeldAttack(boolean breaking, CallbackInfo ci) {
+        if (player != null && ScythePinning.isPlayerPinned(player)) {
+            ci.cancel();
+        }
+    }
+
 }

@@ -207,6 +207,10 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     public void startRecall() {
         if (recalling) return;
 
+        if (!inGround && !hasPinnedEntities()) {
+            setStuckData(getStuckFace(), getYaw(), getPitch(), 0.0F);
+        }
+
         recalling = true;
         releasePinned();
         setRenderState(RENDER_STATE_RETURNING);
@@ -614,13 +618,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         if (pinnedEntities.isEmpty() && this.dataTracker.get(PINNED)) {
             if (tryResolvePinnedEntities()) {
                 pendingPinnedResolveTicks = 0;
-            } else if (pendingPinnedResolveTicks-- > 0) {
+            } else {
                 updatePinnedScythePositionFromConfig();
                 freezeInPlace();
-                return;
-            } else {
-                releasePinned();
-                startRecall();
                 return;
             }
         }
@@ -684,8 +684,13 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         }
 
         if (inGround) {
-            if (recallDelay > 0) recallDelay--;
-            else startRecall();
+            if (recallDelay == Integer.MAX_VALUE) {
+                freezeInPlace();
+            } else if (recallDelay > 0) {
+                recallDelay--;
+            } else {
+                startRecall();
+            }
             return;
         }
 
@@ -746,23 +751,56 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     }
 
     private void removeDeadPinnedEntities() {
-        List<LivingEntity> dead = new ArrayList<>();
+        List<LivingEntity> removed = new ArrayList<>();
+        boolean pinnedEntityDied = false;
+
         for (LivingEntity entity : pinnedEntities) {
-            if (!entity.isAlive() || entity.isRemoved()) {
-                dead.add(entity);
+            if (!entity.isAlive()) {
+                pinnedEntityDied = true;
+                removed.add(entity);
+            } else if (entity.isRemoved()) {
+                removed.add(entity);
             }
         }
 
-        for (LivingEntity entity : dead) {
+        for (LivingEntity entity : removed) {
             ScythePinning.unregisterPinned(entity, this);
+            entity.setVelocity(Vec3d.ZERO);
+            entity.fallDistance = 0.0F;
             entity.setNoGravity(false);
             entity.noClip = false;
             pinnedEntities.remove(entity);
+            pinnedEscapeJumps.remove(entity.getUuid());
+
+            if (pinnedEntityDied) {
+                pinnedEntityUuids.remove(entity.getUuid());
+            }
         }
 
         if (pinnedEntities.isEmpty()) {
             this.dataTracker.set(PINNED_ENTITY_ID, -1);
         }
+
+        if (pinnedEntityDied && pinnedEntities.isEmpty()) {
+            parkInWallAfterPinnedTargetGone();
+        }
+    }
+
+    private void parkInWallAfterPinnedTargetGone() {
+        ScythePinning.unregisterScythe(this);
+        pinnedEntities.clear();
+        pinnedEntityUuids.clear();
+        pinnedEscapeJumps.clear();
+        pendingPinnedResolveTicks = 0;
+        breakFreeJitterTicksRemaining = 0;
+        this.dataTracker.set(PINNED, false);
+        this.dataTracker.set(PINNED_ENTITY_ID, -1);
+        this.inGround = true;
+        this.inGroundTime = 0;
+        this.recallDelay = Integer.MAX_VALUE;
+        this.pickupType = PickupPermission.DISALLOWED;
+        setRenderState(RENDER_STATE_STUCK);
+        freezeInPlace();
     }
 
     private float getPinnedBodyYaw() {

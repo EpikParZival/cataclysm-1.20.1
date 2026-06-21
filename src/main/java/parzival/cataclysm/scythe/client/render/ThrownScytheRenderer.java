@@ -12,7 +12,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
 import parzival.cataclysm.scythe.config.ScytheHurlingConfig;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
@@ -92,19 +91,10 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
     }
 
     private void applyReturningRotation(ThrownScytheEntity entity, float entityYaw, float tickDelta, MatrixStack matrices) {
-        float progress = entity.getRecallRenderProgress(tickDelta);
-        Vec3d velocity = entity.getVelocity();
+        float progress = smoothStep(entity.getRecallRenderProgress(tickDelta));
 
-        float targetYaw = entityYaw;
-        float targetPitch = entity.getStuckPitch();
-        if (velocity.lengthSquared() > 1.0E-5D) {
-            double horizontal = Math.sqrt((velocity.x * velocity.x) + (velocity.z * velocity.z));
-            targetYaw = (float) (MathHelper.atan2(velocity.x, velocity.z) * MathHelper.DEGREES_PER_RADIAN);
-            targetPitch = (float) (-(MathHelper.atan2(velocity.y, horizontal) * MathHelper.DEGREES_PER_RADIAN));
-        }
-
-        float yaw = lerpDegrees(progress, entity.getStuckYaw(), targetYaw);
-        float pitch = MathHelper.lerp(progress, entity.getStuckPitch(), targetPitch);
+        float yaw = lerpDegrees(progress, entity.getStuckYaw(), 0.0F);
+        float pitch = MathHelper.lerp(progress, entity.getStuckPitch(), 0.0F);
         float roll = MathHelper.lerp(progress, entity.getStuckRoll(), 0.0F);
 
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
@@ -112,6 +102,11 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
         if (roll != 0.0F) {
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(roll));
         }
+    }
+
+    private float smoothStep(float value) {
+        float clamped = MathHelper.clamp(value, 0.0F, 1.0F);
+        return clamped * clamped * (3.0F - (2.0F * clamped));
     }
 
     private float lerpDegrees(float progress, float start, float end) {

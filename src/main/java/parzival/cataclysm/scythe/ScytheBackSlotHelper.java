@@ -14,6 +14,8 @@ public final class ScytheBackSlotHelper {
 
     private static final String THROWN_DISABLED_KEY = "CataclysmScytheThrown";
     private static final String THROWN_ID_KEY = "CataclysmScytheThrowId";
+    private static final String RETURN_POSE_TICKS_KEY = "CataclysmScytheReturnPoseTicks";
+    private static final int RETURN_POSE_TICKS = 10;
 
     private ScytheBackSlotHelper() {
     }
@@ -66,7 +68,7 @@ public final class ScytheBackSlotHelper {
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty() || !matchesThrownSource(backWeapon, returningStack)) return false;
 
-        clearThrownMarker(backWeapon);
+        finishReturnedStack(backWeapon);
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         returningStack.setCount(0);
         return true;
@@ -102,7 +104,7 @@ public final class ScytheBackSlotHelper {
         ItemStack backWeapon = getBackWeapon(player);
         if (!matchesThrownSource(backWeapon, returningStack)) return false;
 
-        clearThrownMarker(backWeapon);
+        finishReturnedStack(backWeapon);
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         return true;
     }
@@ -111,7 +113,7 @@ public final class ScytheBackSlotHelper {
         ItemStack offhand = player.getOffHandStack();
         if (!matchesThrownSource(offhand, returningStack)) return false;
 
-        clearThrownMarker(offhand);
+        finishReturnedStack(offhand);
         player.setStackInHand(Hand.OFF_HAND, offhand);
         return true;
     }
@@ -120,7 +122,7 @@ public final class ScytheBackSlotHelper {
         ItemStack slotStack = player.getInventory().getStack(slot);
         if (!matchesThrownSource(slotStack, returningStack)) return false;
 
-        clearThrownMarker(slotStack);
+        finishReturnedStack(slotStack);
         player.getInventory().setStack(slot, slotStack);
         return true;
     }
@@ -201,6 +203,39 @@ public final class ScytheBackSlotHelper {
         }
     }
 
+    public static void finishReturnedStack(ItemStack stack) {
+        clearThrownMarker(stack);
+        markReturnPose(stack, RETURN_POSE_TICKS);
+    }
+
+    public static boolean shouldKeepReturnArmPose(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return false;
+        NbtCompound nbt = stack.getNbt();
+        return nbt != null && nbt.getInt(RETURN_POSE_TICKS_KEY) > 0;
+    }
+
+    public static void tickReturnArmPose(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return;
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null) return;
+
+        int ticks = nbt.getInt(RETURN_POSE_TICKS_KEY);
+        if (ticks <= 0) {
+            nbt.remove(RETURN_POSE_TICKS_KEY);
+        } else {
+            nbt.putInt(RETURN_POSE_TICKS_KEY, ticks - 1);
+        }
+
+        if (nbt.isEmpty()) {
+            stack.setNbt(null);
+        }
+    }
+
+    private static void markReturnPose(ItemStack stack, int ticks) {
+        if (stack == null || stack.isEmpty() || ticks <= 0) return;
+        stack.getOrCreateNbt().putInt(RETURN_POSE_TICKS_KEY, ticks);
+    }
+
     public static UUID getThrowId(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
         NbtCompound nbt = stack.getNbt();
@@ -235,6 +270,7 @@ public final class ScytheBackSlotHelper {
         NbtCompound copy = original.copy();
         copy.remove(THROWN_DISABLED_KEY);
         copy.remove(THROWN_ID_KEY);
+        copy.remove(RETURN_POSE_TICKS_KEY);
         return copy.isEmpty() ? null : copy;
     }
 }

@@ -15,6 +15,7 @@ import java.util.UUID;
 
 public final class ScythePinning {
     private static final Map<UUID, PinnedEntry> PINNED_ENTITIES = new HashMap<>();
+    private static final Map<UUID, Vec3d> CLIENT_PINNED_POSITIONS = new HashMap<>();
     private static final Map<UUID, Integer> INSIDE_WALL_SUPPRESSION_UNTIL = new HashMap<>();
     private static final int UNPINNED_INSIDE_WALL_GRACE_TICKS = 12;
 
@@ -46,7 +47,11 @@ public final class ScythePinning {
 
         if (entity.getWorld().isClient) {
             ThrownScytheEntity scythe = getClientPinnedScythe(entity);
-            return scythe == null ? null : entity.getPos();
+            if (scythe == null) {
+                CLIENT_PINNED_POSITIONS.remove(entity.getUuid());
+                return null;
+            }
+            return CLIENT_PINNED_POSITIONS.computeIfAbsent(entity.getUuid(), ignored -> entity.getPos());
         }
 
         PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
@@ -111,11 +116,22 @@ public final class ScythePinning {
     }
 
     public static void updatePinnedPosition(LivingEntity entity, Vec3d position) {
-        if (entity == null || position == null || entity.getWorld().isClient) return;
+        if (entity == null || position == null) return;
+
+        if (entity.getWorld().isClient) {
+            CLIENT_PINNED_POSITIONS.put(entity.getUuid(), position);
+            return;
+        }
 
         PinnedEntry entry = PINNED_ENTITIES.get(entity.getUuid());
         if (entry != null) {
             entry.position = position;
+        }
+    }
+
+    public static void clearClientPinnedPosition(LivingEntity entity) {
+        if (entity != null && entity.getWorld().isClient) {
+            CLIENT_PINNED_POSITIONS.remove(entity.getUuid());
         }
     }
 
