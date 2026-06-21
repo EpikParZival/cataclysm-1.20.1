@@ -15,13 +15,10 @@ import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 @Mixin(value = ThrownScytheEntity.class, remap = false)
 public abstract class ThrownScytheBackSlotReturnMixin {
-    @Shadow
-    private boolean recalling;
+    @Shadow private boolean recalling;
+    @Shadow private int returnHotbarSlot;
 
-    @Shadow
-    private int returnHotbarSlot;
-
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0, remap = true)
     private void cataclysm$returnToArsenalBackSlotWithoutDuplicating(CallbackInfo ci) {
         if (!recalling || returnHotbarSlot != ScytheBackSlotHelper.BACK_SLOT_RETURN_SLOT) {
             return;

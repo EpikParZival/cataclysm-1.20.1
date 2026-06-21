@@ -142,10 +142,10 @@ public final class ScytheHurlingConfig {
     }
 
     public static final class Pinning {
-        public double pinnedScytheDistanceFromWall = 0.35D;
+        public double pinnedScytheDistanceFromWall = 0.1D;
         public double pinnedScytheHeightMultiplier = 0.72D;
         public double pinnedScytheMaxHeightOffset = 1.0D;
-        public double pinnedEntityWallGap = 0.06D;
+        public double pinnedEntityWallGap = -0.2D;
         public double minimumPinnableHeight = 1.5D;
         public double maximumPinnableHeight = 3.0D;
         public double maximumPinnableWidth = 1.0D;
@@ -156,10 +156,10 @@ public final class ScytheHurlingConfig {
         public int breakFreeJitterTicks = 6;
 
         private void sanitize() {
-            pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);
+            pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 2.0D);
             pinnedScytheHeightMultiplier = clamp(pinnedScytheHeightMultiplier, 0.0D, 2.0D);
             pinnedScytheMaxHeightOffset = clamp(pinnedScytheMaxHeightOffset, 0.0D, 4.0D);
-            pinnedEntityWallGap = clamp(pinnedEntityWallGap, 0.02D, 0.25D);
+            pinnedEntityWallGap = clamp(pinnedEntityWallGap, -1.0D, 0.25D);
             minimumPinnableHeight = clamp(minimumPinnableHeight, 0.0D, 10.0D);
             maximumPinnableHeight = Math.max(minimumPinnableHeight, clamp(maximumPinnableHeight, 0.0D, 10.0D));
             maximumPinnableWidth = clamp(maximumPinnableWidth, 0.05D, 10.0D);

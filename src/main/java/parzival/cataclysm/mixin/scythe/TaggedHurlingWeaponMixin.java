@@ -70,7 +70,6 @@ public abstract class TaggedHurlingWeaponMixin {
     private void cataclysm$use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
         ItemStack usableStack = cataclysm$getUsableHurlingStack(user, stack);
-
         if (!usableStack.isEmpty()) {
             user.setCurrentHand(hand);
             cir.setReturnValue(TypedActionResult.consume(stack));
@@ -85,7 +84,6 @@ public abstract class TaggedHurlingWeaponMixin {
 
         ItemStack sourceStack = stack;
         ItemStack backStack = ScytheBackSlotHelper.getBackWeapon(player);
-
         boolean fromBackSlot = ScytheBackSlotHelper.isHoldingBackWeapon(player)
                 && !ScytheBackSlotHelper.isBackWeaponDisabled(player)
                 && cataclysm$canHurl(backStack)
@@ -130,10 +128,6 @@ public abstract class TaggedHurlingWeaponMixin {
             if (!player.getAbilities().creativeMode) {
                 if (fromBackSlot) {
                     ScytheBackSlotHelper.disableBackWeapon(player, sourceStack);
-
-                    if (ScytheBackSlotHelper.sameItemAndNbt(player.getStackInHand(activeHand), sourceStack)) {
-                        player.setStackInHand(activeHand, ItemStack.EMPTY);
-                    }
                 } else {
                     player.setStackInHand(activeHand, ItemStack.EMPTY);
                 }

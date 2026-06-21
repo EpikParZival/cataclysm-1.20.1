@@ -11,6 +11,7 @@
     "LockedCharacterSpellBookSlotMixin",
     "ReboundFixMixin",
     "scythe.PinnedEntityInsideWallMixin",
+    "scythe.PinnedLivingEntitySuffocationMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",
     "scythe.PinnedPlayerMovePacketMixin",
     "scythe.PreventPinnedPlayerActionsMixin",
@@ -25,6 +26,8 @@
     "ItemRendererAccessor",
     "ItemRendererMixin",
     "ModelLoaderMixin",
-    "WorldAddParticleLongDistanceMixin"
+    "WorldAddParticleLongDistanceMixin",
+    "scythe.client.DisabledBackSlotHeldItemFeatureRendererMixin",
+    "scythe.client.DisabledBackSlotHeldItemRendererMixin"
   ]
 }
