@@ -19,8 +19,8 @@ public abstract class ThrownScytheBackSlotReturnMixin {
     @Shadow private int returnHotbarSlot;
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0, remap = true)
-    private void cataclysm$returnToArsenalBackSlotWithoutDuplicating(CallbackInfo ci) {
-        if (!recalling || returnHotbarSlot != ScytheBackSlotHelper.BACK_SLOT_RETURN_SLOT) {
+    private void cataclysm$returnToOriginalDisabledSlotWithoutDuplicating(CallbackInfo ci) {
+        if (!recalling) {
             return;
         }
 
@@ -40,11 +40,11 @@ public abstract class ThrownScytheBackSlotReturnMixin {
         }
 
         ItemStack returningStack = self.getStack().copy();
-        if (returningStack.isEmpty()) {
+        if (returningStack.isEmpty() || !ScytheBackSlotHelper.isThrownDisabledStack(returningStack)) {
             return;
         }
 
-        if (!ScytheBackSlotHelper.returnToBackSlot(owner, returningStack)) {
+        if (!ScytheBackSlotHelper.returnToOriginalThrownSlot(owner, returningStack, returnHotbarSlot)) {
             return;
         }
 

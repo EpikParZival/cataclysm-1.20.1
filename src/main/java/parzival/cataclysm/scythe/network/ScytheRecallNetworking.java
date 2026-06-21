@@ -1,6 +1,7 @@
 package parzival.cataclysm.scythe.network;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
@@ -25,13 +26,16 @@ public final class ScytheRecallNetworking {
         });
     }
 
-    private static void recallOwnedScythes(ServerPlayerEntity player) {
-        Box searchBox = player.getBoundingBox().expand(128.0D);
+    public static void recallOwnedScythes(PlayerEntity player) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer)) {
+            return;
+        }
 
-        for (ThrownScytheEntity scythe : player.getWorld().getEntitiesByClass(
+        Box searchBox = serverPlayer.getBoundingBox().expand(128.0D);
+        for (ThrownScytheEntity scythe : serverPlayer.getWorld().getEntitiesByClass(
                 ThrownScytheEntity.class,
                 searchBox,
-                entity -> entity.isAlive() && entity.isOwnedBy(player)
+                entity -> entity.isAlive() && entity.isOwnedBy(serverPlayer)
         )) {
             if (!scythe.isRecalling()) {
                 scythe.startRecall();

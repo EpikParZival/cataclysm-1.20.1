@@ -17,7 +17,8 @@ public final class ScytheHurlingConfig {
     private static ScytheHurlingConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
 
-    public int configVersion = 4;
+    public int configVersion = 5;
+
     public Pinning pinning = new Pinning();
     public Escape escape = new Escape();
     public Stage throwing = Stage.throwingDefaults();
@@ -44,7 +45,6 @@ public final class ScytheHurlingConfig {
             if (!Files.exists(CONFIG_PATH)) {
                 return lastKnownModifiedMillis != -1L;
             }
-
             FileTime modifiedTime = Files.getLastModifiedTime(CONFIG_PATH);
             long modifiedMillis = modifiedTime.toMillis();
             return modifiedMillis != lastKnownModifiedMillis;
@@ -55,6 +55,7 @@ public final class ScytheHurlingConfig {
 
     private static ScytheHurlingConfig load() {
         ScytheHurlingConfig config = null;
+
         try {
             if (Files.exists(CONFIG_PATH)) {
                 try (Reader reader = Files.newBufferedReader(CONFIG_PATH)) {
@@ -101,6 +102,7 @@ public final class ScytheHurlingConfig {
         boolean migrateStageFlags = configVersion < 2;
         boolean migratePinningDefaults = configVersion < 3;
         boolean migratePinnedHeadDefaults = configVersion < 4;
+        boolean migrateBodyAndReturnDefaults = configVersion < 5;
 
         if (pinning == null) pinning = new Pinning();
         if (escape == null) escape = new Escape();
@@ -116,8 +118,8 @@ public final class ScytheHurlingConfig {
             stuckInBlock.useStuckRotation = true;
             pinned.useEntityYaw = false;
             pinned.useStuckRotation = true;
-            returning.useEntityYaw = false;
-            returning.useStuckRotation = true;
+            returning.useEntityYaw = true;
+            returning.useStuckRotation = false;
         }
 
         if (migratePinningDefaults) {
@@ -131,7 +133,17 @@ public final class ScytheHurlingConfig {
             pinning.breakFreeJitterTicks = 6;
         }
 
-        configVersion = 4;
+        if (migrateBodyAndReturnDefaults) {
+            pinning.pinnedEntityWallGap = Math.max(0.10D, pinning.pinnedEntityWallGap);
+            pinning.maximumPinnedHeadTurnDegrees = Math.min(30.0D, pinning.maximumPinnedHeadTurnDegrees <= 0.0D ? 30.0D : pinning.maximumPinnedHeadTurnDegrees);
+            pinning.maximumPinnedHeadPitchUpDegrees = 80.0D;
+            pinning.maximumPinnedHeadPitchDownDegrees = 80.0D;
+            returning.useEntityYaw = true;
+            returning.useStuckRotation = false;
+            returning.spinDegreesPerTick = 0.0F;
+        }
+
+        configVersion = 5;
 
         pinning.sanitize();
         escape.sanitize();
@@ -142,37 +154,49 @@ public final class ScytheHurlingConfig {
     }
 
     public static final class Pinning {
-        public double pinnedScytheDistanceFromWall = 0.1D;
+        public double pinnedScytheDistanceFromWall = 0.23D;
         public double pinnedScytheHeightMultiplier = 0.72D;
         public double pinnedScytheMaxHeightOffset = 1.0D;
-        public double pinnedEntityWallGap = -0.2D;
+        public double pinnedEntityWallGap = -0.14D;
         public double minimumPinnableHeight = 1.5D;
         public double maximumPinnableHeight = 3.0D;
         public double maximumPinnableWidth = 1.0D;
         public double scytheLoosenDistancePerSound = 0.045D;
         public double maximumScytheLoosenDistance = 0.25D;
         public double maximumPinnedHeadTurnDegrees = 30.0D;
+        public double maximumPinnedHeadPitchUpDegrees = 80.0D;
+        public double maximumPinnedHeadPitchDownDegrees = 80.0D;
+        public double pinnedBodyYawNorth = 180.0D;
+        public double pinnedBodyYawSouth = 0.0D;
+        public double pinnedBodyYawWest = 90.0D;
+        public double pinnedBodyYawEast = -90.0D;
         public double breakFreeJitterDistance = 0.045D;
         public int breakFreeJitterTicks = 6;
 
         private void sanitize() {
-            pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 2.0D);
+            pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);
             pinnedScytheHeightMultiplier = clamp(pinnedScytheHeightMultiplier, 0.0D, 2.0D);
             pinnedScytheMaxHeightOffset = clamp(pinnedScytheMaxHeightOffset, 0.0D, 4.0D);
-            pinnedEntityWallGap = clamp(pinnedEntityWallGap, -1.0D, 0.25D);
+            pinnedEntityWallGap = clamp(pinnedEntityWallGap, -1.0D, 0.35D);
             minimumPinnableHeight = clamp(minimumPinnableHeight, 0.0D, 10.0D);
             maximumPinnableHeight = Math.max(minimumPinnableHeight, clamp(maximumPinnableHeight, 0.0D, 10.0D));
             maximumPinnableWidth = clamp(maximumPinnableWidth, 0.05D, 10.0D);
             scytheLoosenDistancePerSound = clamp(scytheLoosenDistancePerSound, 0.0D, 1.0D);
             maximumScytheLoosenDistance = clamp(maximumScytheLoosenDistance, 0.0D, 3.0D);
             maximumPinnedHeadTurnDegrees = clamp(maximumPinnedHeadTurnDegrees, 0.0D, 90.0D);
+            maximumPinnedHeadPitchUpDegrees = clamp(maximumPinnedHeadPitchUpDegrees, 0.0D, 90.0D);
+            maximumPinnedHeadPitchDownDegrees = clamp(maximumPinnedHeadPitchDownDegrees, 0.0D, 90.0D);
+            pinnedBodyYawNorth = normalizeDegrees((float) pinnedBodyYawNorth);
+            pinnedBodyYawSouth = normalizeDegrees((float) pinnedBodyYawSouth);
+            pinnedBodyYawWest = normalizeDegrees((float) pinnedBodyYawWest);
+            pinnedBodyYawEast = normalizeDegrees((float) pinnedBodyYawEast);
             breakFreeJitterDistance = clamp(breakFreeJitterDistance, 0.0D, 0.35D);
             breakFreeJitterTicks = clamp(breakFreeJitterTicks, 0, 40);
         }
     }
 
     public static final class Escape {
-        public int jumpsToEscape = 20;
+        public int jumpsToEscape = 30;
         public int jumpSoundInterval = 5;
         public float firstNotePitch = 0.65F;
         public float notePitchStep = 0.25F;
@@ -226,7 +250,8 @@ public final class ScytheHurlingConfig {
 
         public static Stage returningDefaults() {
             Stage stage = new Stage();
-            stage.useStuckRotation = true;
+            stage.useEntityYaw = true;
+            stage.useStuckRotation = false;
             stage.spinDegreesPerTick = 0.0F;
             return stage;
         }

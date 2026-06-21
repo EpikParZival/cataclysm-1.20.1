@@ -15,28 +15,26 @@ import parzival.cataclysm.scythe.ScythePinning;
 
 @Mixin(PlayerEntity.class)
 public abstract class PreventPinnedPlayerActionsMixin {
-
     @Unique private boolean cataclysm$pinnedCached = false;
     @Unique private int cataclysm$pinnedCacheTicks = 0;
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockMelee(Entity target, CallbackInfo ci) {
-        if (cataclysm$isPinnedCached((PlayerEntity)(Object)this)) {
+        if (cataclysm$isPinnedCached((PlayerEntity) (Object) this)) {
             ci.cancel();
         }
     }
 
     @Inject(method = "interact", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockEntityInteract(Entity target, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        if (cataclysm$isPinnedCached((PlayerEntity)(Object)this)) {
+        if (cataclysm$isPinnedCached((PlayerEntity) (Object) this)) {
             cir.setReturnValue(ActionResult.FAIL);
         }
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void cataclysm$preventUseWhilePinned(CallbackInfo ci) {
-        PlayerEntity player = (PlayerEntity)(Object)this;
-        if (player.getWorld().isClient) return;
+        PlayerEntity player = (PlayerEntity) (Object) this;
         if (!cataclysm$isPinnedCached(player)) return;
 
         player.clearActiveItem();
@@ -52,14 +50,11 @@ public abstract class PreventPinnedPlayerActionsMixin {
 
     @Unique
     private boolean cataclysm$isPinnedCached(PlayerEntity player) {
-        if (player.getWorld().isClient) return false;
-
         if (cataclysm$pinnedCacheTicks-- > 0) {
             return cataclysm$pinnedCached;
         }
-
         cataclysm$pinnedCached = ScythePinning.isPlayerPinned(player);
-        cataclysm$pinnedCacheTicks = 2;
+        cataclysm$pinnedCacheTicks = 1;
         return cataclysm$pinnedCached;
     }
 }

@@ -73,16 +73,23 @@ public final class ScythePinning {
         float bodyYaw = getBodyYawFacingAwayFromWall(scythe.getStuckFace(), player.bodyYaw);
         float limit = (float) ScytheHurlingConfig.get().pinning.maximumPinnedHeadTurnDegrees;
         float delta = MathHelper.wrapDegrees(requestedYaw - bodyYaw);
-        float clampedDelta = MathHelper.clamp(delta, -limit, limit);
-        return bodyYaw + clampedDelta;
+        return bodyYaw + MathHelper.clamp(delta, -limit, limit);
+    }
+
+    public static float clampPinnedHeadPitch(float requestedPitch) {
+        ScytheHurlingConfig.Pinning pinning = ScytheHurlingConfig.get().pinning;
+        float maxUp = (float) pinning.maximumPinnedHeadPitchUpDegrees;
+        float maxDown = (float) pinning.maximumPinnedHeadPitchDownDegrees;
+        return MathHelper.clamp(requestedPitch, -maxUp, maxDown);
     }
 
     private static float getBodyYawFacingAwayFromWall(Direction wallFace, float fallbackYaw) {
+        ScytheHurlingConfig.Pinning pinning = ScytheHurlingConfig.get().pinning;
         return switch (wallFace) {
-            case NORTH -> 180.0F;
-            case SOUTH -> 0.0F;
-            case WEST -> 90.0F;
-            case EAST -> -90.0F;
+            case NORTH -> (float) pinning.pinnedBodyYawNorth;
+            case SOUTH -> (float) pinning.pinnedBodyYawSouth;
+            case WEST -> (float) pinning.pinnedBodyYawWest;
+            case EAST -> (float) pinning.pinnedBodyYawEast;
             default -> fallbackYaw;
         };
     }
@@ -91,7 +98,6 @@ public final class ScythePinning {
         if (entity == null || scythe == null || position == null || entity.getWorld().isClient) {
             return;
         }
-
         PINNED_ENTITIES.put(entity.getUuid(), new PinnedEntry(scythe, position));
     }
 
@@ -152,7 +158,7 @@ public final class ScythePinning {
 
         List<ThrownScytheEntity> scythes = entity.getWorld().getEntitiesByClass(
                 ThrownScytheEntity.class,
-                entity.getBoundingBox().expand(16.0D),
+                entity.getBoundingBox().expand(32.0D),
                 scythe -> scythe.isClientPinnedEntity(entity)
         );
 
@@ -172,11 +178,9 @@ public final class ScythePinning {
             if (scythe == null || scythe.isRemoved() || !scythe.isAlive()) {
                 return false;
             }
-
             if (entity == null || entity.isRemoved() || !entity.isAlive()) {
                 return false;
             }
-
             return scythe.isEntityPinned(entity);
         }
     }

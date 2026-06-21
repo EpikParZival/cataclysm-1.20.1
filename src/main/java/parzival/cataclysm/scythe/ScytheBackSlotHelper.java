@@ -5,16 +5,14 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 public final class ScytheBackSlotHelper {
     public static final int BACK_SLOT_RETURN_SLOT = -3;
 
-    private static final String DISABLED_BACK_SLOT_KEY = "CataclysmBackSlotThrown";
-    private static final Map<UUID, ItemStack> DISABLED_BACK_WEAPONS = new HashMap<>();
+    private static final String THROWN_DISABLED_KEY = "CataclysmScytheThrown";
+    private static final String THROWN_ID_KEY = "CataclysmScytheThrowId";
 
     private ScytheBackSlotHelper() {
     }
@@ -45,26 +43,7 @@ public final class ScytheBackSlotHelper {
     }
 
     public static boolean isBackWeaponDisabled(PlayerEntity player) {
-        if (player == null) {
-            return false;
-        }
-
-        ItemStack currentBackWeapon = getBackWeapon(player);
-        if (hasDisabledBackSlotMarker(currentBackWeapon)) {
-            return true;
-        }
-
-        ItemStack disabledStack = DISABLED_BACK_WEAPONS.get(player.getUuid());
-        if (disabledStack == null || disabledStack.isEmpty()) {
-            return false;
-        }
-
-        if (!sameItemAndNbt(disabledStack, currentBackWeapon)) {
-            DISABLED_BACK_WEAPONS.remove(player.getUuid());
-            return false;
-        }
-
-        return true;
+        return isThrownDisabledStack(getBackWeapon(player));
     }
 
     public static boolean disableBackWeapon(PlayerEntity player, ItemStack thrownStack) {
@@ -72,69 +51,104 @@ public final class ScytheBackSlotHelper {
             return false;
         }
 
-        var component = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
-        ItemStack backWeapon = component.getBackWeapon();
+        ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty()) {
             return false;
         }
 
-        ItemStack disabledStack = thrownStack == null || thrownStack.isEmpty() ? backWeapon : thrownStack;
-        if (!sameItemAndNbt(backWeapon, disabledStack)) {
-            return false;
+        UUID throwId = getThrowId(thrownStack);
+        if (throwId == null) {
+            throwId = UUID.randomUUID();
         }
 
-        ItemStack markedBackWeapon = backWeapon.copy();
-        markedBackWeapon.getOrCreateNbt().putBoolean(DISABLED_BACK_SLOT_KEY, true);
-        component.setBackWeapon(markedBackWeapon);
-
-        DISABLED_BACK_WEAPONS.put(player.getUuid(), withoutDisabledBackSlotMarker(markedBackWeapon));
+        markStackThrown(backWeapon, throwId);
+        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         return true;
     }
 
     public static void clearBackWeaponDisabled(PlayerEntity player) {
-        if (player == null) {
+        if (!hasBackSlot(player)) {
             return;
         }
 
-        DISABLED_BACK_WEAPONS.remove(player.getUuid());
-
-        if (hasBackSlot(player)) {
-            var component = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
-            ItemStack backWeapon = component.getBackWeapon();
-            if (hasDisabledBackSlotMarker(backWeapon)) {
-                component.setBackWeapon(withoutDisabledBackSlotMarker(backWeapon));
-            }
+        ItemStack backWeapon = getBackWeapon(player);
+        if (clearThrownMarker(backWeapon)) {
+            ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         }
     }
 
     /**
-     * Kept for existing call sites. This does not remove the item from Arsenal's back slot.
+     * Kept for older call sites. This does not remove the item from Arsenal's back slot.
      * It only marks the back-slot weapon as thrown/disabled.
      */
     public static boolean removeBackWeapon(PlayerEntity player) {
         return disableBackWeapon(player, getBackWeapon(player));
     }
 
-    public static boolean returnToBackSlot(PlayerEntity player, ItemStack stack) {
-        if (!hasBackSlot(player) || stack == null || stack.isEmpty()) {
+    public static boolean returnToBackSlot(PlayerEntity player, ItemStack returningStack) {
+        if (!hasBackSlot(player) || returningStack == null || returningStack.isEmpty()) {
             return false;
         }
 
-        var component = ArsenalComponents.BACK_WEAPON_COMPONENT.get(player);
-        ItemStack backWeapon = component.getBackWeapon();
-
+        ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty()) {
-            ItemStack returnedStack = withoutDisabledBackSlotMarker(stack);
-            component.setBackWeapon(returnedStack);
-            clearBackWeaponDisabled(player);
-            stack.setCount(0);
+            return false;
+        }
+
+        if (!matchesThrownSource(backWeapon, returningStack)) {
+            return false;
+        }
+
+        clearThrownMarker(backWeapon);
+        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        returningStack.setCount(0);
+        return true;
+    }
+
+    public static boolean returnToOriginalThrownSlot(PlayerEntity player, ItemStack returningStack, int returnSlot) {
+        if (player == null || returningStack == null || returningStack.isEmpty()) {
+            return false;
+        }
+
+        if (returnSlot == BACK_SLOT_RETURN_SLOT && returnToBackSlot(player, returningStack)) {
             return true;
         }
 
-        if (sameItemAndNbt(backWeapon, stack)) {
-            component.setBackWeapon(withoutDisabledBackSlotMarker(backWeapon));
-            clearBackWeaponDisabled(player);
-            stack.setCount(0);
+        if (returnSlot == -2) {
+            ItemStack offhand = player.getOffHandStack();
+            if (matchesThrownSource(offhand, returningStack)) {
+                clearThrownMarker(offhand);
+                player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, offhand);
+                returningStack.setCount(0);
+                return true;
+            }
+        }
+
+        if (returnSlot >= 0 && returnSlot < player.getInventory().main.size()) {
+            ItemStack slottedStack = player.getInventory().getStack(returnSlot);
+            if (matchesThrownSource(slottedStack, returningStack)) {
+                clearThrownMarker(slottedStack);
+                player.getInventory().setStack(returnSlot, slottedStack);
+                returningStack.setCount(0);
+                return true;
+            }
+        }
+
+        for (int i = 0; i < player.getInventory().main.size(); i++) {
+            ItemStack inventoryStack = player.getInventory().main.get(i);
+            if (matchesThrownSource(inventoryStack, returningStack)) {
+                clearThrownMarker(inventoryStack);
+                player.getInventory().main.set(i, inventoryStack);
+                returningStack.setCount(0);
+                return true;
+            }
+        }
+
+        ItemStack backWeapon = getBackWeapon(player);
+        if (matchesThrownSource(backWeapon, returningStack)) {
+            clearThrownMarker(backWeapon);
+            ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+            returningStack.setCount(0);
             return true;
         }
 
@@ -145,10 +159,83 @@ public final class ScytheBackSlotHelper {
         if (player == null || renderedStack == null || renderedStack.isEmpty()) {
             return false;
         }
-        if (!isBackWeaponDisabled(player)) {
+        return isThrownDisabledStack(renderedStack);
+    }
+
+    public static boolean shouldRenderAsEmptyHand(ItemStack stack) {
+        return isThrownDisabledStack(stack);
+    }
+
+    public static boolean isThrownDisabledStack(ItemStack stack) {
+        return stack != null
+                && !stack.isEmpty()
+                && stack.hasNbt()
+                && stack.getNbt() != null
+                && stack.getNbt().getBoolean(THROWN_DISABLED_KEY);
+    }
+
+    public static UUID markStackThrown(ItemStack stack) {
+        UUID throwId = UUID.randomUUID();
+        markStackThrown(stack, throwId);
+        return throwId;
+    }
+
+    public static void markStackThrown(ItemStack stack, UUID throwId) {
+        if (stack == null || stack.isEmpty() || throwId == null) {
+            return;
+        }
+
+        NbtCompound nbt = stack.getOrCreateNbt();
+        nbt.putBoolean(THROWN_DISABLED_KEY, true);
+        nbt.putUuid(THROWN_ID_KEY, throwId);
+    }
+
+    public static boolean clearThrownMarker(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt() || stack.getNbt() == null) {
             return false;
         }
-        return sameItemAndNbt(getBackWeapon(player), renderedStack);
+
+        NbtCompound nbt = stack.getNbt().copy();
+        boolean changed = false;
+
+        if (nbt.contains(THROWN_DISABLED_KEY)) {
+            nbt.remove(THROWN_DISABLED_KEY);
+            changed = true;
+        }
+
+        if (nbt.containsUuid(THROWN_ID_KEY)) {
+            nbt.remove(THROWN_ID_KEY);
+            changed = true;
+        }
+
+        if (changed) {
+            stack.setNbt(nbt.isEmpty() ? null : nbt);
+        }
+
+        return changed;
+    }
+
+    public static UUID getThrowId(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt() || stack.getNbt() == null) {
+            return null;
+        }
+
+        NbtCompound nbt = stack.getNbt();
+        return nbt.containsUuid(THROWN_ID_KEY) ? nbt.getUuid(THROWN_ID_KEY) : null;
+    }
+
+    public static boolean matchesThrownSource(ItemStack sourceStack, ItemStack returningStack) {
+        if (sourceStack == null || returningStack == null || sourceStack.isEmpty() || returningStack.isEmpty()) {
+            return false;
+        }
+
+        UUID sourceId = getThrowId(sourceStack);
+        UUID returningId = getThrowId(returningStack);
+        if (sourceId != null && returningId != null) {
+            return sourceId.equals(returningId);
+        }
+
+        return sameItemAndNbt(sourceStack, returningStack);
     }
 
     public static boolean sameItemAndNbt(ItemStack first, ItemStack second) {
@@ -158,36 +245,14 @@ public final class ScytheBackSlotHelper {
         return first.isOf(second.getItem()) && Objects.equals(cleanComparableNbt(first), cleanComparableNbt(second));
     }
 
-    private static boolean hasDisabledBackSlotMarker(ItemStack stack) {
-        return stack != null
-                && !stack.isEmpty()
-                && stack.hasNbt()
-                && stack.getNbt() != null
-                && stack.getNbt().getBoolean(DISABLED_BACK_SLOT_KEY);
-    }
-
-    private static ItemStack withoutDisabledBackSlotMarker(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack copy = stack.copy();
-        NbtCompound nbt = copy.getNbt();
-        if (nbt != null && nbt.contains(DISABLED_BACK_SLOT_KEY)) {
-            nbt = nbt.copy();
-            nbt.remove(DISABLED_BACK_SLOT_KEY);
-            copy.setNbt(nbt.isEmpty() ? null : nbt);
-        }
-        return copy;
-    }
-
     private static NbtCompound cleanComparableNbt(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt() || stack.getNbt() == null) {
             return null;
         }
 
         NbtCompound nbt = stack.getNbt().copy();
-        nbt.remove(DISABLED_BACK_SLOT_KEY);
+        nbt.remove(THROWN_DISABLED_KEY);
+        nbt.remove(THROWN_ID_KEY);
         return nbt.isEmpty() ? null : nbt;
     }
 }

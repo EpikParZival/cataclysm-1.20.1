@@ -10,13 +10,18 @@
     "LockedCharacterSpellBookScreenSlotMixin",
     "LockedCharacterSpellBookSlotMixin",
     "ReboundFixMixin",
+    "scythe.DisabledThrownScytheAttributeMixin",
     "scythe.PinnedEntityInsideWallMixin",
     "scythe.PinnedLivingEntitySuffocationMixin",
+    "scythe.PinnedPlayerBodyRotationMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",
     "scythe.PinnedPlayerMovePacketMixin",
+    "scythe.PinnedPlayerNetworkActionMixin",
+    "scythe.PinnedScythePlayerTeleportMixin",
     "scythe.PreventPinnedPlayerActionsMixin",
     "scythe.TaggedHurlingWeaponMixin",
-    "scythe.ThrownScytheBackSlotReturnMixin"
+    "scythe.ThrownScytheBackSlotReturnMixin",
+    "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -27,6 +32,7 @@
     "ItemRendererMixin",
     "ModelLoaderMixin",
     "WorldAddParticleLongDistanceMixin",
+    "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "scythe.client.DisabledBackSlotHeldItemFeatureRendererMixin",
     "scythe.client.DisabledBackSlotHeldItemRendererMixin"
   ]
