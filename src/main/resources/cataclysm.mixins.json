@@ -21,7 +21,8 @@
     "scythe.PreventPinnedPlayerActionsMixin",
     "scythe.TaggedHurlingWeaponMixin",
     "scythe.ThrownScytheBackSlotReturnMixin",
-    "scythe.accessor.ServerPlayNetworkHandlerAccessor"
+    "scythe.accessor.ServerPlayNetworkHandlerAccessor",
+    "scythe.client.PinnedClientEntityMoveMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -36,8 +37,11 @@
     "scythe.client.DisabledBackSlotHeldItemFeatureRendererMixin",
     "scythe.client.DisabledBackSlotHeldItemRendererMixin",
     "scythe.client.PinnedCameraSubmersionMixin",
+    "scythe.client.PinnedClientBlockBreakingMixin",
     "scythe.client.PinnedClientInteractionMixin",
+    "scythe.client.PinnedClientMinecraftBlockBreakingMixin",
     "scythe.client.PinnedClientPlayerMovementMixin",
-    "scythe.client.ReturningScytheArmPoseMixin"
+    "scythe.client.ReturningScytheArmPoseMixin",
+    "scythe.client.ReturningScythePlayerModelPoseMixin"
   ]
 }
