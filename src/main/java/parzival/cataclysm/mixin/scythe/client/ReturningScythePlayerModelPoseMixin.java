@@ -7,7 +7,7 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,7 +15,7 @@ import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class ReturningScythePlayerModelPoseMixin {
-    @Shadow
+    @Unique
     public abstract PlayerEntityModel<AbstractClientPlayerEntity> getModel();
 
     @Inject(method = "setModelPose", at = @At("TAIL"), require = 0)
