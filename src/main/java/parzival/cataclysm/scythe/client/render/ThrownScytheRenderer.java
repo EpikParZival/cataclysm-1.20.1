@@ -93,9 +93,9 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
     private void applyReturningRotation(ThrownScytheEntity entity, float entityYaw, float tickDelta, MatrixStack matrices) {
         float progress = smoothStep(entity.getRecallRenderProgress(tickDelta));
 
-        float yaw = lerpDegrees(progress, entity.getStuckYaw(), 0.0F);
-        float pitch = MathHelper.lerp(progress, entity.getStuckPitch(), 0.0F);
-        float roll = MathHelper.lerp(progress, entity.getStuckRoll(), 0.0F);
+        float yaw = lerpDegrees(progress, entity.getReturnStartYaw(), 0.0F);
+        float pitch = MathHelper.lerp(progress, entity.getReturnStartPitch(), 0.0F);
+        float roll = MathHelper.lerp(progress, entity.getReturnStartRoll(), 0.0F);
 
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));

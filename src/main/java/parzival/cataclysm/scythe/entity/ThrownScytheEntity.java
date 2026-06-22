@@ -53,6 +53,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private static final TrackedData<Float> ANCHOR_X = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> ANCHOR_Y = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> ANCHOR_Z = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> RETURN_START_YAW = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> RETURN_START_PITCH = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> RETURN_START_ROLL = DataTracker.registerData(ThrownScytheEntity.class, TrackedDataHandlerRegistry.FLOAT);
 
     private static final int RENDER_STATE_FLYING = 0;
     private static final int RENDER_STATE_STUCK = 1;
@@ -120,6 +123,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.dataTracker.startTracking(ANCHOR_X, 0.0F);
         this.dataTracker.startTracking(ANCHOR_Y, 0.0F);
         this.dataTracker.startTracking(ANCHOR_Z, 0.0F);
+        this.dataTracker.startTracking(RETURN_START_YAW, 0.0F);
+        this.dataTracker.startTracking(RETURN_START_PITCH, 0.0F);
+        this.dataTracker.startTracking(RETURN_START_ROLL, 0.0F);
     }
 
     private void setThrownStack(ItemStack thrownStack) {
@@ -207,11 +213,17 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     public void startRecall() {
         if (recalling) return;
 
+        captureReturnStartRotation();
+
         if (!inGround && !hasPinnedEntities()) {
             setStuckData(getStuckFace(), getYaw(), getPitch(), 0.0F);
         }
 
         recalling = true;
+        PlayerEntity owner = getReturningOwner();
+        if (!getWorld().isClient && owner != null) {
+            ScytheBackSlotHelper.markMatchingSourceRecalling(owner, getStack());
+        }
         releasePinned();
         setRenderState(RENDER_STATE_RETURNING);
 
@@ -226,6 +238,16 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         ticksInAir = 0;
         recallRenderTicks = 0;
 
+    }
+
+    private void captureReturnStartRotation() {
+        float yaw = (inGround || hasPinnedEntities()) ? getStuckYaw() : getYaw();
+        float pitch = (inGround || hasPinnedEntities()) ? getStuckPitch() : getPitch();
+        float roll = (inGround || hasPinnedEntities()) ? getStuckRoll() : 0.0F;
+
+        this.dataTracker.set(RETURN_START_YAW, yaw);
+        this.dataTracker.set(RETURN_START_PITCH, pitch);
+        this.dataTracker.set(RETURN_START_ROLL, roll);
     }
 
     private void setStuckData(Direction face, float yaw, float pitch, float roll) {
@@ -984,6 +1006,18 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         return MathHelper.clamp((recallRenderTicks + tickDelta) / 8.0F, 0.0F, 1.0F);
     }
 
+    public float getReturnStartYaw() {
+        return this.dataTracker.get(RETURN_START_YAW);
+    }
+
+    public float getReturnStartPitch() {
+        return this.dataTracker.get(RETURN_START_PITCH);
+    }
+
+    public float getReturnStartRoll() {
+        return this.dataTracker.get(RETURN_START_ROLL);
+    }
+
     @Override
     public void writeCustomDataToNbt(NbtCompound tag) {
         super.writeCustomDataToNbt(tag);
@@ -998,6 +1032,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         tag.putFloat("StuckYaw", this.dataTracker.get(STUCK_YAW));
         tag.putFloat("StuckPitch", this.dataTracker.get(STUCK_PITCH));
         tag.putFloat("StuckRoll", this.dataTracker.get(STUCK_ROLL));
+        tag.putFloat("ReturnStartYaw", this.dataTracker.get(RETURN_START_YAW));
+        tag.putFloat("ReturnStartPitch", this.dataTracker.get(RETURN_START_PITCH));
+        tag.putFloat("ReturnStartRoll", this.dataTracker.get(RETURN_START_ROLL));
         tag.putInt("ReturnSlot", returnHotbarSlot);
         tag.putFloat("Spin", spin);
         tag.putInt("RenderState", getRenderState());
@@ -1042,6 +1079,9 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
         this.dataTracker.set(STUCK_YAW, tag.getFloat("StuckYaw"));
         this.dataTracker.set(STUCK_PITCH, tag.getFloat("StuckPitch"));
         this.dataTracker.set(STUCK_ROLL, tag.getFloat("StuckRoll"));
+        this.dataTracker.set(RETURN_START_YAW, tag.contains("ReturnStartYaw") ? tag.getFloat("ReturnStartYaw") : tag.getFloat("StuckYaw"));
+        this.dataTracker.set(RETURN_START_PITCH, tag.contains("ReturnStartPitch") ? tag.getFloat("ReturnStartPitch") : tag.getFloat("StuckPitch"));
+        this.dataTracker.set(RETURN_START_ROLL, tag.contains("ReturnStartRoll") ? tag.getFloat("ReturnStartRoll") : tag.getFloat("StuckRoll"));
         returnHotbarSlot = tag.contains("ReturnSlot") ? tag.getInt("ReturnSlot") : -1;
         spin = tag.contains("Spin") ? tag.getFloat("Spin") : 0f;
         if (tag.contains("RenderState")) {

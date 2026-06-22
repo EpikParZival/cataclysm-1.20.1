@@ -36,6 +36,10 @@ public abstract class PinnedClientPlayerMovementMixin {
         if (player.input != null) {
             player.input.movementForward = 0.0F;
             player.input.movementSideways = 0.0F;
+            player.input.pressingForward = false;
+            player.input.pressingBack = false;
+            player.input.pressingLeft = false;
+            player.input.pressingRight = false;
             player.input.jumping = false;
             player.input.sneaking = false;
         }

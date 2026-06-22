@@ -15,6 +15,7 @@ public final class ScytheBackSlotHelper {
     private static final String THROWN_DISABLED_KEY = "CataclysmScytheThrown";
     private static final String THROWN_ID_KEY = "CataclysmScytheThrowId";
     private static final String RETURN_POSE_TICKS_KEY = "CataclysmScytheReturnPoseTicks";
+    private static final String RECALLING_KEY = "CataclysmScytheRecalling";
     private static final int RETURN_POSE_TICKS = 10;
 
     private ScytheBackSlotHelper() {
@@ -34,6 +35,14 @@ public final class ScytheBackSlotHelper {
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty() || isThrownDisabledStack(backWeapon)) return false;
         return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
+    }
+
+    public static boolean isHoldingDisabledBackWeapon(PlayerEntity player) {
+        if (!hasBackSlot(player)) return false;
+        ItemStack backWeapon = getBackWeapon(player);
+        return !backWeapon.isEmpty()
+                && isThrownDisabledStack(backWeapon)
+                && ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
     }
 
     public static boolean isHoldingSameBackWeapon(PlayerEntity player, ItemStack stack) {
@@ -170,6 +179,16 @@ public final class ScytheBackSlotHelper {
         return isThrownDisabledStack(renderedStack);
     }
 
+    public static boolean shouldUseRecallArmPose(ItemStack stack) {
+        return isThrownRecallingStack(stack) || shouldKeepReturnArmPose(stack);
+    }
+
+    public static boolean isThrownRecallingStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return false;
+        NbtCompound nbt = stack.getNbt();
+        return nbt != null && nbt.getBoolean(RECALLING_KEY);
+    }
+
     public static boolean isThrownDisabledStack(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return false;
         NbtCompound nbt = stack.getNbt();
@@ -184,6 +203,7 @@ public final class ScytheBackSlotHelper {
         if (stack == null || stack.isEmpty()) return;
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putBoolean(THROWN_DISABLED_KEY, true);
+        nbt.remove(RECALLING_KEY);
         if (throwId != null) {
             nbt.putUuid(THROWN_ID_KEY, throwId);
         }
@@ -197,6 +217,7 @@ public final class ScytheBackSlotHelper {
 
         nbt.remove(THROWN_DISABLED_KEY);
         nbt.remove(THROWN_ID_KEY);
+        nbt.remove(RECALLING_KEY);
 
         if (nbt.isEmpty()) {
             stack.setNbt(null);
@@ -206,6 +227,38 @@ public final class ScytheBackSlotHelper {
     public static void finishReturnedStack(ItemStack stack) {
         clearThrownMarker(stack);
         markReturnPose(stack, RETURN_POSE_TICKS);
+    }
+
+    public static void markMatchingSourceRecalling(PlayerEntity player, ItemStack thrownStack) {
+        if (player == null || thrownStack == null || thrownStack.isEmpty()) return;
+
+        if (hasBackSlot(player)) {
+            ItemStack backWeapon = getBackWeapon(player);
+            if (matchesThrownSource(backWeapon, thrownStack)) {
+                markRecalling(backWeapon);
+                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+            }
+        }
+
+        ItemStack offhand = player.getOffHandStack();
+        if (matchesThrownSource(offhand, thrownStack)) {
+            markRecalling(offhand);
+            player.setStackInHand(Hand.OFF_HAND, offhand);
+        }
+
+        for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
+            ItemStack slotStack = player.getInventory().getStack(slot);
+            if (matchesThrownSource(slotStack, thrownStack)) {
+                markRecalling(slotStack);
+                player.getInventory().setStack(slot, slotStack);
+            }
+        }
+    }
+
+    private static void markRecalling(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        if (!isThrownDisabledStack(stack)) return;
+        stack.getOrCreateNbt().putBoolean(RECALLING_KEY, true);
     }
 
     public static boolean shouldKeepReturnArmPose(ItemStack stack) {
@@ -271,6 +324,7 @@ public final class ScytheBackSlotHelper {
         copy.remove(THROWN_DISABLED_KEY);
         copy.remove(THROWN_ID_KEY);
         copy.remove(RETURN_POSE_TICKS_KEY);
+        copy.remove(RECALLING_KEY);
         return copy.isEmpty() ? null : copy;
     }
 }
