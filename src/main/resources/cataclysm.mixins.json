@@ -3,10 +3,10 @@
   "package": "parzival.cataclysm.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "ExampleMixin",
     "ArsenalDropFixMixin",
     "CharacterSpellBookPersistenceMixin",
     "DragonEggItemEntityMixin",
-    "ExampleMixin",
     "LockedCharacterSpellBookScreenSlotMixin",
     "LockedCharacterSpellBookSlotMixin",
     "ReboundFixMixin",
@@ -21,8 +21,7 @@
     "scythe.PreventPinnedPlayerActionsMixin",
     "scythe.TaggedHurlingWeaponMixin",
     "scythe.ThrownScytheBackSlotReturnMixin",
-    "scythe.accessor.ServerPlayNetworkHandlerAccessor",
-    "scythe.client.PinnedClientEntityMoveMixin"
+    "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -42,6 +41,7 @@
     "scythe.client.PinnedClientMinecraftBlockBreakingMixin",
     "scythe.client.PinnedClientPlayerMovementMixin",
     "scythe.client.ReturningScytheArmPoseMixin",
-    "scythe.client.ReturningScythePlayerModelPoseMixin"
+    "scythe.client.ReturningScythePlayerModelPoseMixin",
+    "scythe.client.PinnedClientEntityMoveMixin"
   ]
 }
