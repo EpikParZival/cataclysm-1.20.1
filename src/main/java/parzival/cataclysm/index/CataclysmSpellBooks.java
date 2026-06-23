@@ -12,8 +12,8 @@ public final class CataclysmSpellBooks {
 
     public static void register() {
         var books = List.of(
-                "rafiu",
                 "parzival",
+                "rafiu",
                 "grand",
                 "mackenzie",
                 "valtr",
