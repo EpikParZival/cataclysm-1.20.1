@@ -3,24 +3,21 @@
   "package": "parzival.cataclysm.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "ExampleMixin",
     "ArsenalDropFixMixin",
     "CharacterSpellBookPersistenceMixin",
     "DragonEggItemEntityMixin",
+    "ExampleMixin",
     "LockedCharacterSpellBookScreenSlotMixin",
     "LockedCharacterSpellBookSlotMixin",
     "ReboundFixMixin",
-    "scythe.DisabledThrownScytheAttributeMixin",
+    "scythe.DisabledThrownScytheItemStackMixin",
     "scythe.PinnedEntityInsideWallMixin",
     "scythe.PinnedLivingEntitySuffocationMixin",
-    "scythe.PinnedPlayerBodyRotationMixin",
+    "scythe.PinnedPlayerEntityMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",
-    "scythe.PinnedPlayerMovePacketMixin",
-    "scythe.PinnedPlayerNetworkActionMixin",
-    "scythe.PinnedScythePlayerTeleportMixin",
-    "scythe.PreventPinnedPlayerActionsMixin",
+    "scythe.PinnedPlayerNetworkHandlerMixin",
     "scythe.TaggedHurlingWeaponMixin",
-    "scythe.ThrownScytheBackSlotReturnMixin",
+    "scythe.ThrownScytheEntityMixin",
     "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],
   "injectors": {
@@ -33,15 +30,13 @@
     "ModelLoaderMixin",
     "WorldAddParticleLongDistanceMixin",
     "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
-    "scythe.client.DisabledBackSlotHeldItemFeatureRendererMixin",
     "scythe.client.DisabledBackSlotHeldItemRendererMixin",
+    "scythe.client.HeldItemRendererScytheMixin",
     "scythe.client.PinnedCameraSubmersionMixin",
-    "scythe.client.PinnedClientBlockBreakingMixin",
+    "scythe.client.PinnedClientEntityMoveMixin",
     "scythe.client.PinnedClientInteractionMixin",
     "scythe.client.PinnedClientMinecraftBlockBreakingMixin",
     "scythe.client.PinnedClientPlayerMovementMixin",
-    "scythe.client.ReturningScytheArmPoseMixin",
-    "scythe.client.ReturningScythePlayerModelPoseMixin",
-    "scythe.client.PinnedClientEntityMoveMixin"
+    "scythe.client.ReturningScythePlayerModelPoseMixin"
   ]
 }

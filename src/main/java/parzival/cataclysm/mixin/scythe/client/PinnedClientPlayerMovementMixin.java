@@ -1,11 +1,13 @@
 package parzival.cataclysm.mixin.scythe.client;
 
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.ScythePinning;
 
 @Mixin(ClientPlayerEntity.class)
@@ -19,9 +21,12 @@ public abstract class PinnedClientPlayerMovementMixin {
 
     @SuppressWarnings("ConstantValue")
     @Inject(method = "tick", at = @At("TAIL"))
-    private void cataclysm$freezePinnedLocalBodyAfterTick(CallbackInfo ci) {
+    private void cataclysm$freezePinnedLocalBodyAfterTickAndTickReturnPose(CallbackInfo ci) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
         cataclysm$freezePinnedClientPlayer(player);
+        cataclysm$tickPose(player.getMainHandStack());
+        cataclysm$tickPose(player.getOffHandStack());
+        cataclysm$tickPose(ScytheBackSlotHelper.getBackWeapon(player));
     }
 
     @SuppressWarnings("ConstantValue")
@@ -70,6 +75,8 @@ public abstract class PinnedClientPlayerMovementMixin {
         player.setSneaking(false);
         player.setSwimming(false);
         player.setJumping(false);
+        player.handSwinging = false;
+        player.limbAnimator.setSpeed(0.0F);
         player.setNoGravity(true);
         player.noClip = true;
         player.refreshPositionAndAngles(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
@@ -80,5 +87,11 @@ public abstract class PinnedClientPlayerMovementMixin {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
+    }
+
+    private void cataclysm$tickPose(ItemStack stack) {
+        if (ScytheBackSlotHelper.shouldKeepReturnArmPose(stack)) {
+            ScytheBackSlotHelper.tickReturnArmPose(stack);
+        }
     }
 }

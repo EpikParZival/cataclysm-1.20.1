@@ -1,5 +1,9 @@
 package parzival.cataclysm.mixin.scythe;
 
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -12,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import parzival.cataclysm.scythe.ScythePinning;
 
 @Mixin(ServerPlayNetworkHandler.class)
-public abstract class PinnedPlayerMovePacketMixin {
+public abstract class PinnedPlayerNetworkHandlerMixin {
     @Shadow public ServerPlayerEntity player;
 
     @Inject(method = "onPlayerMove", at = @At("HEAD"), cancellable = true)
@@ -36,13 +40,48 @@ public abstract class PinnedPlayerMovePacketMixin {
         player.setJumping(false);
         player.setNoGravity(true);
         player.noClip = true;
-
         player.refreshPositionAndAngles(pinnedPosition.x, pinnedPosition.y, pinnedPosition.z, clampedYaw, clampedPitch);
         player.bodyYaw = bodyYaw;
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
+        ci.cancel();
+    }
 
+    @Inject(method = "onPlayerInteractItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedItemUse(PlayerInteractItemC2SPacket packet, CallbackInfo ci) {
+        if (ScythePinning.isPlayerPinned(player)) {
+            player.clearActiveItem();
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "onPlayerInteractBlock", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedBlockUse(PlayerInteractBlockC2SPacket packet, CallbackInfo ci) {
+        if (ScythePinning.isPlayerPinned(player)) {
+            player.clearActiveItem();
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "onPlayerInteractEntity", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedEntityUse(PlayerInteractEntityC2SPacket packet, CallbackInfo ci) {
+        if (ScythePinning.isPlayerPinned(player)) {
+            player.clearActiveItem();
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "onPlayerAction", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$blockPinnedPlayerActions(PlayerActionC2SPacket packet, CallbackInfo ci) {
+        if (!ScythePinning.isPlayerPinned(player)) return;
+
+        PlayerActionC2SPacket.Action action = packet.getAction();
+        if (action == PlayerActionC2SPacket.Action.DROP_ITEM || action == PlayerActionC2SPacket.Action.DROP_ALL_ITEMS) {
+            return;
+        }
+
+        player.clearActiveItem();
         ci.cancel();
     }
 }

@@ -16,7 +16,6 @@ public final class ScytheBackSlotHelper {
     private static final String THROWN_ID_KEY = "CataclysmScytheThrowId";
     private static final String RETURN_POSE_TICKS_KEY = "CataclysmScytheReturnPoseTicks";
     private static final String RECALLING_KEY = "CataclysmScytheRecalling";
-    private static final int RETURN_POSE_TICKS = 10;
 
     private ScytheBackSlotHelper() {
     }
@@ -110,6 +109,7 @@ public final class ScytheBackSlotHelper {
 
     private static boolean restoreBackSlot(PlayerEntity player, ItemStack returningStack) {
         if (!hasBackSlot(player)) return false;
+
         ItemStack backWeapon = getBackWeapon(player);
         if (!matchesThrownSource(backWeapon, returningStack)) return false;
 
@@ -180,7 +180,7 @@ public final class ScytheBackSlotHelper {
     }
 
     public static boolean shouldUseRecallArmPose(ItemStack stack) {
-        return isThrownRecallingStack(stack) || shouldKeepReturnArmPose(stack);
+        return isThrownRecallingStack(stack);
     }
 
     public static boolean isThrownRecallingStack(ItemStack stack) {
@@ -201,9 +201,12 @@ public final class ScytheBackSlotHelper {
 
     public static void markStackThrown(ItemStack stack, UUID throwId) {
         if (stack == null || stack.isEmpty()) return;
+
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putBoolean(THROWN_DISABLED_KEY, true);
         nbt.remove(RECALLING_KEY);
+        nbt.remove(RETURN_POSE_TICKS_KEY);
+
         if (throwId != null) {
             nbt.putUuid(THROWN_ID_KEY, throwId);
         }
@@ -218,6 +221,7 @@ public final class ScytheBackSlotHelper {
         nbt.remove(THROWN_DISABLED_KEY);
         nbt.remove(THROWN_ID_KEY);
         nbt.remove(RECALLING_KEY);
+        nbt.remove(RETURN_POSE_TICKS_KEY);
 
         if (nbt.isEmpty()) {
             stack.setNbt(null);
@@ -226,7 +230,6 @@ public final class ScytheBackSlotHelper {
 
     public static void finishReturnedStack(ItemStack stack) {
         clearThrownMarker(stack);
-        markReturnPose(stack, RETURN_POSE_TICKS);
     }
 
     public static void markMatchingSourceRecalling(PlayerEntity player, ItemStack thrownStack) {
@@ -262,35 +265,24 @@ public final class ScytheBackSlotHelper {
     }
 
     public static boolean shouldKeepReturnArmPose(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return false;
-        NbtCompound nbt = stack.getNbt();
-        return nbt != null && nbt.getInt(RETURN_POSE_TICKS_KEY) > 0;
+        return false;
     }
 
     public static void tickReturnArmPose(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return;
+
         NbtCompound nbt = stack.getNbt();
         if (nbt == null) return;
 
-        int ticks = nbt.getInt(RETURN_POSE_TICKS_KEY);
-        if (ticks <= 0) {
-            nbt.remove(RETURN_POSE_TICKS_KEY);
-        } else {
-            nbt.putInt(RETURN_POSE_TICKS_KEY, ticks - 1);
-        }
-
+        nbt.remove(RETURN_POSE_TICKS_KEY);
         if (nbt.isEmpty()) {
             stack.setNbt(null);
         }
     }
 
-    private static void markReturnPose(ItemStack stack, int ticks) {
-        if (stack == null || stack.isEmpty() || ticks <= 0) return;
-        stack.getOrCreateNbt().putInt(RETURN_POSE_TICKS_KEY, ticks);
-    }
-
     public static UUID getThrowId(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
+
         NbtCompound nbt = stack.getNbt();
         if (nbt == null || !nbt.containsUuid(THROWN_ID_KEY)) return null;
         return nbt.getUuid(THROWN_ID_KEY);
