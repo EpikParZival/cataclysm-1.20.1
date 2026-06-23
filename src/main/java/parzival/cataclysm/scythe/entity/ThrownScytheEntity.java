@@ -493,7 +493,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
             float pitch = jumps >= escape.jumpsToEscape
                     ? escape.escapedNotePitch
                     : clamp(escape.firstNotePitch + (milestone * escape.notePitchStep), 0.5F, 2.0F);
-            getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.9F, pitch);
+            if (player instanceof ServerPlayerEntity serverPlayer) serverPlayer.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.9F, pitch);
 
             scytheLoosenDistance = Math.min(pinning.maximumScytheLoosenDistance, scytheLoosenDistance + pinning.scytheLoosenDistancePerSound);
             breakFreeJitterTicksRemaining = Math.max(0, pinning.breakFreeJitterTicks);

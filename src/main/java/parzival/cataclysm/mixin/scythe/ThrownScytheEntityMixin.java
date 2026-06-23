@@ -1,13 +1,20 @@
 package parzival.cataclysm.mixin.scythe;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -40,7 +47,8 @@ import java.util.function.Predicate;
         "UnresolvedMixinReference",
         "InvalidInjectorMethodSignature",
         "MixinAnnotationTarget",
-        "ConstantValue"
+        "ConstantValue",
+        "unchecked"
 })
 @Mixin(value = ThrownScytheEntity.class, remap = false)
 public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
@@ -80,6 +88,9 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
 
     @Unique
     private final Map<UUID, Integer> cataclysm$escapeInputCooldowns = new java.util.HashMap<>();
+
+    @Unique
+    private final Map<UUID, Integer> cataclysm$pendingEscapeFeedbackJumps = new java.util.HashMap<>();
 
     @Override
     public void cataclysm$restorePinnedPlayer(ServerPlayerEntity player, Vec3d position) {
@@ -265,7 +276,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
 
     @Dynamic
     @Inject(method = "pinEntity", at = @At("TAIL"), require = 0, remap = false)
-    private void cataclysm$playPinImpactSound(LivingEntity entity, BlockPos wallPos, Direction wallFace, int wallHeight, CallbackInfo ci) {
+    private void cataclysm$playPinImpactSoundAndParticles(LivingEntity entity, BlockPos wallPos, Direction wallFace, int wallHeight, CallbackInfo ci) {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
         if (scythe.getWorld().isClient) return;
 
@@ -290,6 +301,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                 0.35F,
                 1.6F
         );
+
+        cataclysm$spawnPinParticles(scythe, entity);
     }
 
     @Dynamic
@@ -301,11 +314,13 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         int now = player.age;
         int last = cataclysm$escapeInputCooldowns.getOrDefault(uuid, -20);
         if (last == now) {
+            cataclysm$pendingEscapeFeedbackJumps.remove(uuid);
             ci.cancel();
             return;
         }
 
         cataclysm$escapeInputCooldowns.put(uuid, now);
+        cataclysm$pendingEscapeFeedbackJumps.put(uuid, pinnedEscapeJumps.getOrDefault(uuid, 0) + 1);
     }
 
     @Dynamic
@@ -314,14 +329,16 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         if (player == null) return;
 
         UUID uuid = player.getUuid();
-        int jumps = pinnedEscapeJumps.getOrDefault(uuid, 0);
+        Integer predictedJumps = cataclysm$pendingEscapeFeedbackJumps.remove(uuid);
+        int jumps = predictedJumps == null ? pinnedEscapeJumps.getOrDefault(uuid, 0) : predictedJumps;
         if (jumps <= 0) return;
 
         ScytheHurlingConfig config = ScytheHurlingConfig.get();
         int jumpsToEscape = Math.max(1, config.escape.jumpsToEscape);
         int soundInterval = MathHelper.clamp(config.escape.jumpSoundInterval, 1, jumpsToEscape);
         double progress = MathHelper.clamp(jumps / (double) jumpsToEscape, 0.0D, 1.0D);
-        boolean intervalMoved = jumps % soundInterval == 0 || jumps >= jumpsToEscape;
+        boolean escaped = jumps >= jumpsToEscape;
+        boolean intervalMoved = jumps % soundInterval == 0 || escaped;
 
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
 
@@ -344,10 +361,13 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                         config.escape.breakFreeCrunchVolume,
                         config.escape.breakFreeCrunchPitch
                 );
+
+                if (player instanceof ServerPlayerEntity serverPlayer) {
+                    cataclysm$playLocalSound(serverPlayer, SoundEvents.ENTITY_WITHER_BREAK_BLOCK, config.escape.breakFreeCrunchVolume, config.escape.breakFreeCrunchPitch);
+                }
             }
 
             if (config.escape.playBreakFreeWorldSound) {
-                boolean escaped = jumps >= jumpsToEscape;
                 scythe.getWorld().playSound(
                         null,
                         player.getX(),
@@ -358,7 +378,22 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                         escaped ? config.escape.breakFreeFinalWorldSoundVolume : config.escape.breakFreeIntervalWorldSoundVolume,
                         escaped ? config.escape.breakFreeFinalWorldSoundPitch : config.escape.breakFreeIntervalWorldSoundPitch
                 );
+
+                if (escaped) {
+                    scythe.getWorld().playSound(
+                            null,
+                            player.getX(),
+                            player.getY(),
+                            player.getZ(),
+                            SoundEvents.ENTITY_WITHER_BREAK_BLOCK,
+                            SoundCategory.PLAYERS,
+                            Math.max(config.escape.breakFreeFinalWorldSoundVolume, 1.0F),
+                            0.85F
+                    );
+                }
             }
+
+            cataclysm$spawnBreakFreeParticles(scythe, player, progress, escaped);
         }
     }
 
@@ -388,5 +423,88 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
+    }
+
+    @Unique
+    private void cataclysm$playLocalSound(ServerPlayerEntity player, SoundEvent sound, float volume, float pitch) {
+        player.networkHandler.sendPacket(new PlaySoundS2CPacket(
+                Registries.SOUND_EVENT.getEntry(sound),
+                SoundCategory.PLAYERS,
+                player.getX(),
+                player.getY(),
+                player.getZ(),
+                volume,
+                pitch,
+                player.getWorld().getRandom().nextLong()
+        ));
+    }
+
+    @Unique
+    private void cataclysm$spawnPinParticles(ThrownScytheEntity scythe, LivingEntity entity) {
+        if (!(scythe.getWorld() instanceof ServerWorld serverWorld)) return;
+
+        double x = scythe.getX();
+        double y = scythe.getY();
+        double z = scythe.getZ();
+
+        serverWorld.spawnParticles(ParticleTypes.CRIT, x, y, z, 14, 0.18D, 0.18D, 0.18D, 0.08D);
+        serverWorld.spawnParticles(ParticleTypes.POOF, x, y, z, 10, 0.15D, 0.15D, 0.15D, 0.04D);
+
+        BlockPos particleBlockPos = stuckPos != null ? stuckPos : BlockPos.ofFloored(scythe.getPos());
+        BlockState state = serverWorld.getBlockState(particleBlockPos);
+        if (!state.isAir()) {
+            serverWorld.spawnParticles(
+                    new BlockStateParticleEffect(ParticleTypes.BLOCK, state),
+                    x,
+                    y,
+                    z,
+                    18,
+                    0.22D,
+                    0.22D,
+                    0.22D,
+                    0.05D
+            );
+        }
+
+        if (entity != null) {
+            serverWorld.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, entity.getX(), entity.getBodyY(0.55D), entity.getZ(), 5, 0.18D, 0.25D, 0.18D, 0.04D);
+        }
+    }
+
+    @Unique
+    private void cataclysm$spawnBreakFreeParticles(ThrownScytheEntity scythe, PlayerEntity player, double progress, boolean escaped) {
+        if (!(scythe.getWorld() instanceof ServerWorld serverWorld)) return;
+
+        double x = player.getX();
+        double y = player.getBodyY(0.55D);
+        double z = player.getZ();
+        double spread = escaped ? 0.42D : 0.18D + (0.16D * progress);
+        int critCount = escaped ? 28 : 8 + (int) Math.round(10.0D * progress);
+        int poofCount = escaped ? 24 : 5 + (int) Math.round(8.0D * progress);
+
+        serverWorld.spawnParticles(ParticleTypes.CRIT, x, y, z, critCount, spread, spread * 0.7D, spread, 0.10D);
+        serverWorld.spawnParticles(ParticleTypes.POOF, x, y, z, poofCount, spread, spread * 0.55D, spread, 0.06D);
+
+        if (stuckPos != null) {
+            BlockState state = serverWorld.getBlockState(stuckPos);
+            if (!state.isAir()) {
+                serverWorld.spawnParticles(
+                        new BlockStateParticleEffect(ParticleTypes.BLOCK, state),
+                        scythe.getX(),
+                        scythe.getY(),
+                        scythe.getZ(),
+                        escaped ? 32 : 10,
+                        escaped ? 0.35D : 0.18D,
+                        escaped ? 0.35D : 0.18D,
+                        escaped ? 0.35D : 0.18D,
+                        escaped ? 0.08D : 0.04D
+                );
+            }
+        }
+
+        if (escaped) {
+            serverWorld.spawnParticles(ParticleTypes.CLOUD, x, y, z, 18, 0.35D, 0.25D, 0.35D, 0.08D);
+            serverWorld.spawnParticles(ParticleTypes.EXPLOSION, scythe.getX(), scythe.getY(), scythe.getZ(), 2, 0.08D, 0.08D, 0.08D, 0.0D);
+        }
     }
 }
