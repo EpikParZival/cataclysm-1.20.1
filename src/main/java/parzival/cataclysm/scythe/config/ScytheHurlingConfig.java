@@ -172,7 +172,7 @@ public final class ScytheHurlingConfig {
         public double scytheLoosenDistancePerSound = 0.025D;
         public double maximumScytheLoosenDistance = 0.25D;
         public double maximumPinnedHeadTurnDegrees = 30.0D;
-        public double maximumPinnedHeadPitchUpDegrees = 40.0D;
+        public double maximumPinnedHeadPitchUpDegrees = 25.0D;
         public double maximumPinnedHeadPitchDownDegrees = 40.0D;
         public double pinnedBodyYawNorth = 180.0D;
         public double pinnedBodyYawSouth = 0.0D;
