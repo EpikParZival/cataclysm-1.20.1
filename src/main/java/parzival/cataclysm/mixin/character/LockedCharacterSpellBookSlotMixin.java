@@ -1,6 +1,8 @@
 package parzival.cataclysm.mixin.character;
 
 import dev.emi.trinkets.api.TrinketInventory;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,8 +17,11 @@ public abstract class LockedCharacterSpellBookSlotMixin {
     private void cataclysm$blockSplitRemoval(int slot, int amount, CallbackInfoReturnable<ItemStack> cir) {
         TrinketInventory inventory = (TrinketInventory) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookInventory(inventory)
-                && !CharacterSpellBookAssigner.isInternalBookMutation()) {
+        if (CharacterSpellBookAssigner.isInternalBookMutation()) {
+            return;
+        }
+
+        if (isLockedAssignedBook(inventory, slot)) {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
@@ -25,8 +30,11 @@ public abstract class LockedCharacterSpellBookSlotMixin {
     private void cataclysm$blockWholeRemoval(int slot, CallbackInfoReturnable<ItemStack> cir) {
         TrinketInventory inventory = (TrinketInventory) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookInventory(inventory)
-                && !CharacterSpellBookAssigner.isInternalBookMutation()) {
+        if (CharacterSpellBookAssigner.isInternalBookMutation()) {
+            return;
+        }
+
+        if (isLockedAssignedBook(inventory, slot)) {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
@@ -35,9 +43,48 @@ public abstract class LockedCharacterSpellBookSlotMixin {
     private void cataclysm$blockExternalSet(int slot, ItemStack stack, CallbackInfo ci) {
         TrinketInventory inventory = (TrinketInventory) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookInventory(inventory)
-                && !CharacterSpellBookAssigner.isInternalBookMutation()) {
+        if (CharacterSpellBookAssigner.isInternalBookMutation()) {
+            return;
+        }
+
+        if (!CharacterSpellBookAssigner.shouldLockCharacterSpellBookInventory(inventory)) {
+            return;
+        }
+
+        if (slot < 0 || slot >= inventory.size()) {
+            return;
+        }
+
+        Entity entity = inventory.getComponent().getEntity();
+        if (!(entity instanceof PlayerEntity player)) {
+            return;
+        }
+
+        ItemStack currentStack = inventory.getStack(slot);
+
+        if (CharacterSpellBookAssigner.isAssignedCharacterBook(stack, player)) {
+            return;
+        }
+
+        if (CharacterSpellBookAssigner.isAssignedCharacterBook(currentStack, player)) {
             ci.cancel();
         }
+    }
+
+    private boolean isLockedAssignedBook(TrinketInventory inventory, int slot) {
+        if (!CharacterSpellBookAssigner.shouldLockCharacterSpellBookInventory(inventory)) {
+            return false;
+        }
+
+        if (slot < 0 || slot >= inventory.size()) {
+            return false;
+        }
+
+        Entity entity = inventory.getComponent().getEntity();
+        if (!(entity instanceof PlayerEntity player)) {
+            return false;
+        }
+
+        return CharacterSpellBookAssigner.isAssignedCharacterBook(inventory.getStack(slot), player);
     }
 }
