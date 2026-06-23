@@ -24,14 +24,11 @@ public abstract class CharacterSpellBookPersistenceMixin {
     }
 
     @Inject(method = "dropSelectedItem", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$deleteInventoryCopyInsteadOfDroppingIt(boolean entireStack, CallbackInfoReturnable<ItemStack> cir) {
+    private void cataclysm$blockDroppingAssignedBook(boolean entireStack, CallbackInfoReturnable<ItemStack> cir) {
         PlayerInventory inventory = (PlayerInventory) (Object) this;
         PlayerEntity player = inventory.player;
-        ItemStack selectedStack = inventory.getMainHandStack();
 
-        if (CharacterSpellBookAssigner.isAssignedCharacterBook(selectedStack, player)) {
-            inventory.setStack(inventory.selectedSlot, ItemStack.EMPTY);
-            inventory.markDirty();
+        if (CharacterSpellBookAssigner.isAssignedCharacterBook(inventory.getMainHandStack(), player)) {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
