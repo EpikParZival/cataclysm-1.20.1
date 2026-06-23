@@ -2,6 +2,7 @@ package parzival.cataclysm.mixin.character;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +16,17 @@ public abstract class LockedCharacterSpellBookScreenHandlerMixin {
     private void cataclysm$blockLockedCharacterBookClicks(int slotIndex, int button, SlotActionType actionType, PlayerEntity player, CallbackInfo ci) {
         ScreenHandler handler = (ScreenHandler) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldBlockCharacterSpellBookSlotClick(handler, slotIndex, button, actionType, player)) {
+        if (CharacterSpellBookAssigner.isInternalBookMutation()) {
+            return;
+        }
+
+        if (slotIndex < 0 || slotIndex >= handler.slots.size()) {
+            return;
+        }
+
+        Slot slot = handler.slots.get(slotIndex);
+
+        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot)) {
             ci.cancel();
         }
     }
