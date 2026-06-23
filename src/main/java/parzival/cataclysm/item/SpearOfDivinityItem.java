@@ -12,7 +12,6 @@ import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.entity.SpearOfDivinityEntity;
 
 public class SpearOfDivinityItem extends AnchorbladeItem {
 

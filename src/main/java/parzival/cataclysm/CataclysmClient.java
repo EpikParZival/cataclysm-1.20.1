@@ -37,7 +37,6 @@ public class CataclysmClient implements ClientModInitializer {
         );
 
         BloodsparkRodBeamRenderer.init();
-        EntityRendererRegistry.register(CataclysmEntities.SPEAR_OF_DIVINITY_ENTITY, SpearOfDivinityEntityRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.PRINCES_GUARD, VindicatorEntityRenderer::new);
