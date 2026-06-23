@@ -18,7 +18,6 @@ public final class ScytheHurlingConfig {
     private static long lastKnownModifiedMillis = -1L;
 
     public int configVersion = 6;
-
     public Pinning pinning = new Pinning();
     public Escape escape = new Escape();
     public Stage throwing = Stage.throwingDefaults();
@@ -55,7 +54,6 @@ public final class ScytheHurlingConfig {
 
     private static ScytheHurlingConfig load() {
         ScytheHurlingConfig config = null;
-
         try {
             if (Files.exists(CONFIG_PATH)) {
                 try (Reader reader = Files.newBufferedReader(CONFIG_PATH)) {
@@ -103,7 +101,7 @@ public final class ScytheHurlingConfig {
         boolean migratePinningDefaults = configVersion < 3;
         boolean migratePinnedHeadDefaults = configVersion < 4;
         boolean migrateBodyAndReturnDefaults = configVersion < 5;
-        boolean migrateRequestedPinnedDefaults = configVersion < 6;
+        boolean migrateBreakFreeDefaults = configVersion < 6;
 
         if (pinning == null) pinning = new Pinning();
         if (escape == null) escape = new Escape();
@@ -130,8 +128,8 @@ public final class ScytheHurlingConfig {
 
         if (migratePinnedHeadDefaults) {
             pinning.maximumPinnedHeadTurnDegrees = 30.0D;
-            pinning.breakFreeJitterDistance = 0.1D;
-            pinning.breakFreeJitterTicks = 5;
+            pinning.breakFreeJitterDistance = 0.2D;
+            pinning.breakFreeJitterTicks = 3;
         }
 
         if (migrateBodyAndReturnDefaults) {
@@ -144,31 +142,11 @@ public final class ScytheHurlingConfig {
             returning.spinDegreesPerTick = 0.0F;
         }
 
-
-        if (migrateRequestedPinnedDefaults) {
-            pinning.pinnedScytheDistanceFromWall = 0.23D;
-            pinning.pinnedScytheHeightMultiplier = 0.72D;
-            pinning.pinnedScytheMaxHeightOffset = 1.0D;
-            pinning.pinnedEntityWallGap = -0.14D;
-            pinning.minimumPinnableHeight = 1.5D;
-            pinning.maximumPinnableHeight = 3.0D;
-            pinning.maximumPinnableWidth = 1.0D;
-            pinning.scytheLoosenDistancePerSound = 0.045D;
-            pinning.maximumScytheLoosenDistance = 0.25D;
-            pinning.maximumPinnedHeadTurnDegrees = 30.0D;
-            pinning.maximumPinnedHeadPitchUpDegrees = 70.0D;
-            pinning.maximumPinnedHeadPitchDownDegrees = 70.0D;
-            pinning.pinnedBodyYawNorth = 180.0D;
-            pinning.pinnedBodyYawSouth = 0.0D;
-            pinning.pinnedBodyYawWest = 90.0D;
-            pinning.pinnedBodyYawEast = -90.0D;
-            pinning.breakFreeJitterDistance = 0.1D;
-            pinning.breakFreeJitterTicks = 5;
-            escape.jumpsToEscape = 30;
+        if (migrateBreakFreeDefaults) {
+            pinning.maximumScytheLoosenDistance = Math.min(pinning.maximumScytheLoosenDistance, 0.275D);
         }
 
         configVersion = 6;
-
         pinning.sanitize();
         escape.sanitize();
         throwing.sanitize();
@@ -194,8 +172,8 @@ public final class ScytheHurlingConfig {
         public double pinnedBodyYawSouth = 0.0D;
         public double pinnedBodyYawWest = 90.0D;
         public double pinnedBodyYawEast = -90.0D;
-        public double breakFreeJitterDistance = 0.1D;
-        public int breakFreeJitterTicks = 5;
+        public double breakFreeJitterDistance = 0.2D;
+        public int breakFreeJitterTicks = 3;
 
         private void sanitize() {
             pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);
@@ -226,6 +204,14 @@ public final class ScytheHurlingConfig {
         public float notePitchStep = 0.25F;
         public float escapedNotePitch = 1.75F;
         public double pinnedScytheSearchRange = 128.0D;
+        public boolean playBreakFreeCrunchSound = true;
+        public float breakFreeCrunchVolume = 0.22F;
+        public float breakFreeCrunchPitch = 1.65F;
+        public boolean playBreakFreeWorldSound = true;
+        public float breakFreeIntervalWorldSoundVolume = 0.75F;
+        public float breakFreeIntervalWorldSoundPitch = 1.15F;
+        public float breakFreeFinalWorldSoundVolume = 1.0F;
+        public float breakFreeFinalWorldSoundPitch = 0.7F;
 
         private void sanitize() {
             jumpsToEscape = clamp(jumpsToEscape, 1, 200);
@@ -234,6 +220,12 @@ public final class ScytheHurlingConfig {
             notePitchStep = clamp(notePitchStep, 0.0F, 1.0F);
             escapedNotePitch = clamp(escapedNotePitch, 0.5F, 2.0F);
             pinnedScytheSearchRange = clamp(pinnedScytheSearchRange, 8.0D, 512.0D);
+            breakFreeCrunchVolume = clamp(breakFreeCrunchVolume, 0.0F, 2.0F);
+            breakFreeCrunchPitch = clamp(breakFreeCrunchPitch, 0.5F, 2.0F);
+            breakFreeIntervalWorldSoundVolume = clamp(breakFreeIntervalWorldSoundVolume, 0.0F, 2.0F);
+            breakFreeIntervalWorldSoundPitch = clamp(breakFreeIntervalWorldSoundPitch, 0.5F, 2.0F);
+            breakFreeFinalWorldSoundVolume = clamp(breakFreeFinalWorldSoundVolume, 0.0F, 2.0F);
+            breakFreeFinalWorldSoundPitch = clamp(breakFreeFinalWorldSoundPitch, 0.5F, 2.0F);
         }
     }
 
@@ -274,8 +266,8 @@ public final class ScytheHurlingConfig {
 
         public static Stage returningDefaults() {
             Stage stage = new Stage();
-            stage.useEntityYaw = false;
-            stage.useStuckRotation = true;
+            stage.useEntityYaw = true;
+            stage.useStuckRotation = false;
             stage.spinDegreesPerTick = 0.0F;
             return stage;
         }

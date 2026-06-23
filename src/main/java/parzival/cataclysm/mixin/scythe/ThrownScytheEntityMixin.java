@@ -272,32 +272,42 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
 
         ScytheHurlingConfig config = ScytheHurlingConfig.get();
         int jumpsToEscape = Math.max(1, config.escape.jumpsToEscape);
+        int soundInterval = MathHelper.clamp(config.escape.jumpSoundInterval, 1, jumpsToEscape);
         double progress = MathHelper.clamp(jumps / (double) jumpsToEscape, 0.0D, 1.0D);
-        boolean intervalMoved = jumps % 5 == 0 || jumps >= jumpsToEscape;
+        boolean intervalMoved = jumps % soundInterval == 0 || jumps >= jumpsToEscape;
 
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
 
-        if (!scythe.getWorld().isClient && player instanceof ServerPlayerEntity serverPlayer) {
-            serverPlayer.playSound(SoundEvents.ENTITY_WITHER_BREAK_BLOCK, SoundCategory.PLAYERS, 0.22F, 1.65F);
-        }
-
         if (intervalMoved) {
-            scytheLoosenDistance = Math.max(scytheLoosenDistance, progress * progress * 0.55D);
+            double maxLoosenDistance = Math.max(0.0D, config.pinning.maximumScytheLoosenDistance);
+            scytheLoosenDistance = Math.max(scytheLoosenDistance, progress * progress * maxLoosenDistance);
             breakFreeJitterTicksRemaining = Math.max(breakFreeJitterTicksRemaining, 2 + (int) Math.round(progress * 7.0D));
             cataclysm$invokeUpdatePinnedScythePositionFromConfig();
         }
 
         if (!scythe.getWorld().isClient && intervalMoved) {
-            scythe.getWorld().playSound(
-                    null,
-                    player.getX(),
-                    player.getY(),
-                    player.getZ(),
-                    jumps >= jumpsToEscape ? SoundEvents.ENTITY_ITEM_BREAK : SoundEvents.BLOCK_STONE_BREAK,
-                    SoundCategory.PLAYERS,
-                    jumps >= jumpsToEscape ? 1.0F : 0.75F,
-                    jumps >= jumpsToEscape ? 0.7F : 1.15F
-            );
+            if (config.escape.playBreakFreeCrunchSound && player instanceof ServerPlayerEntity serverPlayer) {
+                serverPlayer.playSound(
+                        SoundEvents.ENTITY_WITHER_BREAK_BLOCK,
+                        SoundCategory.PLAYERS,
+                        config.escape.breakFreeCrunchVolume,
+                        config.escape.breakFreeCrunchPitch
+                );
+            }
+
+            if (config.escape.playBreakFreeWorldSound) {
+                boolean escaped = jumps >= jumpsToEscape;
+                scythe.getWorld().playSound(
+                        null,
+                        player.getX(),
+                        player.getY(),
+                        player.getZ(),
+                        escaped ? SoundEvents.ENTITY_ITEM_BREAK : SoundEvents.BLOCK_STONE_BREAK,
+                        SoundCategory.PLAYERS,
+                        escaped ? config.escape.breakFreeFinalWorldSoundVolume : config.escape.breakFreeIntervalWorldSoundVolume,
+                        escaped ? config.escape.breakFreeFinalWorldSoundPitch : config.escape.breakFreeIntervalWorldSoundPitch
+                );
+            }
         }
     }
 
