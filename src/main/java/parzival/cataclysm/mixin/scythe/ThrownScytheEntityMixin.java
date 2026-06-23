@@ -6,6 +6,8 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -13,6 +15,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,6 +38,12 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+@SuppressWarnings({
+        "UnresolvedMixinReference",
+        "InvalidInjectorMethodSignature",
+        "MixinAnnotationTarget",
+        "ConstantValue"
+})
 @Mixin(value = ThrownScytheEntity.class, remap = false)
 public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
     @Shadow @Final private static TrackedData<Boolean> PINNED;
@@ -57,16 +66,20 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
     @Shadow public abstract boolean hasPinnedEntities();
     @Shadow public abstract Direction getStuckFace();
 
-    @Invoker("holdPinnedEntity")
+    @Dynamic
+    @Invoker(value = "holdPinnedEntity", remap = false)
     protected abstract void cataclysm$invokeHoldPinnedEntity(LivingEntity pinned);
 
-    @Invoker("updatePinnedScythePositionFromConfig")
+    @Dynamic
+    @Invoker(value = "updatePinnedScythePositionFromConfig", remap = false)
     protected abstract void cataclysm$invokeUpdatePinnedScythePositionFromConfig();
 
-    @Invoker("freezeInPlace")
+    @Dynamic
+    @Invoker(value = "freezeInPlace", remap = false)
     protected abstract void cataclysm$invokeFreezeInPlace();
 
-    @Unique private final Map<UUID, Integer> cataclysm$escapeInputCooldowns = new java.util.HashMap<>();
+    @Unique
+    private final Map<UUID, Integer> cataclysm$escapeInputCooldowns = new java.util.HashMap<>();
 
     @Override
     public void cataclysm$restorePinnedPlayer(ServerPlayerEntity player, Vec3d position) {
@@ -97,8 +110,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         cataclysm$invokeFreezeInPlace();
     }
 
-    @SuppressWarnings("ConstantValue")
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0, remap = true)
+    @Dynamic
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void cataclysm$returnDisabledScytheWithoutDuplicating(CallbackInfo ci) {
         if (!recalling) return;
 
@@ -130,15 +143,16 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                     owner.getZ(),
                     SoundEvents.ITEM_TRIDENT_RETURN,
                     SoundCategory.PLAYERS,
-                    1f,
-                    1f
+                    1.0F,
+                    1.0F
             );
             self.discard();
             ci.cancel();
         }
     }
 
-    @Inject(method = "removeDeadPinnedEntities", at = @At("HEAD"), cancellable = true, require = 0)
+    @Dynamic
+    @Inject(method = "removeDeadPinnedEntities", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void cataclysm$removeDeadButRememberLoggedOutPinnedPlayers(CallbackInfo ci) {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
         if (scythe.getWorld().isClient) return;
@@ -188,10 +202,16 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         ci.cancel();
     }
 
+    @Dynamic
     @Redirect(
             method = "tick",
-            at = @At(value = "INVOKE", target = "Ljava/util/List;removeIf(Ljava/util/function/Predicate;)Z"),
-            require = 0
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/List;removeIf(Ljava/util/function/Predicate;)Z",
+                    remap = false
+            ),
+            require = 0,
+            remap = false
     )
     private boolean cataclysm$keepOfflinePinnedUuidsUntilResolved(List<UUID> uuidList, Predicate<? super UUID> filter) {
         if (hasPinnedEntities()) {
@@ -200,15 +220,22 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         return uuidList.removeIf(filter);
     }
 
-    @Inject(method = "startRecall", at = @At("HEAD"), require = 0)
+    @Dynamic
+    @Inject(method = "startRecall", at = @At("HEAD"), require = 0, remap = false)
     private void cataclysm$releaseOfflinePinnedPlayersWhenRecalled(CallbackInfo ci) {
         ScythePinnedPlayerPersistence.releaseOfflinePinsForScythe((ThrownScytheEntity) (Object) this);
     }
 
+    @Dynamic
     @Redirect(
             method = "tick",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/Vec3d;multiply(D)Lnet/minecraft/util/math/Vec3d;"),
-            require = 0
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/util/math/Vec3d;multiply(D)Lnet/minecraft/util/math/Vec3d;",
+                    remap = true
+            ),
+            require = 0,
+            remap = false
     )
     private Vec3d cataclysm$rampRecallVelocity(Vec3d direction, double requestedSpeed) {
         if (!recalling) {
@@ -220,7 +247,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         return direction.multiply(speed);
     }
 
-    @Inject(method = "pinEntity", at = @At("TAIL"), require = 0)
+    @Dynamic
+    @Inject(method = "pinEntity", at = @At("TAIL"), require = 0, remap = false)
     private void cataclysm$playPinImpactSound(LivingEntity entity, BlockPos wallPos, Direction wallFace, int wallHeight, CallbackInfo ci) {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
         if (scythe.getWorld().isClient) return;
@@ -235,6 +263,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                 0.9F,
                 0.65F
         );
+
         scythe.getWorld().playSound(
                 null,
                 scythe.getX(),
@@ -247,7 +276,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         );
     }
 
-    @Inject(method = "recordPinnedJumpEscape", at = @At("HEAD"), cancellable = true, require = 0)
+    @Dynamic
+    @Inject(method = "recordPinnedJumpEscape", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void cataclysm$requireFreshJumpPress(PlayerEntity player, CallbackInfo ci) {
         if (player == null) return;
 
@@ -262,7 +292,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         cataclysm$escapeInputCooldowns.put(uuid, now);
     }
 
-    @Inject(method = "recordPinnedJumpEscape", at = @At("TAIL"), require = 0)
+    @Dynamic
+    @Inject(method = "recordPinnedJumpEscape", at = @At("TAIL"), require = 0, remap = false)
     private void cataclysm$makeBreakoutFeedbackProgressive(PlayerEntity player, CallbackInfo ci) {
         if (player == null) return;
 
@@ -287,12 +318,16 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
 
         if (!scythe.getWorld().isClient && intervalMoved) {
             if (config.escape.playBreakFreeCrunchSound && player instanceof ServerPlayerEntity serverPlayer) {
-                serverPlayer.playSound(
-                        SoundEvents.ENTITY_WITHER_BREAK_BLOCK,
+                serverPlayer.networkHandler.sendPacket(new PlaySoundS2CPacket(
+                        Registries.SOUND_EVENT.getEntry(SoundEvents.ENTITY_WITHER_BREAK_BLOCK),
                         SoundCategory.PLAYERS,
+                        serverPlayer.getX(),
+                        serverPlayer.getY(),
+                        serverPlayer.getZ(),
                         config.escape.breakFreeCrunchVolume,
-                        config.escape.breakFreeCrunchPitch
-                );
+                        config.escape.breakFreeCrunchPitch,
+                        serverPlayer.getWorld().getRandom().nextLong()
+                ));
             }
 
             if (config.escape.playBreakFreeWorldSound) {
@@ -311,6 +346,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         }
     }
 
+    @Dynamic
     @Redirect(
             method = "holdPinnedEntity",
             at = @At(
@@ -318,7 +354,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                     target = "Lnet/minecraft/entity/LivingEntity;refreshPositionAndAngles(DDDFF)V",
                     remap = true
             ),
-            require = 0
+            require = 0,
+            remap = false
     )
     private void cataclysm$holdPinnedPositionWithoutLockingPlayerHead(LivingEntity entity, double x, double y, double z, float yaw, float pitch) {
         if (!(entity instanceof PlayerEntity player)) {
