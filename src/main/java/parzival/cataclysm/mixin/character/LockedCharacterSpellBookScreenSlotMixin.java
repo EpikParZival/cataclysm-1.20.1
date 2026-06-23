@@ -15,7 +15,7 @@ public abstract class LockedCharacterSpellBookScreenSlotMixin {
     private void cataclysm$blockTake(PlayerEntity player, CallbackInfoReturnable<Boolean> cir) {
         Slot slot = (Slot) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot, player)
+        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot)
                 && !CharacterSpellBookAssigner.isInternalBookMutation()) {
             cir.setReturnValue(false);
         }

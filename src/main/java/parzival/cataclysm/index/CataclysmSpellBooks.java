@@ -24,7 +24,8 @@ public final class CataclysmSpellBooks {
                 "axel",
                 "scott",
                 "alys",
-                "yureh"
+                "yureh",
+                "lavizrap"
         );
 
         for (var name : books) {
