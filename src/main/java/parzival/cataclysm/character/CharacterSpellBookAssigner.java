@@ -557,6 +557,7 @@ public final class CharacterSpellBookAssigner {
                 screenSlot.markDirty();
             }
 
+            inventory.markDirty();
             inventory.markUpdate();
         }
     }
