@@ -1,4 +1,4 @@
-package parzival.cataclysm.mixin;
+package parzival.cataclysm.mixin.character;
 
 import dev.emi.trinkets.api.TrinketInventory;
 import net.minecraft.item.ItemStack;
@@ -11,7 +11,6 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
 
 @Mixin(TrinketInventory.class)
 public abstract class LockedCharacterSpellBookSlotMixin {
-
     @Inject(method = "removeStack(II)Lnet/minecraft/item/ItemStack;", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockSplitRemoval(int slot, int amount, CallbackInfoReturnable<ItemStack> cir) {
         TrinketInventory inventory = (TrinketInventory) (Object) this;

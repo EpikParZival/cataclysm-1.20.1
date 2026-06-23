@@ -1,4 +1,4 @@
-package parzival.cataclysm.mixin;
+package parzival.cataclysm.mixin.character;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
@@ -13,7 +13,6 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
 
 @Mixin(PlayerInventory.class)
 public abstract class CharacterSpellBookPersistenceMixin {
-
     @Inject(method = "dropAll", at = @At("HEAD"))
     private void cataclysm$keepCharacterSpellBook(CallbackInfo ci) {
         PlayerInventory inventory = (PlayerInventory) (Object) this;

@@ -1,4 +1,4 @@
-package parzival.cataclysm.mixin;
+package parzival.cataclysm.mixin.character;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -11,7 +11,6 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
 
 @Mixin(Slot.class)
 public abstract class LockedCharacterSpellBookScreenSlotMixin {
-
     @Inject(method = "canTakeItems", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockTake(PlayerEntity player, CallbackInfoReturnable<Boolean> cir) {
         Slot slot = (Slot) (Object) this;
