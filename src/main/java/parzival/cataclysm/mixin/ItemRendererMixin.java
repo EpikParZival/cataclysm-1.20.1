@@ -25,6 +25,10 @@ public abstract class ItemRendererMixin {
 
         if (stack.isOf(CataclysmItems.POLLUM)) {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.SPEAR_OF_DIVINITY)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "spear_of_divinity_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.MALIGOLD_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.BLOODSPARK_ROD)) {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "bloodspark_rod_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.GOLDEN_RAID_HORN)) {

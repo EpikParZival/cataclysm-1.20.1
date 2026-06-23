@@ -6,7 +6,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -23,7 +22,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import parzival.cataclysm.mixin.scythe.accessor.ServerPlayNetworkHandlerAccessor;
 import parzival.cataclysm.scythe.PinnedScytheAccess;
 import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.ScythePinnedPlayerPersistence;
@@ -275,14 +273,21 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         ScytheHurlingConfig config = ScytheHurlingConfig.get();
         int jumpsToEscape = Math.max(1, config.escape.jumpsToEscape);
         double progress = MathHelper.clamp(jumps / (double) jumpsToEscape, 0.0D, 1.0D);
-
-        scytheLoosenDistance = Math.max(scytheLoosenDistance, progress * progress * 0.55D);
-        breakFreeJitterTicksRemaining = Math.max(breakFreeJitterTicksRemaining, 2 + (int) Math.round(progress * 7.0D));
+        boolean intervalMoved = jumps % 5 == 0 || jumps >= jumpsToEscape;
 
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
-        cataclysm$invokeUpdatePinnedScythePositionFromConfig();
 
-        if (!scythe.getWorld().isClient && (jumps % 5 == 0 || jumps >= jumpsToEscape)) {
+        if (!scythe.getWorld().isClient && player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.playSound(SoundEvents.ENTITY_WITHER_BREAK_BLOCK, SoundCategory.PLAYERS, 0.22F, 1.65F);
+        }
+
+        if (intervalMoved) {
+            scytheLoosenDistance = Math.max(scytheLoosenDistance, progress * progress * 0.55D);
+            breakFreeJitterTicksRemaining = Math.max(breakFreeJitterTicksRemaining, 2 + (int) Math.round(progress * 7.0D));
+            cataclysm$invokeUpdatePinnedScythePositionFromConfig();
+        }
+
+        if (!scythe.getWorld().isClient && intervalMoved) {
             scythe.getWorld().playSound(
                     null,
                     player.getX(),
@@ -320,38 +325,5 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
-    }
-
-    @Redirect(
-            method = "holdPinnedEntity",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/server/network/ServerPlayNetworkHandler;requestTeleport(DDDFF)V",
-                    remap = true
-            ),
-            require = 0
-    )
-    private void cataclysm$onlyTeleportPinnedPlayerWhenPositionActuallyDrifts(ServerPlayNetworkHandler handler, double x, double y, double z, float yaw, float pitch) {
-        ServerPlayerEntity player = ((ServerPlayNetworkHandlerAccessor) handler).cataclysm$getPlayer();
-        float clampedYaw = ScythePinning.clampPinnedHeadYaw(player, player.getYaw());
-        float clampedPitch = ScythePinning.clampPinnedHeadPitch(player.getPitch());
-        float bodyYaw = ScythePinning.getPinnedBodyYaw(player);
-
-        double dx = player.getX() - x;
-        double dy = player.getY() - y;
-        double dz = player.getZ() - z;
-        boolean drifted = (dx * dx) + (dy * dy) + (dz * dz) > 1.0E-4D;
-
-        player.setVelocity(Vec3d.ZERO);
-        player.fallDistance = 0.0F;
-        player.refreshPositionAndAngles(x, y, z, clampedYaw, clampedPitch);
-        player.bodyYaw = bodyYaw;
-        player.prevBodyYaw = bodyYaw;
-        player.headYaw = clampedYaw;
-        player.prevHeadYaw = clampedYaw;
-
-        if (drifted) {
-            handler.requestTeleport(x, y, z, clampedYaw, clampedPitch);
-        }
     }
 }

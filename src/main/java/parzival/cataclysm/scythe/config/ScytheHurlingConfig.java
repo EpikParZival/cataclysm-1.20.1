@@ -130,8 +130,8 @@ public final class ScytheHurlingConfig {
 
         if (migratePinnedHeadDefaults) {
             pinning.maximumPinnedHeadTurnDegrees = 30.0D;
-            pinning.breakFreeJitterDistance = 0.045D;
-            pinning.breakFreeJitterTicks = 6;
+            pinning.breakFreeJitterDistance = 0.1D;
+            pinning.breakFreeJitterTicks = 5;
         }
 
         if (migrateBodyAndReturnDefaults) {
@@ -156,14 +156,14 @@ public final class ScytheHurlingConfig {
             pinning.scytheLoosenDistancePerSound = 0.045D;
             pinning.maximumScytheLoosenDistance = 0.25D;
             pinning.maximumPinnedHeadTurnDegrees = 30.0D;
-            pinning.maximumPinnedHeadPitchUpDegrees = 80.0D;
-            pinning.maximumPinnedHeadPitchDownDegrees = 80.0D;
+            pinning.maximumPinnedHeadPitchUpDegrees = 70.0D;
+            pinning.maximumPinnedHeadPitchDownDegrees = 70.0D;
             pinning.pinnedBodyYawNorth = 180.0D;
             pinning.pinnedBodyYawSouth = 0.0D;
             pinning.pinnedBodyYawWest = 90.0D;
             pinning.pinnedBodyYawEast = -90.0D;
-            pinning.breakFreeJitterDistance = 0.045D;
-            pinning.breakFreeJitterTicks = 6;
+            pinning.breakFreeJitterDistance = 0.1D;
+            pinning.breakFreeJitterTicks = 5;
             escape.jumpsToEscape = 30;
         }
 
@@ -194,8 +194,8 @@ public final class ScytheHurlingConfig {
         public double pinnedBodyYawSouth = 0.0D;
         public double pinnedBodyYawWest = 90.0D;
         public double pinnedBodyYawEast = -90.0D;
-        public double breakFreeJitterDistance = 0.045D;
-        public int breakFreeJitterTicks = 6;
+        public double breakFreeJitterDistance = 0.1D;
+        public int breakFreeJitterTicks = 5;
 
         private void sanitize() {
             pinnedScytheDistanceFromWall = clamp(pinnedScytheDistanceFromWall, -1.0D, 3.0D);

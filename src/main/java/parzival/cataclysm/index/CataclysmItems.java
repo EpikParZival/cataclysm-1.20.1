@@ -25,9 +25,9 @@ public class CataclysmItems {
     public static final Item NETHERITE_RAID_HORN = registerItem("netherite_raid_horn", new PillagerRaidHornItem(RaidHornTier.NETHERITE, new FabricItemSettings().maxCount(1).fireproof()));
 /*    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
       public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
-/*    public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings()));
+/*    public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings())); */
       public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
-      public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1))); */
+      public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
 
     private static void IngredientTab(FabricItemGroupEntries entries) {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
@@ -37,8 +37,8 @@ public class CataclysmItems {
     }
 
     private static void CombatTab(FabricItemGroupEntries entries) {
-//        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
-//        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
+        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
+        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
 //        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
     }
 
