@@ -45,7 +45,7 @@ public final class ScythePinnedPlayerPersistence {
         OfflinePin offlinePin = OFFLINE_PINS.get(uuid);
         if (offlinePin != null) {
             ThrownScytheEntity scythe = offlinePin.scythe;
-            if (scythe != null && !scythe.isRemoved() && scythe.hasPinnedEntities() && scythe instanceof PinnedScytheAccess access) {
+            if (scythe != null && !scythe.isRemoved() && scythe instanceof PinnedScytheAccess access) {
                 access.cataclysm$restorePinnedPlayer(player, offlinePin.position);
                 OFFLINE_PINS.remove(uuid);
                 return;

@@ -1,6 +1,7 @@
 package parzival.cataclysm.mixin.scythe;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -10,8 +11,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.ScythePinnedPlayerPersistence;
 import parzival.cataclysm.scythe.ScythePinning;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
@@ -26,6 +29,24 @@ public abstract class PinnedPlayerEntityMixin {
         if (cataclysm$isPinnedCached((PlayerEntity) (Object) this)) {
             ci.cancel();
         }
+    }
+
+    @Redirect(
+            method = "attack",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/item/ItemStack;postHit(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/entity/player/PlayerEntity;)V"
+            ),
+            require = 0
+    )
+    private void cataclysm$skipDisabledThrownScythePostHit(ItemStack stack, LivingEntity target, PlayerEntity attacker) {
+        if (ScytheBackSlotHelper.isThrownDisabledStack(stack)
+                || ScytheBackSlotHelper.isHoldingDisabledBackWeapon(attacker)
+                || ScytheBackSlotHelper.isBackWeaponDisabled(attacker)) {
+            return;
+        }
+
+        stack.postHit(target, attacker);
     }
 
     @Inject(method = "interact", at = @At("HEAD"), cancellable = true)

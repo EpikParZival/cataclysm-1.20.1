@@ -11,7 +11,6 @@
     "LockedCharacterSpellBookSlotMixin",
     "ReboundFixMixin",
     "scythe.DisabledThrownScytheItemStackMixin",
-    "scythe.PinnedEntityInsideWallMixin",
     "scythe.PinnedLivingEntitySuffocationMixin",
     "scythe.PinnedPlayerEntityMixin",
     "scythe.PinnedPlayerInteractionManagerMixin",
@@ -29,13 +28,11 @@
     "ItemRendererMixin",
     "ModelLoaderMixin",
     "WorldAddParticleLongDistanceMixin",
-    "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
-    "scythe.client.DisabledBackSlotHeldItemRendererMixin",
+    "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "scythe.client.HeldItemRendererScytheMixin",
     "scythe.client.PinnedCameraSubmersionMixin",
     "scythe.client.PinnedClientEntityMoveMixin",
     "scythe.client.PinnedClientInteractionMixin",
-    "scythe.client.PinnedClientMinecraftBlockBreakingMixin",
     "scythe.client.PinnedClientPlayerMovementMixin",
     "scythe.client.ReturningScythePlayerModelPoseMixin"
   ]

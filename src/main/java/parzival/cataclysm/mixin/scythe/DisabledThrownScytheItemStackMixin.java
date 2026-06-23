@@ -30,7 +30,9 @@ public abstract class DisabledThrownScytheItemStackMixin {
 
     @Inject(method = "postHit", at = @At("HEAD"), cancellable = true, require = 0)
     private void cataclysm$disableHitEffectsWhileScytheIsThrown(LivingEntity target, PlayerEntity attacker, CallbackInfo ci) {
-        if (ScytheBackSlotHelper.isThrownDisabledStack((ItemStack) (Object) this)) {
+        if (ScytheBackSlotHelper.isThrownDisabledStack((ItemStack) (Object) this)
+                || ScytheBackSlotHelper.isHoldingDisabledBackWeapon(attacker)
+                || ScytheBackSlotHelper.isBackWeaponDisabled(attacker)) {
             ci.cancel();
         }
     }

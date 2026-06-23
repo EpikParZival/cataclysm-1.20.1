@@ -140,16 +140,54 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         }
     }
 
-    @Inject(method = "removeDeadPinnedEntities", at = @At("HEAD"), require = 0)
-    private void cataclysm$rememberLoggedOutPinnedPlayers(CallbackInfo ci) {
+    @Inject(method = "removeDeadPinnedEntities", at = @At("HEAD"), cancellable = true, require = 0)
+    private void cataclysm$removeDeadButRememberLoggedOutPinnedPlayers(CallbackInfo ci) {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
         if (scythe.getWorld().isClient) return;
 
+        boolean changed = false;
         for (LivingEntity entity : new ArrayList<>(pinnedEntities)) {
-            if (entity instanceof ServerPlayerEntity && entity.isAlive() && entity.isRemoved()) {
+            if (entity == null) continue;
+
+            UUID uuid = entity.getUuid();
+            boolean loggedOutPinnedPlayer = entity instanceof ServerPlayerEntity && entity.isRemoved() && entity.getHealth() > 0.0F;
+            if (loggedOutPinnedPlayer) {
                 ScythePinnedPlayerPersistence.rememberOfflinePin(entity, scythe, pinnedEntityPosition);
+                pinnedEntities.remove(entity);
+                pinnedEscapeJumps.remove(uuid);
+                if (!pinnedEntityUuids.contains(uuid)) {
+                    pinnedEntityUuids.add(uuid);
+                }
+                changed = true;
+                continue;
+            }
+
+            if (entity.isRemoved() || !entity.isAlive()) {
+                ScythePinning.unregisterPinned(entity, scythe);
+                entity.setVelocity(Vec3d.ZERO);
+                entity.fallDistance = 0.0F;
+                entity.setNoGravity(false);
+                entity.noClip = false;
+                pinnedEntities.remove(entity);
+                pinnedEscapeJumps.remove(uuid);
+                pinnedEntityUuids.remove(uuid);
+                changed = true;
             }
         }
+
+        if (!changed) return;
+
+        if (pinnedEntities.isEmpty() && !pinnedEntityUuids.isEmpty()) {
+            pendingPinnedResolveTicks = Math.max(pendingPinnedResolveTicks, 40);
+            DataTracker tracker = scythe.getDataTracker();
+            tracker.set(PINNED, true);
+            tracker.set(PINNED_ENTITY_ID, -1);
+            tracker.set(RENDER_STATE, RENDER_STATE_PINNED);
+            cataclysm$invokeUpdatePinnedScythePositionFromConfig();
+            cataclysm$invokeFreezeInPlace();
+        }
+
+        ci.cancel();
     }
 
     @Redirect(
@@ -262,7 +300,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
             method = "holdPinnedEntity",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/entity/LivingEntity;refreshPositionAndAngles(DDDFF)V"
+                    target = "Lnet/minecraft/entity/LivingEntity;refreshPositionAndAngles(DDDFF)V",
+                    remap = true
             ),
             require = 0
     )
@@ -281,19 +320,6 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
-    }
-
-    @Redirect(
-            method = "holdPinnedEntity",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/entity/LivingEntity;refreshPositionAndAngles(DDDFF)V",
-                    remap = true
-            ),
-            require = 0
-    )
-    private void cataclysm$holdPinnedLivingPositionWithoutLockingPlayerHead(LivingEntity entity, double x, double y, double z, float yaw, float pitch) {
-        cataclysm$holdPinnedPositionWithoutLockingPlayerHead(entity, x, y, z, yaw, pitch);
     }
 
     @Redirect(
