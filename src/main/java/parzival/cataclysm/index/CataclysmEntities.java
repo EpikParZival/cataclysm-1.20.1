@@ -19,16 +19,6 @@ import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 public class CataclysmEntities {
 
-    public static final EntityType<SpearOfDivinityEntity> SPEAR_OF_DIVINITY_ENTITY = Registry.register(
-            Registries.ENTITY_TYPE,
-            new Identifier(Cataclysm.MOD_ID, "spear_of_divinity_entity"),
-            FabricEntityTypeBuilder.<SpearOfDivinityEntity>create(SpawnGroup.MISC, SpearOfDivinityEntity::new)
-                    .dimensions(EntityDimensions.fixed(1.5f, 0.5f))
-                    .trackRangeBlocks(64)
-                    .trackedUpdateRate(10)
-                    .build()
-    );
-
     public static final EntityType<ThrownScytheEntity> THROWN_SCYTHE = Registry.register(
             Registries.ENTITY_TYPE,
             new Identifier(Cataclysm.MOD_ID, "thrown_scythe"),

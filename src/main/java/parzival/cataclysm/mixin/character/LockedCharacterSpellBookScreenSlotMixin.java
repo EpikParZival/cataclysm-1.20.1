@@ -15,7 +15,7 @@ public abstract class LockedCharacterSpellBookScreenSlotMixin {
     private void cataclysm$blockTake(PlayerEntity player, CallbackInfoReturnable<Boolean> cir) {
         Slot slot = (Slot) (Object) this;
 
-        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot)
+        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot, player)
                 && !CharacterSpellBookAssigner.isInternalBookMutation()) {
             cir.setReturnValue(false);
         }
@@ -28,6 +28,16 @@ public abstract class LockedCharacterSpellBookScreenSlotMixin {
         if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot)
                 && !CharacterSpellBookAssigner.isInternalBookMutation()) {
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "takeStack", at = @At("HEAD"), cancellable = true)
+    private void cataclysm$blockTakeStack(int amount, CallbackInfoReturnable<ItemStack> cir) {
+        Slot slot = (Slot) (Object) this;
+
+        if (CharacterSpellBookAssigner.shouldLockCharacterSpellBookScreenSlot(slot)
+                && !CharacterSpellBookAssigner.isInternalBookMutation()) {
+            cir.setReturnValue(ItemStack.EMPTY);
         }
     }
 }

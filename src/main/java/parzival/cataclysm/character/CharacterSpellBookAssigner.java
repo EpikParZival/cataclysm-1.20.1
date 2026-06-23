@@ -1,5 +1,6 @@
 package parzival.cataclysm.character;
 
+import dev.emi.trinkets.api.TrinketComponent;
 import dev.emi.trinkets.api.TrinketInventory;
 import dev.emi.trinkets.api.TrinketsApi;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -13,6 +14,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -27,6 +29,7 @@ import parzival.cataclysm.character.type.rafiu.ability.PillagerAura;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -40,10 +43,8 @@ public final class CharacterSpellBookAssigner {
     private static final String SPELL_GROUP = "spell";
     private static final String BOOK_SLOT = "book";
 
-    private static final int MAX_ASSIGNMENT_RETRIES = 200;
-    private static final int REDUNDANCY_CHECK_INTERVAL = 20;
-
-    private static final Identifier SPELL_ENGINE_BOOK_ID = new Identifier("spell_engine", "book");
+    private static final int MAX_ASSIGNMENT_RETRIES = 600;
+    private static final int REDUNDANCY_CHECK_INTERVAL = 10;
 
     private static final Map<UUID, Integer> PENDING_ASSIGNMENTS = new HashMap<>();
     private static final ThreadLocal<Integer> INTERNAL_BOOK_MUTATION_DEPTH = ThreadLocal.withInitial(() -> 0);
@@ -94,11 +95,31 @@ public final class CharacterSpellBookAssigner {
         }
     }
 
+    public static boolean isAssignedCharacterBook(ItemStack stack) {
+        return hasAssignedBookTag(stack);
+    }
+
     public static boolean isAssignedCharacterBook(ItemStack stack, PlayerEntity player) {
         return isOwnedAssignedBook(player, stack, null);
     }
 
     public static boolean shouldLockCharacterSpellBookScreenSlot(Slot slot) {
+        if (hasAssignedBookTag(slot.getStack())) {
+            return true;
+        }
+
+        if (!(slot.inventory instanceof TrinketInventory trinketInventory)) {
+            return false;
+        }
+
+        return shouldLockCharacterSpellBookInventory(trinketInventory);
+    }
+
+    public static boolean shouldLockCharacterSpellBookScreenSlot(Slot slot, PlayerEntity player) {
+        if (isOwnedAssignedBook(player, slot.getStack(), null)) {
+            return true;
+        }
+
         if (!(slot.inventory instanceof TrinketInventory trinketInventory)) {
             return false;
         }
@@ -108,8 +129,8 @@ public final class CharacterSpellBookAssigner {
         }
 
         Entity entity = trinketInventory.getComponent().getEntity();
-        if (!(entity instanceof PlayerEntity player)) {
-            return false;
+        if (entity instanceof PlayerEntity owner) {
+            return CharacterSpellBookRegistry.getBookKey(owner.getUuid()).isPresent();
         }
 
         return CharacterSpellBookRegistry.getBookKey(player.getUuid()).isPresent();
@@ -129,22 +150,18 @@ public final class CharacterSpellBookAssigner {
     }
 
     public static void purgeAssignedBooks(ServerPlayerEntity player) {
-        CharacterSpellBookRegistry.getBookKey(player.getUuid()).ifPresent(bookKey -> {
+        Optional<String> maybeBookKey = CharacterSpellBookRegistry.getBookKey(player.getUuid());
+        if (maybeBookKey.isEmpty()) {
+            return;
+        }
+
+        String bookKey = maybeBookKey.get();
+        Optional<Item> maybeBookItem = resolveSpellBookItem(bookKey);
+        if (maybeBookItem.isPresent()) {
+            removeDuplicateCharacterBooksFromInventory(player, maybeBookItem.get(), bookKey);
+        } else {
             removeOwnedAssignedBooksFromInventory(player, bookKey);
-
-            findSpellBookSlot(player).ifPresent(target -> {
-                ItemStack equipped = target.getStack();
-
-                if (isOwnedAssignedBook(player, equipped, bookKey)) {
-                    runInternalBookMutation(() -> {
-                        target.setStack(ItemStack.EMPTY);
-                        target.markDirty();
-                    });
-
-                    player.playerScreenHandler.sendContentUpdates();
-                }
-            });
-        });
+        }
     }
 
     public static boolean hasEquippedAssignedBook(ServerPlayerEntity player, String bookKey) {
@@ -153,14 +170,35 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        return findSpellBookSlot(player)
-                .map(slot -> isAssignedBookStack(player, slot.getStack(), maybeBookItem.get(), bookKey))
-                .orElse(false);
+        Optional<SpellBookSlotTarget> maybeSlot = findSpellBookSlot(player);
+        if (maybeSlot.isEmpty()) {
+            return false;
+        }
+
+        Item bookItem = maybeBookItem.get();
+        SpellBookSlotTarget slot = maybeSlot.get();
+        ItemStack equipped = slot.getStack();
+
+        if (isAssignedBookStack(player, equipped, bookItem, bookKey)) {
+            return true;
+        }
+
+        if (isBookStackForCharacter(player, equipped, bookItem, bookKey)) {
+            stampAssignedBook(equipped, bookKey, player);
+            addBindingCurseIfMissing(equipped);
+
+            runInternalBookMutation(slot::markDirty);
+            syncPlayer(player);
+            return true;
+        }
+
+        return false;
     }
 
     private static void queueAssignment(ServerPlayerEntity player) {
-        CharacterSpellBookRegistry.getBookKey(player.getUuid())
-                .ifPresent(bookKey -> PENDING_ASSIGNMENTS.put(player.getUuid(), MAX_ASSIGNMENT_RETRIES));
+        if (CharacterSpellBookRegistry.getBookKey(player.getUuid()).isPresent()) {
+            PENDING_ASSIGNMENTS.put(player.getUuid(), MAX_ASSIGNMENT_RETRIES);
+        }
     }
 
     private static void processPendingAssignments(MinecraftServer server) {
@@ -183,8 +221,9 @@ public final class CharacterSpellBookAssigner {
             int retriesLeft = entry.getValue() - 1;
             if (retriesLeft <= 0) {
                 Cataclysm.LOGGER.warn(
-                        "Could not assign character spell book to {} after {} retries",
+                        "Could not assign character spell book to {} / {} after {} retries",
                         player.getGameProfile().getName(),
+                        player.getUuidAsString(),
                         MAX_ASSIGNMENT_RETRIES
                 );
                 iterator.remove();
@@ -195,7 +234,7 @@ public final class CharacterSpellBookAssigner {
     }
 
     private static ActionResult handleCharacterInteraction(PlayerEntity player, World world, Hand hand, Entity entity, EntityHitResult hitResult) {
-        if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
+        if (world.isClient || !(player instanceof ServerPlayerEntity serverPlayer)) {
             return ActionResult.PASS;
         }
 
@@ -205,11 +244,10 @@ public final class CharacterSpellBookAssigner {
         }
 
         String bookKey = maybeBookKey.get();
+        ensureAssignedBook(serverPlayer);
 
         if (!hasEquippedAssignedBook(serverPlayer, bookKey)) {
-            if (!ensureAssignedBook(serverPlayer) || !hasEquippedAssignedBook(serverPlayer, bookKey)) {
-                return ActionResult.PASS;
-            }
+            return ActionResult.PASS;
         }
 
         switch (bookKey) {
@@ -228,11 +266,10 @@ public final class CharacterSpellBookAssigner {
         }
 
         String bookKey = maybeBookKey.get();
+        ensureAssignedBook(player);
 
         if (!hasEquippedAssignedBook(player, bookKey)) {
-            if (!ensureAssignedBook(player) || !hasEquippedAssignedBook(player, bookKey)) {
-                return;
-            }
+            return;
         }
 
         switch (bookKey) {
@@ -250,82 +287,106 @@ public final class CharacterSpellBookAssigner {
         }
 
         String bookKey = maybeBookKey.get();
-
         Optional<Item> maybeBookItem = resolveSpellBookItem(bookKey);
         if (maybeBookItem.isEmpty()) {
-            Cataclysm.LOGGER.warn("No spell book item found for character key '{}'", bookKey);
-            return false;
-        }
-
-        Optional<SpellBookSlotTarget> maybeSlot = findSpellBookSlot(player);
-        if (maybeSlot.isEmpty()) {
+            Cataclysm.LOGGER.warn("Could not resolve character spell book item for key '{}'", bookKey);
             return false;
         }
 
         Item bookItem = maybeBookItem.get();
+        Optional<SpellBookSlotTarget> maybeSlot = findSpellBookSlot(player);
+        if (maybeSlot.isEmpty()) {
+            ensureAssignedBookInInventory(player, bookItem, bookKey);
+            syncPlayer(player);
+            return false;
+        }
+
         SpellBookSlotTarget slot = maybeSlot.get();
         ItemStack equipped = slot.getStack();
 
         if (isAssignedBookStack(player, equipped, bookItem, bookKey)) {
-            removeOwnedAssignedBooksFromInventory(player, bookKey);
+            removeDuplicateCharacterBooksFromInventory(player, bookItem, bookKey);
+            syncPlayer(player);
+            return true;
+        }
+
+        if (isBookStackForCharacter(player, equipped, bookItem, bookKey)) {
+            stampAssignedBook(equipped, bookKey, player);
+            addBindingCurseIfMissing(equipped);
+
+            runInternalBookMutation(slot::markDirty);
+            removeDuplicateCharacterBooksFromInventory(player, bookItem, bookKey);
+            syncPlayer(player);
             return true;
         }
 
         if (!equipped.isEmpty()) {
             ItemStack displaced = equipped.copy();
+
+            runInternalBookMutation(() -> {
+                slot.setStack(ItemStack.EMPTY);
+                slot.markDirty();
+            });
+
             if (!player.getInventory().insertStack(displaced)) {
                 player.dropItem(displaced, false);
             }
         }
 
-        ItemStack assignedBook = takeAssignedBookFromInventory(player, bookItem, bookKey)
+        ItemStack assignedBook = takeCharacterBookFromInventory(player, bookItem, bookKey)
                 .orElseGet(() -> createAssignedBook(bookItem, bookKey, player));
 
         stampAssignedBook(assignedBook, bookKey, player);
+        addBindingCurseIfMissing(assignedBook);
 
         runInternalBookMutation(() -> {
             slot.setStack(assignedBook);
             slot.markDirty();
         });
 
-        removeOwnedAssignedBooksFromInventory(player, bookKey);
-        player.playerScreenHandler.sendContentUpdates();
-
+        removeDuplicateCharacterBooksFromInventory(player, bookItem, bookKey);
+        syncPlayer(player);
         return true;
     }
 
-    private static Optional<Item> resolveSpellBookItem(String bookKey) {
-        Identifier[] candidates = new Identifier[] {
-                new Identifier(Cataclysm.MOD_ID, bookKey + "_spell_book"),
-                new Identifier(Cataclysm.MOD_ID, bookKey),
-                new Identifier(Cataclysm.MOD_ID, "spell_book/" + bookKey),
-                SPELL_ENGINE_BOOK_ID
-        };
-
-        for (Identifier candidate : candidates) {
-            Optional<Item> item = Registries.ITEM.getOrEmpty(candidate);
-            if (item.isPresent()) {
-                return item;
-            }
+    private static void ensureAssignedBookInInventory(ServerPlayerEntity player, Item bookItem, String bookKey) {
+        if (hasCharacterBookInInventory(player, bookItem, bookKey)) {
+            return;
         }
 
-        return Optional.empty();
+        ItemStack assignedBook = createAssignedBook(bookItem, bookKey, player);
+
+        if (!player.getInventory().insertStack(assignedBook)) {
+            player.dropItem(assignedBook, false);
+        }
+
+        player.getInventory().markDirty();
     }
 
     private static Optional<SpellBookSlotTarget> findSpellBookSlot(ServerPlayerEntity player) {
-        for (Slot slot : player.playerScreenHandler.slots) {
-            if (slot.inventory instanceof TrinketInventory trinketInventory && isSpellBookSlot(trinketInventory)) {
-                return Optional.of(SpellBookSlotTarget.fromScreenSlot(slot, trinketInventory));
+        Optional<SpellBookSlotTarget> currentScreenSlot = findSpellBookSlotInScreenHandler(player.currentScreenHandler);
+        if (currentScreenSlot.isPresent()) {
+            return currentScreenSlot;
+        }
+
+        if (player.currentScreenHandler != player.playerScreenHandler) {
+            Optional<SpellBookSlotTarget> playerScreenSlot = findSpellBookSlotInScreenHandler(player.playerScreenHandler);
+            if (playerScreenSlot.isPresent()) {
+                return playerScreenSlot;
             }
         }
 
         return TrinketsApi.getTrinketComponent(player).flatMap(component -> {
-            Map<String, Map<String, TrinketInventory>> inventory = component.getInventory();
+            Map<String, Map<String, TrinketInventory>> inventoryMap = component.getInventory();
 
-            for (Map<String, TrinketInventory> groupInventory : inventory.values()) {
+            for (Map<String, TrinketInventory> groupInventory : inventoryMap.values()) {
+                if (groupInventory == null) {
+                    continue;
+                }
+
                 for (TrinketInventory trinketInventory : groupInventory.values()) {
-                    if (isSpellBookSlot(trinketInventory) && trinketInventory.size() > 0) {
-                        return Optional.of(SpellBookSlotTarget.fromInventory(trinketInventory));
+                    if (trinketInventory != null && isSpellBookSlot(trinketInventory) && trinketInventory.size() > 0) {
+                        return Optional.of(SpellBookSlotTarget.fromInventory(trinketInventory, 0));
                     }
                 }
             }
@@ -334,23 +395,64 @@ public final class CharacterSpellBookAssigner {
         });
     }
 
+    private static Optional<SpellBookSlotTarget> findSpellBookSlotInScreenHandler(ScreenHandler screenHandler) {
+        if (screenHandler == null) {
+            return Optional.empty();
+        }
+
+        for (Slot slot : screenHandler.slots) {
+            if (slot.inventory instanceof TrinketInventory trinketInventory && isSpellBookSlot(trinketInventory)) {
+                return Optional.of(SpellBookSlotTarget.fromScreenSlot(slot, trinketInventory));
+            }
+        }
+
+        return Optional.empty();
+    }
+
     private static boolean isSpellBookSlot(TrinketInventory inventory) {
+        if (inventory == null || inventory.getSlotType() == null || inventory.size() <= 0) {
+            return false;
+        }
+
         String group = normalizeSlotName(inventory.getSlotType().getGroup());
         String name = normalizeSlotName(inventory.getSlotType().getName());
 
-        return SPELL_GROUP.equals(group) && BOOK_SLOT.equals(name);
+        boolean groupMatches = SPELL_GROUP.equals(group)
+                || group.endsWith(":" + SPELL_GROUP)
+                || group.contains(SPELL_GROUP);
+
+        boolean nameMatches = BOOK_SLOT.equals(name)
+                || name.endsWith(":" + BOOK_SLOT)
+                || name.contains(BOOK_SLOT);
+
+        return groupMatches && nameMatches;
     }
 
     private static String normalizeSlotName(String value) {
         return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
+    private static Optional<Item> resolveSpellBookItem(String bookKey) {
+        List<Identifier> candidates = List.of(
+                new Identifier(Cataclysm.MOD_ID, bookKey + "_spell_book"),
+                new Identifier(Cataclysm.MOD_ID, bookKey),
+                new Identifier(Cataclysm.MOD_ID, "spell_book/" + bookKey)
+        );
+
+        for (Identifier id : candidates) {
+            Optional<Item> item = Registries.ITEM.getOrEmpty(id);
+            if (item.isPresent()) {
+                return item;
+            }
+        }
+
+        return Optional.empty();
+    }
+
     private static ItemStack createAssignedBook(Item bookItem, String bookKey, ServerPlayerEntity player) {
         ItemStack stack = new ItemStack(bookItem);
-
         stampAssignedBook(stack, bookKey, player);
-        stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
-
+        addBindingCurseIfMissing(stack);
         return stack;
     }
 
@@ -363,16 +465,24 @@ public final class CharacterSpellBookAssigner {
         nbt.putBoolean("Unbreakable", true);
     }
 
-    private static Optional<ItemStack> takeAssignedBookFromInventory(ServerPlayerEntity player, Item bookItem, String bookKey) {
+    private static void addBindingCurseIfMissing(ItemStack stack) {
+        if (stack.getEnchantments().isEmpty()) {
+            stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
+        }
+    }
+
+    private static Optional<ItemStack> takeCharacterBookFromInventory(ServerPlayerEntity player, Item bookItem, String bookKey) {
         for (int i = 0; i < player.getInventory().size(); i++) {
             ItemStack stack = player.getInventory().getStack(i);
 
-            if (!isAssignedBookStack(player, stack, bookItem, bookKey)) {
+            if (!isInventoryDuplicateForCharacterBook(player, stack, bookItem, bookKey)) {
                 continue;
             }
 
             ItemStack removed = stack.copy();
             removed.setCount(1);
+            stampAssignedBook(removed, bookKey, player);
+            addBindingCurseIfMissing(removed);
 
             player.getInventory().setStack(i, ItemStack.EMPTY);
             player.getInventory().markDirty();
@@ -381,6 +491,40 @@ public final class CharacterSpellBookAssigner {
         }
 
         return Optional.empty();
+    }
+
+    private static boolean hasCharacterBookInInventory(ServerPlayerEntity player, Item bookItem, String bookKey) {
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+
+            if (!isInventoryDuplicateForCharacterBook(player, stack, bookItem, bookKey)) {
+                continue;
+            }
+
+            stampAssignedBook(stack, bookKey, player);
+            addBindingCurseIfMissing(stack);
+            player.getInventory().markDirty();
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void removeDuplicateCharacterBooksFromInventory(ServerPlayerEntity player, Item bookItem, String bookKey) {
+        boolean changed = false;
+
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+
+            if (isInventoryDuplicateForCharacterBook(player, stack, bookItem, bookKey)) {
+                player.getInventory().setStack(i, ItemStack.EMPTY);
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            player.getInventory().markDirty();
+        }
     }
 
     private static void removeOwnedAssignedBooksFromInventory(ServerPlayerEntity player, String bookKey) {
@@ -400,14 +544,57 @@ public final class CharacterSpellBookAssigner {
         }
     }
 
+    private static boolean isInventoryDuplicateForCharacterBook(PlayerEntity player, ItemStack stack, Item bookItem, String bookKey) {
+        if (stack.isEmpty() || stack.getItem() != bookItem) {
+            return false;
+        }
+
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.getBoolean(ASSIGNED_TAG)) {
+            return true;
+        }
+
+        if (!bookKey.equals(nbt.getString(BOOK_KEY_TAG))) {
+            return false;
+        }
+
+        return !nbt.containsUuid(OWNER_UUID_TAG) || player.getUuid().equals(nbt.getUuid(OWNER_UUID_TAG));
+    }
+
+    private static boolean isBookStackForCharacter(PlayerEntity player, ItemStack stack, Item bookItem, String bookKey) {
+        if (stack.isEmpty() || stack.getItem() != bookItem) {
+            return false;
+        }
+
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.getBoolean(ASSIGNED_TAG)) {
+            return true;
+        }
+
+        if (!bookKey.equals(nbt.getString(BOOK_KEY_TAG))) {
+            return false;
+        }
+
+        return !nbt.containsUuid(OWNER_UUID_TAG) || player.getUuid().equals(nbt.getUuid(OWNER_UUID_TAG));
+    }
+
     private static boolean isAssignedBookStack(ServerPlayerEntity player, ItemStack stack, Item bookItem, String bookKey) {
         return !stack.isEmpty()
                 && stack.getItem() == bookItem
                 && isOwnedAssignedBook(player, stack, bookKey);
     }
 
+    private static boolean hasAssignedBookTag(ItemStack stack) {
+        if (stack.isEmpty() || !stack.hasNbt()) {
+            return false;
+        }
+
+        NbtCompound nbt = stack.getNbt();
+        return nbt != null && nbt.getBoolean(ASSIGNED_TAG);
+    }
+
     private static boolean isOwnedAssignedBook(PlayerEntity player, ItemStack stack, String expectedBookKey) {
-        if (stack.isEmpty()) {
+        if (stack.isEmpty() || !stack.hasNbt()) {
             return false;
         }
 
@@ -423,13 +610,34 @@ public final class CharacterSpellBookAssigner {
         return nbt.containsUuid(OWNER_UUID_TAG) && player.getUuid().equals(nbt.getUuid(OWNER_UUID_TAG));
     }
 
-    private record SpellBookSlotTarget(Slot screenSlot, TrinketInventory inventory) {
-        private static SpellBookSlotTarget fromScreenSlot(Slot slot, TrinketInventory inventory) {
-            return new SpellBookSlotTarget(slot, inventory);
+    private static void syncPlayer(ServerPlayerEntity player) {
+        TrinketsApi.getTrinketComponent(player).ifPresent(TrinketComponent::update);
+
+        player.getInventory().markDirty();
+        player.playerScreenHandler.sendContentUpdates();
+
+        if (player.currentScreenHandler != player.playerScreenHandler) {
+            player.currentScreenHandler.sendContentUpdates();
+        }
+    }
+
+    private static final class SpellBookSlotTarget {
+        private final Slot screenSlot;
+        private final TrinketInventory inventory;
+        private final int index;
+
+        private SpellBookSlotTarget(Slot screenSlot, TrinketInventory inventory, int index) {
+            this.screenSlot = screenSlot;
+            this.inventory = inventory;
+            this.index = index;
         }
 
-        private static SpellBookSlotTarget fromInventory(TrinketInventory inventory) {
-            return new SpellBookSlotTarget(null, inventory);
+        private static SpellBookSlotTarget fromScreenSlot(Slot slot, TrinketInventory inventory) {
+            return new SpellBookSlotTarget(slot, inventory, 0);
+        }
+
+        private static SpellBookSlotTarget fromInventory(TrinketInventory inventory, int index) {
+            return new SpellBookSlotTarget(null, inventory, index);
         }
 
         private ItemStack getStack() {
@@ -437,14 +645,14 @@ public final class CharacterSpellBookAssigner {
                 return screenSlot.getStack();
             }
 
-            return inventory.getStack(0);
+            return inventory.getStack(index);
         }
 
         private void setStack(ItemStack stack) {
             if (screenSlot != null) {
                 screenSlot.setStack(stack);
             } else {
-                inventory.setStack(0, stack);
+                inventory.setStack(index, stack);
             }
         }
 

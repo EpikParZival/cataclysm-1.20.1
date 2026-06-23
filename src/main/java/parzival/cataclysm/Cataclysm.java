@@ -76,10 +76,6 @@ public class Cataclysm implements ModInitializer {
 			EggHuntHandler.saveState(server);
 			System.out.println("[EggHunt] Saved egg hunt completion state.");
 		});
-
-		RoleplayCommands.register();
-		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(new ProximityChatHandler());
-		ProximityDeathHandler.register();
         */
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {

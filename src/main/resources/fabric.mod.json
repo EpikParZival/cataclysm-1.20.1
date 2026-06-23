@@ -27,7 +27,6 @@
       "parzival.cataclysm.CataclysmDatagen"
     ],
     "cardinal-components": [
-      "parzival.cataclysm.index.CataclysmComponents"
     ]
   },
 
