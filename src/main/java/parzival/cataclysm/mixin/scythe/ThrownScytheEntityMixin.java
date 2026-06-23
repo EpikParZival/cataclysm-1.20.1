@@ -6,8 +6,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -62,6 +60,8 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
     @Shadow private int breakFreeJitterTicksRemaining;
     @Shadow private Vec3d pinnedEntityPosition;
     @Shadow private int recallRenderTicks;
+    @Shadow private BlockPos stuckPos;
+    @Shadow private int pinnedWallHeight;
 
     @Shadow public abstract boolean hasPinnedEntities();
     @Shadow public abstract Direction getStuckFace();
@@ -108,6 +108,22 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         cataclysm$invokeHoldPinnedEntity(player);
         cataclysm$invokeUpdatePinnedScythePositionFromConfig();
         cataclysm$invokeFreezeInPlace();
+    }
+
+    @Override
+    public boolean cataclysm$isProtectingPinnedBlock(BlockPos pos) {
+        if (pos == null || stuckPos == null || !hasPinnedEntities()) {
+            return false;
+        }
+
+        int height = Math.max(1, pinnedWallHeight);
+        for (int y = 0; y < height; y++) {
+            if (stuckPos.up(y).equals(pos)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Dynamic
@@ -284,7 +300,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         UUID uuid = player.getUuid();
         int now = player.age;
         int last = cataclysm$escapeInputCooldowns.getOrDefault(uuid, -20);
-        if (now - last < 4) {
+        if (last == now) {
             ci.cancel();
             return;
         }
@@ -317,17 +333,17 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         }
 
         if (!scythe.getWorld().isClient && intervalMoved) {
-            if (config.escape.playBreakFreeCrunchSound && player instanceof ServerPlayerEntity serverPlayer) {
-                serverPlayer.networkHandler.sendPacket(new PlaySoundS2CPacket(
-                        Registries.SOUND_EVENT.getEntry(SoundEvents.ENTITY_WITHER_BREAK_BLOCK),
+            if (config.escape.playBreakFreeCrunchSound) {
+                scythe.getWorld().playSound(
+                        null,
+                        player.getX(),
+                        player.getY(),
+                        player.getZ(),
+                        SoundEvents.ENTITY_WITHER_BREAK_BLOCK,
                         SoundCategory.PLAYERS,
-                        serverPlayer.getX(),
-                        serverPlayer.getY(),
-                        serverPlayer.getZ(),
                         config.escape.breakFreeCrunchVolume,
-                        config.escape.breakFreeCrunchPitch,
-                        serverPlayer.getWorld().getRandom().nextLong()
-                ));
+                        config.escape.breakFreeCrunchPitch
+                );
             }
 
             if (config.escape.playBreakFreeWorldSound) {

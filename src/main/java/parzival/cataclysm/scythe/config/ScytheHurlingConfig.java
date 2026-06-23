@@ -17,7 +17,7 @@ public final class ScytheHurlingConfig {
     private static ScytheHurlingConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
 
-    public int configVersion = 6;
+    public int configVersion = 7;
     public Pinning pinning = new Pinning();
     public Escape escape = new Escape();
     public Stage throwing = Stage.throwingDefaults();
@@ -102,6 +102,7 @@ public final class ScytheHurlingConfig {
         boolean migratePinnedHeadDefaults = configVersion < 4;
         boolean migrateBodyAndReturnDefaults = configVersion < 5;
         boolean migrateBreakFreeDefaults = configVersion < 6;
+        boolean migrateAudibleBreakFreeDefaults = configVersion < 7;
 
         if (pinning == null) pinning = new Pinning();
         if (escape == null) escape = new Escape();
@@ -146,7 +147,12 @@ public final class ScytheHurlingConfig {
             pinning.maximumScytheLoosenDistance = Math.min(pinning.maximumScytheLoosenDistance, 0.275D);
         }
 
-        configVersion = 6;
+        if (migrateAudibleBreakFreeDefaults) {
+            escape.breakFreeCrunchVolume = Math.max(escape.breakFreeCrunchVolume, 0.85F);
+            escape.breakFreeCrunchPitch = 0.85F;
+        }
+
+        configVersion = 7;
         pinning.sanitize();
         escape.sanitize();
         throwing.sanitize();
@@ -166,8 +172,8 @@ public final class ScytheHurlingConfig {
         public double scytheLoosenDistancePerSound = 0.045D;
         public double maximumScytheLoosenDistance = 0.25D;
         public double maximumPinnedHeadTurnDegrees = 30.0D;
-        public double maximumPinnedHeadPitchUpDegrees = 80.0D;
-        public double maximumPinnedHeadPitchDownDegrees = 80.0D;
+        public double maximumPinnedHeadPitchUpDegrees = 65.0D;
+        public double maximumPinnedHeadPitchDownDegrees = 65.0D;
         public double pinnedBodyYawNorth = 180.0D;
         public double pinnedBodyYawSouth = 0.0D;
         public double pinnedBodyYawWest = 90.0D;
@@ -205,8 +211,8 @@ public final class ScytheHurlingConfig {
         public float escapedNotePitch = 1.75F;
         public double pinnedScytheSearchRange = 128.0D;
         public boolean playBreakFreeCrunchSound = true;
-        public float breakFreeCrunchVolume = 0.22F;
-        public float breakFreeCrunchPitch = 1.65F;
+        public float breakFreeCrunchVolume = 0.85F;
+        public float breakFreeCrunchPitch = 0.85F;
         public boolean playBreakFreeWorldSound = true;
         public float breakFreeIntervalWorldSoundVolume = 0.75F;
         public float breakFreeIntervalWorldSoundPitch = 1.15F;
