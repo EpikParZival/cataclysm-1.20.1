@@ -28,7 +28,6 @@
     "ItemRendererAccessor",
     "ItemRendererMixin",
     "ModelLoaderMixin",
-    "WorldAddParticleLongDistanceMixin",
     "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "scythe.client.HeldItemRendererScytheMixin",

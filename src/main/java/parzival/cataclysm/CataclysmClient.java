@@ -27,7 +27,6 @@ public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
-
         EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
 
 

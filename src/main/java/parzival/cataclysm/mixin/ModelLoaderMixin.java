@@ -22,7 +22,7 @@ public abstract class ModelLoaderMixin {
     protected abstract void addModel(ModelIdentifier modelId);
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    public void addCustomHandheldModels(BlockColors blockColors, Profiler profiler, Map<Identifier, JsonUnbakedModel> jsonUnbakedModels, Map<Identifier, List<ModelLoader.SourceTrackedData>> blockStates, CallbackInfo ci) {
+    public void addCustomPawheldModels(BlockColors blockColors, Profiler profiler, Map<Identifier, JsonUnbakedModel> jsonUnbakedModels, Map<Identifier, List<ModelLoader.SourceTrackedData>> blockStates, CallbackInfo ci) {
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "spear_of_divinity_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory"));
