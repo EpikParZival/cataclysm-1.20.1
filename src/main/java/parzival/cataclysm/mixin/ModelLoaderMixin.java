@@ -21,8 +21,8 @@ public abstract class ModelLoaderMixin {
     @Shadow
     protected abstract void addModel(ModelIdentifier modelId);
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    public void addCustomPawheldModels(BlockColors blockColors, Profiler profiler, Map<Identifier, JsonUnbakedModel> jsonUnbakedModels, Map<Identifier, List<ModelLoader.SourceTrackedData>> blockStates, CallbackInfo ci) {
+    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/model/ModelLoader;addModel(Lnet/minecraft/client/util/ModelIdentifier;)V", ordinal = 3, shift = At.Shift.AFTER))
+    public void addPawheldModels(BlockColors blockColors, Profiler profiler, Map<Identifier, JsonUnbakedModel> jsonUnbakedModels, Map<Identifier, List<ModelLoader.SourceTrackedData>> blockStates, CallbackInfo ci) {
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "spear_of_divinity_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory"));
