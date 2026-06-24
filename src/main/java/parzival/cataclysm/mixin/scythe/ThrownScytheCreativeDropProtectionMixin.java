@@ -13,26 +13,28 @@ import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class ThrownScytheCreativeDropProtectionMixin {
-    @Shadow
-    public ServerPlayerEntity player;
+    @Shadow public ServerPlayerEntity player;
 
     @Inject(method = "onCreativeInventoryAction", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$preventCreativeDroppingThrownScythePlaceholder(CreativeInventoryActionC2SPacket packet, CallbackInfo ci) {
-        if (this.player == null) return;
+    private void cataclysm$preventCreativeMovingThrownScythePlaceholder(CreativeInventoryActionC2SPacket packet, CallbackInfo ci) {
+        if (this.player == null) {
+            return;
+        }
         if (!ScytheBackSlotHelper.isThrownDisabledStack(packet.getItemStack()) && !cataclysm$slotContainsThrownScythePlaceholder(packet.getSlot())) {
             return;
         }
 
-        if (this.player.currentScreenHandler != null) {
-            this.player.currentScreenHandler.sendContentUpdates();
-        }
+        this.player.currentScreenHandler.sendContentUpdates();
         ci.cancel();
     }
 
     private boolean cataclysm$slotContainsThrownScythePlaceholder(int slotIndex) {
-        if (this.player.currentScreenHandler == null) return false;
-        if (slotIndex < 0 || slotIndex >= this.player.currentScreenHandler.slots.size()) return false;
-
+        if (this.player.currentScreenHandler == null) {
+            return false;
+        }
+        if (slotIndex < 0 || slotIndex >= this.player.currentScreenHandler.slots.size()) {
+            return false;
+        }
         Slot slot = this.player.currentScreenHandler.getSlot(slotIndex);
         return ScytheBackSlotHelper.isThrownDisabledStack(slot.getStack());
     }

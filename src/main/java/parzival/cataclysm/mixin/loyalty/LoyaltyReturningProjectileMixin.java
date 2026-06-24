@@ -1,13 +1,13 @@
 package parzival.cataclysm.mixin.loyalty;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,37 +20,44 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 
 @Mixin(TridentEntity.class)
 public abstract class LoyaltyReturningProjectileMixin extends PersistentProjectileEntity implements LoyaltyReturnController {
-    @Shadow
-    @Final
-    private static TrackedData<Byte> LOYALTY;
-
-    @Shadow
-    private boolean dealtDamage;
+    @Shadow private boolean dealtDamage;
 
     protected LoyaltyReturningProjectileMixin(EntityType<? extends PersistentProjectileEntity> entityType, World world) {
         super(entityType, world);
     }
 
-    @Shadow
-    protected abstract ItemStack asItemStack();
+    @Shadow protected abstract ItemStack asItemStack();
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void cataclysm$syncLoyaltyReturnPoseState(CallbackInfo ci) {
+    private void cataclysm$syncAndSpeedUpLoyaltyReturn(CallbackInfo ci) {
         ItemStack returningStack = this.asItemStack();
-        if (!LoyaltySlotReturnHelper.isReturningProjectileStack(returningStack)) return;
-        if (!(this.getOwner() instanceof PlayerEntity owner)) return;
+        if (!LoyaltySlotReturnHelper.isReturningProjectileStack(returningStack)) {
+            return;
+        }
+        if (!(this.getOwner() instanceof PlayerEntity owner)) {
+            return;
+        }
 
         boolean returning = this.cataclysm$isLoyaltyReturning();
-        if (!this.getWorld().isClient && returning) {
+        if (!returning) {
+            return;
+        }
+
+        if (!this.getWorld().isClient) {
             LoyaltySlotReturnHelper.markMatchingPlaceholderReturning(owner, returningStack, true);
+            cataclysm$applyFastLoyaltyReturnVelocity(owner);
         }
     }
 
     @Inject(method = "tryPickup", at = @At("HEAD"), cancellable = true)
     private void cataclysm$returnLoyaltyItemToOriginalThrownSlot(PlayerEntity player, CallbackInfoReturnable<Boolean> cir) {
         ItemStack returningStack = this.asItemStack();
-        if (!LoyaltySlotReturnHelper.isReturningProjectileStack(returningStack)) return;
-        if (this.getOwner() instanceof PlayerEntity owner && !owner.getUuid().equals(player.getUuid())) return;
+        if (!LoyaltySlotReturnHelper.isReturningProjectileStack(returningStack)) {
+            return;
+        }
+        if (this.getOwner() instanceof PlayerEntity owner && !owner.getUuid().equals(player.getUuid())) {
+            return;
+        }
 
         if (!this.getWorld().isClient && LoyaltySlotReturnHelper.returnToOriginalThrownSlot(player, returningStack)) {
             cir.setReturnValue(true);
@@ -65,8 +72,13 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
         this.inGroundTime = 5;
         this.setNoClip(true);
         this.pickupType = PickupPermission.DISALLOWED;
-        this.setVelocity(0.0D, 0.0D, 0.0D);
-        this.velocityDirty = true;
+
+        Entity owner = this.getOwner();
+        if (owner instanceof PlayerEntity player) {
+            cataclysm$applyFastLoyaltyReturnVelocity(player);
+        } else {
+            this.velocityDirty = true;
+        }
     }
 
     @Override
@@ -81,10 +93,21 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
         return this.asItemStack();
     }
 
-    @Override
     @Unique
-    public void cataclysm$setLoyaltyReturnLevel(byte level) {
-        if (level <= 0) return;
-        this.getDataTracker().set(LOYALTY, level);
+    private void cataclysm$applyFastLoyaltyReturnVelocity(PlayerEntity owner) {
+        Vec3d toOwner = owner.getEyePos().subtract(this.getPos());
+        double distance = toOwner.length();
+        if (distance <= 0.25D) {
+            return;
+        }
+
+        this.setNoClip(true);
+        this.pickupType = PickupPermission.DISALLOWED;
+
+        double speed = Math.min(3.5D, 1.45D + distance * 0.08D);
+        Vec3d wantedVelocity = toOwner.normalize().multiply(speed);
+        Vec3d currentVelocity = this.getVelocity();
+        this.setVelocity(currentVelocity.multiply(0.15D).add(wantedVelocity.multiply(0.85D)));
+        this.velocityDirty = true;
     }
 }

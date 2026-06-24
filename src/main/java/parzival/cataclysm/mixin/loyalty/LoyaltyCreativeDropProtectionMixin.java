@@ -13,26 +13,28 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class LoyaltyCreativeDropProtectionMixin {
-    @Shadow
-    public ServerPlayerEntity player;
+    @Shadow public ServerPlayerEntity player;
 
     @Inject(method = "onCreativeInventoryAction", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$preventCreativeDroppingThrownLoyaltyPlaceholder(CreativeInventoryActionC2SPacket packet, CallbackInfo ci) {
-        if (this.player == null) return;
+    private void cataclysm$preventCreativeMovingThrownLoyaltyPlaceholder(CreativeInventoryActionC2SPacket packet, CallbackInfo ci) {
+        if (this.player == null) {
+            return;
+        }
         if (!LoyaltySlotReturnHelper.isThrownPlaceholder(packet.getItemStack()) && !cataclysm$slotContainsThrownLoyaltyPlaceholder(packet.getSlot())) {
             return;
         }
 
-        if (this.player.currentScreenHandler != null) {
-            this.player.currentScreenHandler.sendContentUpdates();
-        }
+        this.player.currentScreenHandler.sendContentUpdates();
         ci.cancel();
     }
 
     private boolean cataclysm$slotContainsThrownLoyaltyPlaceholder(int slotIndex) {
-        if (this.player.currentScreenHandler == null) return false;
-        if (slotIndex < 0 || slotIndex >= this.player.currentScreenHandler.slots.size()) return false;
-
+        if (this.player.currentScreenHandler == null) {
+            return false;
+        }
+        if (slotIndex < 0 || slotIndex >= this.player.currentScreenHandler.slots.size()) {
+            return false;
+        }
         Slot slot = this.player.currentScreenHandler.getSlot(slotIndex);
         return LoyaltySlotReturnHelper.isThrownPlaceholder(slot.getStack());
     }

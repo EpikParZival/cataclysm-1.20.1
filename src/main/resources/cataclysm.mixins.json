@@ -12,6 +12,7 @@
     "character.LockedCharacterSpellBookSlotMixin",
     "loyalty.LoyaltyCreativeDropProtectionMixin",
     "loyalty.LoyaltyDeathReturnMixin",
+    "loyalty.LoyaltyPlayerActionDropProtectionMixin",
     "loyalty.LoyaltyReturningProjectileMixin",
     "loyalty.LoyaltyScreenDropProtectionMixin",
     "loyalty.LoyaltyThrowingItemMixin",
@@ -27,6 +28,7 @@
     "scythe.ThrownScytheDeathReturnMixin",
     "scythe.ThrownScytheDropProtectionMixin",
     "scythe.ThrownScytheEntityMixin",
+    "scythe.ThrownScythePlayerActionDropProtectionMixin",
     "scythe.ThrownScytheScreenDropProtectionMixin",
     "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],
