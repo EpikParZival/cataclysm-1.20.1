@@ -20,12 +20,14 @@ public final class LoyaltySlotReturnHelper {
     public static final int BACK_SLOT_RETURN_SLOT = -3;
 
     private static final double RETURN_SEARCH_RANGE = 256.0D;
+    private static final double DEATH_PROJECTILE_SEARCH_RANGE = 1024.0D;
 
     private static final String PLACEHOLDER_KEY = "CataclysmLoyaltyThrown";
     private static final String PROJECTILE_KEY = "CataclysmLoyaltyProjectile";
     private static final String THROW_ID_KEY = "CataclysmLoyaltyThrowId";
     private static final String RETURN_SLOT_KEY = "CataclysmLoyaltyReturnSlot";
     private static final String RETURNING_KEY = "CataclysmLoyaltyReturning";
+    private static final String OLD_SYNTHETIC_LOYALTY_KEY = "CataclysmSyntheticLoyalty";
 
     private LoyaltySlotReturnHelper() {
     }
@@ -37,7 +39,8 @@ public final class LoyaltySlotReturnHelper {
     public static boolean hasLoyaltyReturn(ItemStack stack) {
         return stack != null
                 && !stack.isEmpty()
-                && (EnchantmentHelper.getLevel(Enchantments.LOYALTY, stack) > 0 || stack.isIn(CataclysmLoyaltyTags.LOYALTY_RETURNING_ITEMS));
+                && (EnchantmentHelper.getLevel(Enchantments.LOYALTY, stack) > 0
+                || stack.isIn(CataclysmLoyaltyTags.LOYALTY_RETURNING_ITEMS));
     }
 
     public static boolean hasBackSlot(PlayerEntity player) {
@@ -55,12 +58,10 @@ public final class LoyaltySlotReturnHelper {
         if (!hasBackSlot(player)) {
             return false;
         }
-
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty() || isThrownPlaceholder(backWeapon)) {
             return false;
         }
-
         return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
     }
 
@@ -68,7 +69,6 @@ public final class LoyaltySlotReturnHelper {
         if (!isHoldingBackWeapon(player) || stack == null || stack.isEmpty()) {
             return false;
         }
-
         ItemStack backWeapon = getBackWeapon(player);
         return !backWeapon.isEmpty() && sameItemAndNbt(backWeapon, stack);
     }
@@ -77,7 +77,6 @@ public final class LoyaltySlotReturnHelper {
         if (!hasBackSlot(player) || thrownStack == null || thrownStack.isEmpty()) {
             return;
         }
-
         ItemStack backWeapon = thrownStack.copy();
         markThrownPlaceholder(backWeapon, throwId, BACK_SLOT_RETURN_SLOT);
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
@@ -87,13 +86,12 @@ public final class LoyaltySlotReturnHelper {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putBoolean(PLACEHOLDER_KEY, true);
         nbt.putBoolean(RETURNING_KEY, false);
         nbt.remove(PROJECTILE_KEY);
+        nbt.remove(OLD_SYNTHETIC_LOYALTY_KEY);
         nbt.putInt(RETURN_SLOT_KEY, returnSlot);
-
         if (throwId != null) {
             nbt.putUuid(THROW_ID_KEY, throwId);
         }
@@ -103,13 +101,12 @@ public final class LoyaltySlotReturnHelper {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putBoolean(PROJECTILE_KEY, true);
         nbt.remove(PLACEHOLDER_KEY);
         nbt.remove(RETURNING_KEY);
+        nbt.remove(OLD_SYNTHETIC_LOYALTY_KEY);
         nbt.putInt(RETURN_SLOT_KEY, returnSlot);
-
         if (throwId != null) {
             nbt.putUuid(THROW_ID_KEY, throwId);
         }
@@ -123,47 +120,46 @@ public final class LoyaltySlotReturnHelper {
         return isThrownPlaceholder(stack);
     }
 
+    public static boolean shouldHideBackWeaponRender(ItemStack stack) {
+        return isThrownPlaceholder(stack);
+    }
+
     public static boolean isThrownPlaceholder(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) {
             return false;
         }
-
         NbtCompound nbt = stack.getNbt();
         return nbt != null && nbt.getBoolean(PLACEHOLDER_KEY);
-    }
-
-    public static boolean isThrownPlaceholderReturning(ItemStack stack) {
-        if (!isThrownPlaceholder(stack) || !stack.hasNbt()) {
-            return false;
-        }
-
-        NbtCompound nbt = stack.getNbt();
-        return nbt != null && nbt.getBoolean(RETURNING_KEY);
     }
 
     public static boolean isReturningProjectileStack(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) {
             return false;
         }
-
         NbtCompound nbt = stack.getNbt();
         return nbt != null && nbt.getBoolean(PROJECTILE_KEY);
     }
 
     public static boolean shouldUseRecallArmPose(ItemStack stack) {
-        return isThrownPlaceholderReturning(stack);
+        return isReturnRequested(stack);
+    }
+
+    public static boolean isReturnRequested(ItemStack stack) {
+        if (!isThrownPlaceholder(stack) || !stack.hasNbt()) {
+            return false;
+        }
+        NbtCompound nbt = stack.getNbt();
+        return nbt != null && nbt.getBoolean(RETURNING_KEY);
     }
 
     public static int getReturnSlot(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) {
             return Integer.MIN_VALUE;
         }
-
         NbtCompound nbt = stack.getNbt();
         if (nbt == null || !nbt.contains(RETURN_SLOT_KEY, NbtElement.NUMBER_TYPE)) {
             return Integer.MIN_VALUE;
         }
-
         return nbt.getInt(RETURN_SLOT_KEY);
     }
 
@@ -171,22 +167,16 @@ public final class LoyaltySlotReturnHelper {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) {
             return null;
         }
-
         NbtCompound nbt = stack.getNbt();
         if (nbt == null || !nbt.containsUuid(THROW_ID_KEY)) {
             return null;
         }
-
         return nbt.getUuid(THROW_ID_KEY);
     }
 
     public static boolean requestImmediateReturn(World world, PlayerEntity player, ItemStack placeholderStack) {
-        if (world == null || player == null || !isThrownPlaceholder(placeholderStack)) {
+        if (world == null || player == null || !isThrownPlaceholder(placeholderStack) || isReturnRequested(placeholderStack)) {
             return false;
-        }
-
-        if (isThrownPlaceholderReturning(placeholderStack)) {
-            return true;
         }
 
         UUID throwId = getThrowId(placeholderStack);
@@ -214,12 +204,9 @@ public final class LoyaltySlotReturnHelper {
             if (!controller.cataclysm$isLoyaltyReturning()) {
                 controller.cataclysm$forceLoyaltyReturn();
             }
-
             markMatchingPlaceholderReturning(player, projectileStack, true);
-            player.currentScreenHandler.sendContentUpdates();
             return true;
         }
-
         return false;
     }
 
@@ -297,16 +284,63 @@ public final class LoyaltySlotReturnHelper {
         return false;
     }
 
+    public static void restoreThrownPlaceholdersForDeath(PlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+
+        if (hasBackSlot(player)) {
+            ItemStack backWeapon = getBackWeapon(player);
+            if (isThrownPlaceholder(backWeapon)) {
+                finishReturnedStack(backWeapon);
+                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+            }
+        }
+
+        ItemStack offhand = player.getOffHandStack();
+        if (isThrownPlaceholder(offhand)) {
+            finishReturnedStack(offhand);
+            player.setStackInHand(Hand.OFF_HAND, offhand);
+        }
+
+        for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
+            ItemStack slotStack = player.getInventory().getStack(slot);
+            if (isThrownPlaceholder(slotStack)) {
+                finishReturnedStack(slotStack);
+                player.getInventory().setStack(slot, slotStack);
+            }
+        }
+    }
+
+    public static void discardOwnedProjectilesForDeath(PlayerEntity player) {
+        if (player == null || player.getWorld().isClient) {
+            return;
+        }
+
+        UUID playerId = player.getUuid();
+        Box searchBox = player.getBoundingBox().expand(DEATH_PROJECTILE_SEARCH_RANGE);
+        for (TridentEntity trident : player.getWorld().getEntitiesByClass(TridentEntity.class, searchBox, entity -> true)) {
+            if (!(trident.getOwner() instanceof PlayerEntity owner) || !owner.getUuid().equals(playerId)) {
+                continue;
+            }
+            if (!(trident instanceof LoyaltyReturnController controller)) {
+                continue;
+            }
+            if (!isReturningProjectileStack(controller.cataclysm$getLoyaltyProjectileStack())) {
+                continue;
+            }
+            trident.discard();
+        }
+    }
+
     private static boolean restoreBackSlot(PlayerEntity player, ItemStack returningStack) {
         if (!hasBackSlot(player)) {
             return false;
         }
-
         ItemStack backWeapon = getBackWeapon(player);
         if (!matchesThrownSource(backWeapon, returningStack)) {
             return false;
         }
-
         finishReturnedStack(backWeapon);
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         return true;
@@ -317,7 +351,6 @@ public final class LoyaltySlotReturnHelper {
         if (!matchesThrownSource(offhand, returningStack)) {
             return false;
         }
-
         finishReturnedStack(offhand);
         player.setStackInHand(Hand.OFF_HAND, offhand);
         return true;
@@ -328,7 +361,6 @@ public final class LoyaltySlotReturnHelper {
         if (!matchesThrownSource(slotStack, returningStack)) {
             return false;
         }
-
         finishReturnedStack(slotStack);
         player.getInventory().setStack(slot, slotStack);
         return true;
@@ -340,7 +372,6 @@ public final class LoyaltySlotReturnHelper {
                 return true;
             }
         }
-
         return false;
     }
 
@@ -391,7 +422,6 @@ public final class LoyaltySlotReturnHelper {
         if (!first.isOf(second.getItem())) {
             return false;
         }
-
         return Objects.equals(cleanComparableNbt(first), cleanComparableNbt(second));
     }
 
@@ -399,7 +429,6 @@ public final class LoyaltySlotReturnHelper {
         if (!isThrownPlaceholder(stack)) {
             return;
         }
-
         stack.getOrCreateNbt().putBoolean(RETURNING_KEY, returning);
     }
 
@@ -428,6 +457,7 @@ public final class LoyaltySlotReturnHelper {
         nbt.remove(THROW_ID_KEY);
         nbt.remove(RETURN_SLOT_KEY);
         nbt.remove(RETURNING_KEY);
+        nbt.remove(OLD_SYNTHETIC_LOYALTY_KEY);
 
         if (nbt.isEmpty()) {
             stack.setNbt(null);
@@ -450,7 +480,7 @@ public final class LoyaltySlotReturnHelper {
         copy.remove(THROW_ID_KEY);
         copy.remove(RETURN_SLOT_KEY);
         copy.remove(RETURNING_KEY);
-
+        copy.remove(OLD_SYNTHETIC_LOYALTY_KEY);
         return copy.isEmpty() ? null : copy;
     }
 }

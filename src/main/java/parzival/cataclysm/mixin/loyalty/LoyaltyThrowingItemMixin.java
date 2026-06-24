@@ -30,34 +30,21 @@ public abstract class LoyaltyThrowingItemMixin extends Item {
     }
 
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$recallThrownLoyaltyPlaceholder(
-            World world,
-            PlayerEntity user,
-            Hand hand,
-            CallbackInfoReturnable<TypedActionResult<ItemStack>> cir
-    ) {
+    private void cataclysm$recallThrownLoyaltyPlaceholder(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> cir) {
         ItemStack stack = user.getStackInHand(hand);
         if (!LoyaltySlotReturnHelper.isThrownPlaceholder(stack)) {
             return;
         }
 
-        if (LoyaltySlotReturnHelper.isThrownPlaceholderReturning(stack)) {
-            cir.setReturnValue(TypedActionResult.fail(stack));
-            return;
+        if (!world.isClient && !LoyaltySlotReturnHelper.isReturnRequested(stack)) {
+            LoyaltySlotReturnHelper.requestImmediateReturn(world, user, stack);
         }
 
-        boolean requestedReturn = world.isClient || LoyaltySlotReturnHelper.requestImmediateReturn(world, user, stack);
-        cir.setReturnValue(requestedReturn ? TypedActionResult.success(stack, world.isClient) : TypedActionResult.fail(stack));
+        cir.setReturnValue(TypedActionResult.consume(stack));
     }
 
     @Inject(method = "onStoppedUsing", at = @At("HEAD"), cancellable = true)
-    private void cataclysm$throwLoyaltyItemFromOriginalSlot(
-            ItemStack stack,
-            World world,
-            LivingEntity user,
-            int remainingUseTicks,
-            CallbackInfo ci
-    ) {
+    private void cataclysm$throwLoyaltyItemFromOriginalSlot(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
         if (!(user instanceof PlayerEntity player)) {
             return;
         }

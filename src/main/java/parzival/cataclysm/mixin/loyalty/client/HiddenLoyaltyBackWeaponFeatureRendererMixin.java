@@ -12,7 +12,7 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 
 @Mixin(value = BackWeaponFeatureRenderer.class, remap = false)
 public abstract class HiddenLoyaltyBackWeaponFeatureRendererMixin {
-    @Inject(method = "4render", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
     private void cataclysm$hideThrownLoyaltyPlaceholderOnBack(
             MatrixStack matrices,
             VertexConsumerProvider vertexConsumers,

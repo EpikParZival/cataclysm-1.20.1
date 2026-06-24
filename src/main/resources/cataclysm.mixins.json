@@ -12,7 +12,6 @@
     "character.LockedCharacterSpellBookSlotMixin",
     "loyalty.LoyaltyCreativeDropProtectionMixin",
     "loyalty.LoyaltyDeathReturnMixin",
-    "loyalty.LoyaltyPlayerActionDropProtectionMixin",
     "loyalty.LoyaltyReturningProjectileMixin",
     "loyalty.LoyaltyScreenDropProtectionMixin",
     "loyalty.LoyaltyThrowingItemMixin",
@@ -28,7 +27,6 @@
     "scythe.ThrownScytheDeathReturnMixin",
     "scythe.ThrownScytheDropProtectionMixin",
     "scythe.ThrownScytheEntityMixin",
-    "scythe.ThrownScythePlayerActionDropProtectionMixin",
     "scythe.ThrownScytheScreenDropProtectionMixin",
     "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],
@@ -43,7 +41,6 @@
     "loyalty.client.HiddenLoyaltyBackWeaponFeatureRendererMixin",
     "loyalty.client.HiddenLoyaltyPlaceholderItemRendererMixin",
     "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
-    "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
     "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "scythe.client.HeldItemRendererScytheMixin",

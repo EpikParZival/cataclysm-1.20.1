@@ -1,12 +1,10 @@
 package parzival.cataclysm.mixin.loyalty;
 
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,16 +18,18 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 
 @Mixin(TridentEntity.class)
 public abstract class LoyaltyReturningProjectileMixin extends PersistentProjectileEntity implements LoyaltyReturnController {
-    @Shadow private boolean dealtDamage;
+    @Shadow
+    private boolean dealtDamage;
 
     protected LoyaltyReturningProjectileMixin(EntityType<? extends PersistentProjectileEntity> entityType, World world) {
         super(entityType, world);
     }
 
-    @Shadow protected abstract ItemStack asItemStack();
+    @Shadow
+    protected abstract ItemStack asItemStack();
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void cataclysm$syncAndSpeedUpLoyaltyReturn(CallbackInfo ci) {
+    private void cataclysm$syncLoyaltyReturnState(CallbackInfo ci) {
         ItemStack returningStack = this.asItemStack();
         if (!LoyaltySlotReturnHelper.isReturningProjectileStack(returningStack)) {
             return;
@@ -37,15 +37,8 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
         if (!(this.getOwner() instanceof PlayerEntity owner)) {
             return;
         }
-
-        boolean returning = this.cataclysm$isLoyaltyReturning();
-        if (!returning) {
-            return;
-        }
-
-        if (!this.getWorld().isClient) {
+        if (!this.getWorld().isClient && this.cataclysm$isLoyaltyReturning()) {
             LoyaltySlotReturnHelper.markMatchingPlaceholderReturning(owner, returningStack, true);
-            cataclysm$applyFastLoyaltyReturnVelocity(owner);
         }
     }
 
@@ -58,7 +51,6 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
         if (this.getOwner() instanceof PlayerEntity owner && !owner.getUuid().equals(player.getUuid())) {
             return;
         }
-
         if (!this.getWorld().isClient && LoyaltySlotReturnHelper.returnToOriginalThrownSlot(player, returningStack)) {
             cir.setReturnValue(true);
         }
@@ -69,16 +61,10 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
     public void cataclysm$forceLoyaltyReturn() {
         this.dealtDamage = true;
         this.inGround = false;
-        this.inGroundTime = 5;
+        this.inGroundTime = 0;
         this.setNoClip(true);
         this.pickupType = PickupPermission.DISALLOWED;
-
-        Entity owner = this.getOwner();
-        if (owner instanceof PlayerEntity player) {
-            cataclysm$applyFastLoyaltyReturnVelocity(player);
-        } else {
-            this.velocityDirty = true;
-        }
+        this.velocityDirty = true;
     }
 
     @Override
@@ -91,23 +77,5 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
     @Unique
     public ItemStack cataclysm$getLoyaltyProjectileStack() {
         return this.asItemStack();
-    }
-
-    @Unique
-    private void cataclysm$applyFastLoyaltyReturnVelocity(PlayerEntity owner) {
-        Vec3d toOwner = owner.getEyePos().subtract(this.getPos());
-        double distance = toOwner.length();
-        if (distance <= 0.25D) {
-            return;
-        }
-
-        this.setNoClip(true);
-        this.pickupType = PickupPermission.DISALLOWED;
-
-        double speed = Math.min(3.5D, 1.45D + distance * 0.08D);
-        Vec3d wantedVelocity = toOwner.normalize().multiply(speed);
-        Vec3d currentVelocity = this.getVelocity();
-        this.setVelocity(currentVelocity.multiply(0.15D).add(wantedVelocity.multiply(0.85D)));
-        this.velocityDirty = true;
     }
 }
