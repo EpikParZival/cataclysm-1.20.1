@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "minecraft:trident", "required": false },
+
+    { "id": "arsenal:scythe", "required": false }
+  ]
+}
