@@ -23,8 +23,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.type.parzival.ability.SwimmingDisablility;
-import parzival.cataclysm.character.type.rafiu.ability.PillagerAura;
+import parzival.cataclysm.character.type.parzival.ParzivalCharacter;
+import parzival.cataclysm.character.type.rafiu.RafiuCharacter;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -55,7 +55,8 @@ public final class CharacterSpellBookAssigner {
     }
 
     public static void register() {
-        PillagerAura.register();
+        ParzivalCharacter.register();
+        RafiuCharacter.register();
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> queueAssignment(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> queueAssignment(newPlayer));
@@ -225,7 +226,8 @@ public final class CharacterSpellBookAssigner {
         }
 
         switch (bookKey) {
-            case "rafiu" -> PillagerAura.onUseEntity(serverPlayer, entity);
+            case RafiuCharacter.BOOK_KEY -> RafiuCharacter.onUseEntity(serverPlayer, entity);
+            case ParzivalCharacter.BOOK_KEY -> ParzivalCharacter.onUseEntity(serverPlayer, entity);
             default -> {
             }
         }
@@ -247,8 +249,8 @@ public final class CharacterSpellBookAssigner {
         }
 
         switch (bookKey) {
-            case "parzival" -> SwimmingDisablility.applyTo(player);
-            case "rafiu" -> PillagerAura.tick(player);
+            case ParzivalCharacter.BOOK_KEY -> ParzivalCharacter.tick(player);
+            case RafiuCharacter.BOOK_KEY -> RafiuCharacter.tick(player);
             default -> {
             }
         }
