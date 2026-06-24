@@ -21,6 +21,7 @@ public final class LoyaltySlotReturnHelper {
     public static final int BACK_SLOT_RETURN_SLOT = -3;
 
     private static final double RETURN_SEARCH_RANGE = 256.0D;
+    private static final double DEATH_PROJECTILE_SEARCH_RANGE = 1024.0D;
 
     private static final String PLACEHOLDER_KEY = "CataclysmLoyaltyThrown";
     private static final String PROJECTILE_KEY = "CataclysmLoyaltyProjectile";
@@ -33,16 +34,14 @@ public final class LoyaltySlotReturnHelper {
     }
 
     public static boolean shouldUseSlotReturn(ItemStack stack) {
-        return stack != null
-                && !stack.isEmpty()
-                && !isThrownPlaceholder(stack)
-                && hasLoyaltyReturn(stack);
+        return stack != null && !stack.isEmpty() && !isThrownPlaceholder(stack) && hasLoyaltyReturn(stack);
     }
 
     public static boolean hasLoyaltyReturn(ItemStack stack) {
         return stack != null
                 && !stack.isEmpty()
-                && (EnchantmentHelper.getLevel(Enchantments.LOYALTY, stack) > 0 || stack.isIn(CataclysmLoyaltyTags.LOYALTY_RETURNING_ITEMS));
+                && (EnchantmentHelper.getLevel(Enchantments.LOYALTY, stack) > 0
+                || stack.isIn(CataclysmLoyaltyTags.LOYALTY_RETURNING_ITEMS));
     }
 
     public static boolean needsSyntheticLoyalty(ItemStack stack) {
@@ -100,6 +99,7 @@ public final class LoyaltySlotReturnHelper {
         nbt.putBoolean(PROJECTILE_KEY, true);
         nbt.remove(PLACEHOLDER_KEY);
         nbt.remove(RETURNING_KEY);
+        nbt.remove(SYNTHETIC_LOYALTY_KEY);
         nbt.putInt(RETURN_SLOT_KEY, returnSlot);
         if (throwId != null) {
             nbt.putUuid(THROW_ID_KEY, throwId);
@@ -116,6 +116,10 @@ public final class LoyaltySlotReturnHelper {
     }
 
     public static boolean shouldRenderEmptyFirstPersonHand(ItemStack stack) {
+        return isThrownPlaceholder(stack);
+    }
+
+    public static boolean shouldHideBackWeaponRender(ItemStack stack) {
         return isThrownPlaceholder(stack);
     }
 
@@ -153,7 +157,6 @@ public final class LoyaltySlotReturnHelper {
 
     public static boolean requestImmediateReturn(World world, PlayerEntity player, ItemStack placeholderStack) {
         if (world == null || player == null || !isThrownPlaceholder(placeholderStack)) return false;
-
         UUID throwId = getThrowId(placeholderStack);
         if (throwId == null) return false;
 
@@ -233,6 +236,48 @@ public final class LoyaltySlotReturnHelper {
         }
 
         return false;
+    }
+
+    public static void restoreThrownPlaceholdersForDeath(PlayerEntity player) {
+        if (player == null) return;
+
+        if (hasBackSlot(player)) {
+            ItemStack backWeapon = getBackWeapon(player);
+            if (isThrownPlaceholder(backWeapon)) {
+                finishReturnedStack(backWeapon);
+                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+            }
+        }
+
+        ItemStack offhand = player.getOffHandStack();
+        if (isThrownPlaceholder(offhand)) {
+            finishReturnedStack(offhand);
+            player.setStackInHand(Hand.OFF_HAND, offhand);
+        }
+
+        for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
+            ItemStack slotStack = player.getInventory().getStack(slot);
+            if (isThrownPlaceholder(slotStack)) {
+                finishReturnedStack(slotStack);
+                player.getInventory().setStack(slot, slotStack);
+            }
+        }
+    }
+
+    public static void discardOwnedProjectilesForDeath(PlayerEntity player) {
+        if (player == null || player.getWorld().isClient) return;
+
+        UUID playerId = player.getUuid();
+        Box searchBox = player.getBoundingBox().expand(DEATH_PROJECTILE_SEARCH_RANGE);
+        for (TridentEntity trident : player.getWorld().getEntitiesByClass(TridentEntity.class, searchBox, entity -> true)) {
+            if (!(trident.getOwner() instanceof PlayerEntity owner) || !owner.getUuid().equals(playerId)) continue;
+            if (!(trident instanceof LoyaltyReturnController controller)) continue;
+
+            ItemStack projectileStack = controller.cataclysm$getLoyaltyProjectileStack();
+            if (!isReturningProjectileStack(projectileStack)) continue;
+
+            trident.discard();
+        }
     }
 
     private static boolean restoreBackSlot(PlayerEntity player, ItemStack returningStack) {

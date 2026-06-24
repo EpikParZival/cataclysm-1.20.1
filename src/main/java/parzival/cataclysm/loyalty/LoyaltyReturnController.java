@@ -8,4 +8,6 @@ public interface LoyaltyReturnController {
     boolean cataclysm$isLoyaltyReturning();
 
     ItemStack cataclysm$getLoyaltyProjectileStack();
+
+    void cataclysm$setLoyaltyReturnLevel(byte level);
 }

@@ -1,11 +1,13 @@
 package parzival.cataclysm.mixin.loyalty;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -18,6 +20,10 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 
 @Mixin(TridentEntity.class)
 public abstract class LoyaltyReturningProjectileMixin extends PersistentProjectileEntity implements LoyaltyReturnController {
+    @Shadow
+    @Final
+    private static TrackedData<Byte> LOYALTY;
+
     @Shadow
     private boolean dealtDamage;
 
@@ -73,5 +79,12 @@ public abstract class LoyaltyReturningProjectileMixin extends PersistentProjecti
     @Unique
     public ItemStack cataclysm$getLoyaltyProjectileStack() {
         return this.asItemStack();
+    }
+
+    @Override
+    @Unique
+    public void cataclysm$setLoyaltyReturnLevel(byte level) {
+        if (level <= 0) return;
+        this.getDataTracker().set(LOYALTY, level);
     }
 }

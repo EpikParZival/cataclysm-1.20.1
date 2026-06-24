@@ -56,7 +56,6 @@ public final class ScytheBackSlotHelper {
 
     public static void disableBackWeapon(PlayerEntity player, ItemStack thrownStack) {
         if (!hasBackSlot(player)) return;
-
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty()) return;
 
@@ -72,7 +71,6 @@ public final class ScytheBackSlotHelper {
 
     public static boolean returnToBackSlot(PlayerEntity player, ItemStack returningStack) {
         if (!hasBackSlot(player)) return false;
-
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty() || !matchesThrownSource(backWeapon, returningStack)) return false;
 
@@ -86,7 +84,6 @@ public final class ScytheBackSlotHelper {
         if (player == null || returningStack == null || returningStack.isEmpty()) return false;
 
         boolean restored = false;
-
         if (returnSlot == BACK_SLOT_RETURN_SLOT) {
             restored = restoreBackSlot(player, returningStack);
         } else if (returnSlot == -2) {
@@ -107,12 +104,36 @@ public final class ScytheBackSlotHelper {
         return restored;
     }
 
+    public static void restoreThrownStacksForDeath(PlayerEntity player) {
+        if (player == null) return;
+
+        if (hasBackSlot(player)) {
+            ItemStack backWeapon = getBackWeapon(player);
+            if (isThrownDisabledStack(backWeapon)) {
+                finishReturnedStack(backWeapon);
+                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+            }
+        }
+
+        ItemStack offhand = player.getOffHandStack();
+        if (isThrownDisabledStack(offhand)) {
+            finishReturnedStack(offhand);
+            player.setStackInHand(Hand.OFF_HAND, offhand);
+        }
+
+        for (int slot = 0; slot < player.getInventory().main.size(); slot++) {
+            ItemStack slotStack = player.getInventory().getStack(slot);
+            if (isThrownDisabledStack(slotStack)) {
+                finishReturnedStack(slotStack);
+                player.getInventory().setStack(slot, slotStack);
+            }
+        }
+    }
+
     private static boolean restoreBackSlot(PlayerEntity player, ItemStack returningStack) {
         if (!hasBackSlot(player)) return false;
-
         ItemStack backWeapon = getBackWeapon(player);
         if (!matchesThrownSource(backWeapon, returningStack)) return false;
-
         finishReturnedStack(backWeapon);
         ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
         return true;
@@ -121,7 +142,6 @@ public final class ScytheBackSlotHelper {
     private static boolean restoreOffhand(PlayerEntity player, ItemStack returningStack) {
         ItemStack offhand = player.getOffHandStack();
         if (!matchesThrownSource(offhand, returningStack)) return false;
-
         finishReturnedStack(offhand);
         player.setStackInHand(Hand.OFF_HAND, offhand);
         return true;
@@ -130,7 +150,6 @@ public final class ScytheBackSlotHelper {
     private static boolean restoreMainSlot(PlayerEntity player, ItemStack returningStack, int slot) {
         ItemStack slotStack = player.getInventory().getStack(slot);
         if (!matchesThrownSource(slotStack, returningStack)) return false;
-
         finishReturnedStack(slotStack);
         player.getInventory().setStack(slot, slotStack);
         return true;
@@ -147,7 +166,6 @@ public final class ScytheBackSlotHelper {
 
     private static void removeDuplicateThrownCopies(PlayerEntity player, ItemStack returningStack) {
         if (player == null || returningStack == null || returningStack.isEmpty()) return;
-
         UUID returningId = getThrowId(returningStack);
         if (returningId == null) return;
 
@@ -201,12 +219,10 @@ public final class ScytheBackSlotHelper {
 
     public static void markStackThrown(ItemStack stack, UUID throwId) {
         if (stack == null || stack.isEmpty()) return;
-
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putBoolean(THROWN_DISABLED_KEY, true);
         nbt.remove(RECALLING_KEY);
         nbt.remove(RETURN_POSE_TICKS_KEY);
-
         if (throwId != null) {
             nbt.putUuid(THROWN_ID_KEY, throwId);
         }
@@ -214,7 +230,6 @@ public final class ScytheBackSlotHelper {
 
     public static void clearThrownMarker(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return;
-
         NbtCompound nbt = stack.getNbt();
         if (nbt == null) return;
 
@@ -270,10 +285,8 @@ public final class ScytheBackSlotHelper {
 
     public static void tickReturnArmPose(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return;
-
         NbtCompound nbt = stack.getNbt();
         if (nbt == null) return;
-
         nbt.remove(RETURN_POSE_TICKS_KEY);
         if (nbt.isEmpty()) {
             stack.setNbt(null);
@@ -282,7 +295,6 @@ public final class ScytheBackSlotHelper {
 
     public static UUID getThrowId(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
-
         NbtCompound nbt = stack.getNbt();
         if (nbt == null || !nbt.containsUuid(THROWN_ID_KEY)) return null;
         return nbt.getUuid(THROWN_ID_KEY);
@@ -308,7 +320,6 @@ public final class ScytheBackSlotHelper {
 
     private static NbtCompound cleanComparableNbt(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
-
         NbtCompound original = stack.getNbt();
         if (original == null) return null;
 
