@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "name": "Cataclysm",
   "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [
@@ -59,7 +59,6 @@
       ]
     },
     "cardinal-components": [
-      "cataclysm:powers"
     ]
   }
 }

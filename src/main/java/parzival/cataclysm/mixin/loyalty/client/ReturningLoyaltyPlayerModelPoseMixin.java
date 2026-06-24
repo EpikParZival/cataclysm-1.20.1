@@ -17,11 +17,13 @@ import parzival.cataclysm.loyalty.LoyaltySlotReturnHelper;
 @Mixin(PlayerEntityRenderer.class)
 public abstract class ReturningLoyaltyPlayerModelPoseMixin {
     @Inject(method = "setModelPose", at = @At("TAIL"), require = 0)
-    private void cataclysm$raiseArmForReturningLoyaltyItem(AbstractClientPlayerEntity player, CallbackInfo ci) {
+    private void cataclysm$raiseArmForReturningLoyaltyWeapon(AbstractClientPlayerEntity player, CallbackInfo ci) {
         Arm arm = cataclysm$getRecallPoseArm(player);
-        if (arm == null) return;
+        if (arm == null) {
+            return;
+        }
 
-        PlayerEntityModel<?> model = cataclysm$getPlayerModel();
+        PlayerEntityModel model = cataclysm$getPlayerModel();
         if (arm == Arm.RIGHT) {
             model.rightArmPose = BipedEntityModel.ArmPose.THROW_SPEAR;
         } else {
@@ -31,7 +33,7 @@ public abstract class ReturningLoyaltyPlayerModelPoseMixin {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Unique
-    private PlayerEntityModel<?> cataclysm$getPlayerModel() {
+    private PlayerEntityModel cataclysm$getPlayerModel() {
         return (PlayerEntityModel) ((LivingEntityRenderer) (Object) this).getModel();
     }
 
