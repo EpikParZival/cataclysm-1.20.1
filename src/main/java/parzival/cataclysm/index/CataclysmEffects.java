@@ -5,8 +5,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.effect.CursedPhoenixEffect;
-import parzival.cataclysm.effect.KingsOmenEffect;
+import parzival.cataclysm.character.type.parzival.cursed_phoeix.effect.CursedPhoenixEffect;
+import parzival.cataclysm.character.type.rafiu.pillager_king.effect.KingsOmenEffect;
 
 public class CataclysmEffects {
     public static final StatusEffect CURSED_PHOENIX = new CursedPhoenixEffect();

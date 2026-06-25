@@ -1,4 +1,4 @@
-package parzival.cataclysm.effect;
+package parzival.cataclysm.character.type.parzival.cursed_phoeix.effect;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;

@@ -14,7 +14,7 @@ import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.entity.*;
 import parzival.cataclysm.entity.cataclysmentity.CataclysmEntity;
 import parzival.cataclysm.entity.cataclysmentity.type.DefaultCataclysmEntity;
-import parzival.cataclysm.entity.kingsraidentity.type.*;
+import parzival.cataclysm.character.type.rafiu.pillager_king.entity.type.*;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 public class CataclysmEntities {

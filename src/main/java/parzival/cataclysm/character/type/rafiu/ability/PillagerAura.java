@@ -12,7 +12,7 @@ import net.minecraft.village.Merchant;
 import net.minecraft.village.TradeOffer;
 import net.minecraft.village.TradeOfferList;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.entity.kingsraidentity.RoyalSiegeMob;
+import parzival.cataclysm.character.type.rafiu.pillager_king.entity.RoyalSiegeMob;
 
 public final class PillagerAura {
     private static final double PACIFY_RADIUS = 48.0D;

@@ -1,9 +1,12 @@
 package parzival.cataclysm.egghunt;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.impl.itemgroup.FabricItemGroup;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
+import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
@@ -36,6 +39,7 @@ public final class EggHunt {
         DragonEggWhisperer.register();
         EggHuntCommand.register();
         ResetEggHuntCommand.register();
+        RegisterEggHuntItems();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             EggHuntHandler.loadState(server);
@@ -51,6 +55,14 @@ public final class EggHunt {
         });
 
         LOGGER.info("Let there be Egg");
+    }
+
+    private static void RegisterEggHuntItems() {
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(EggHunt::ToolsTab);
+    }
+
+    private static void ToolsTab(FabricItemGroupEntries entries) {
+        entries.addAfter(Items.RECOVERY_COMPASS, EGG_TRACKER);
     }
 
     private static void registerItems() {

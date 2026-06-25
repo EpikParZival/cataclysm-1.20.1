@@ -1,4 +1,4 @@
-package parzival.cataclysm.entity.kingsraidentity;
+package parzival.cataclysm.character.type.rafiu.pillager_king.entity;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;

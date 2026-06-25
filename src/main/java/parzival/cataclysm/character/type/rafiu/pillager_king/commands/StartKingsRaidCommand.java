@@ -1,4 +1,4 @@
-package parzival.cataclysm.commands;
+package parzival.cataclysm.character.type.rafiu.pillager_king.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;

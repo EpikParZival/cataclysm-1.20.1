@@ -1,4 +1,4 @@
-package parzival.cataclysm.effect;
+package parzival.cataclysm.character.type.rafiu.pillager_king.effect;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;

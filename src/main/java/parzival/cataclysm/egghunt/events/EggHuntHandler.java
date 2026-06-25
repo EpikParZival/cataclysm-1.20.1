@@ -50,7 +50,9 @@ public class EggHuntHandler {
     private static long lastGlowRefreshTick = -40L;
     private static boolean eggTrackerActive = false;
 
-    private static final int WIN_TICKS = 36_000; // 30 minutes at 20 TPS. Use 200 only for testing.
+    private static final int DEFAULT_WIN_SECONDS = 30 * 60;
+    private static final int MAX_WIN_SECONDS = Integer.MAX_VALUE / 20;
+    private static int winTicks = secondsToTicks(DEFAULT_WIN_SECONDS);
     private static final int FORCED_HOLDER_REFRESH_TICKS = 20 * 60;
     private static final int BOSSBAR_UPDATE_INTERVAL_TICKS = 20;
     private static final int GLOW_REFRESH_INTERVAL_TICKS = 40;
@@ -115,6 +117,31 @@ public class EggHuntHandler {
         return participants.contains(player.getUuid());
     }
 
+    public static int getTimerSeconds() {
+        return Math.max(1, winTicks / 20);
+    }
+
+    public static void setTimerSeconds(MinecraftServer server, int seconds) {
+        winTicks = secondsToTicks(seconds);
+        lastBossBarUpdateTick = -20L;
+        saveState(server);
+
+        ServerPlayerEntity holder = currentHolder != null ? server.getPlayerManager().getPlayer(currentHolder) : null;
+        if (holder != null && participants.contains(holder.getUuid()) && holdStartTick >= 0L) {
+            long heldTicks = Math.max(0L, server.getTicks() - holdStartTick);
+            updateBossBars(server, holder, heldTicks);
+        }
+    }
+
+    public static String formatTimerSeconds(int totalSeconds) {
+        return formatTime(totalSeconds);
+    }
+
+    private static int secondsToTicks(int seconds) {
+        int clampedSeconds = Math.max(1, Math.min(seconds, MAX_WIN_SECONDS));
+        return clampedSeconds * 20;
+    }
+
     private static Path getDataPath(MinecraftServer server) {
         return server.getSavePath(WorldSavePath.ROOT).resolve(DATA_FILE);
     }
@@ -130,7 +157,20 @@ public class EggHuntHandler {
         try (BufferedReader reader = Files.newBufferedReader(dataPath)) {
             String line = reader.readLine();
             eventCompleted = Boolean.parseBoolean(line);
-            System.out.println("[EggHunt] Loaded eventCompleted = " + eventCompleted);
+
+            String timerLine = reader.readLine();
+            if (timerLine != null && !timerLine.isBlank()) {
+                try {
+                    winTicks = secondsToTicks(Integer.parseInt(timerLine.trim()));
+                } catch (NumberFormatException e) {
+                    winTicks = secondsToTicks(DEFAULT_WIN_SECONDS);
+                    System.err.println("[EggHunt] Invalid saved timer value. Resetting timer to default.");
+                }
+            } else {
+                winTicks = secondsToTicks(DEFAULT_WIN_SECONDS);
+            }
+
+            System.out.println("[EggHunt] Loaded eventCompleted = " + eventCompleted + ", timerSeconds = " + getTimerSeconds());
         } catch (IOException e) {
             System.err.println("[EggHunt] Failed to load egg hunt state");
             e.printStackTrace();
@@ -143,6 +183,8 @@ public class EggHuntHandler {
             Files.createDirectories(dataPath.getParent());
             try (BufferedWriter writer = Files.newBufferedWriter(dataPath)) {
                 writer.write(Boolean.toString(eventCompleted));
+                writer.newLine();
+                writer.write(Integer.toString(getTimerSeconds()));
             }
         } catch (IOException e) {
             System.err.println("[EggHunt] Failed to save egg hunt state");
@@ -168,7 +210,7 @@ public class EggHuntHandler {
             team.setColor(Formatting.LIGHT_PURPLE);
         }
 
-        scoreboard.addPlayerToTeam(player.getNameForScoreboard(), team);
+        scoreboard.addPlayerToTeam(player.getName().getString(), team);
         player.sendMessage(Text.literal("You're in the egg hunt!").formatted(Formatting.LIGHT_PURPLE), false);
 
         if (eggTrackerActive) {
@@ -192,7 +234,7 @@ public class EggHuntHandler {
         ServerScoreboard scoreboard = player.getServer().getScoreboard();
         Team team = scoreboard.getTeam(TEAM_NAME);
         if (team != null) {
-            scoreboard.removePlayerFromTeam(player.getNameForScoreboard(), team);
+            scoreboard.removePlayerFromTeam(player.getName().getString(), team);
         }
 
         holderBossBar.removePlayer(player);
@@ -311,12 +353,12 @@ public class EggHuntHandler {
             lastGlowRefreshTick = server.getTicks();
         }
 
-        if (server.getTicks() - lastBossBarUpdateTick >= BOSSBAR_UPDATE_INTERVAL_TICKS || heldTicks >= WIN_TICKS) {
+        if (server.getTicks() - lastBossBarUpdateTick >= BOSSBAR_UPDATE_INTERVAL_TICKS || heldTicks >= winTicks) {
             updateBossBars(server, holder, heldTicks);
             lastBossBarUpdateTick = server.getTicks();
         }
 
-        if (heldTicks >= WIN_TICKS) {
+        if (heldTicks >= winTicks) {
             eventCompleted = true;
             saveState(server);
             announceVictory(server, holder);
@@ -325,10 +367,10 @@ public class EggHuntHandler {
 
     private static void updateBossBars(MinecraftServer server, ServerPlayerEntity holder, long heldTicks) {
         UUID holderUuid = holder.getUuid();
-        int secondsLeft = Math.max((int) ((WIN_TICKS - heldTicks) / 20L), 0);
+        int secondsLeft = Math.max((int) ((winTicks - heldTicks) / 20L), 0);
 
         holderBossBar.setName(Text.literal("Holding the Dragon Egg... " + formatTime(secondsLeft)));
-        holderBossBar.setPercent(Math.min(heldTicks / (float) WIN_TICKS, 1.0F));
+        holderBossBar.setPercent(Math.min(heldTicks / (float) winTicks, 1.0F));
 
         if (!holderBossBar.getPlayers().contains(holder)) {
             holderBossBar.clearPlayers();
@@ -336,7 +378,7 @@ public class EggHuntHandler {
         }
 
         spectatorBossBar.setName(Text.literal(holder.getName().getString() + " has the Dragon Egg! Time left: " + formatTime(secondsLeft)).formatted(Formatting.LIGHT_PURPLE));
-        spectatorBossBar.setPercent(Math.max((WIN_TICKS - heldTicks) / (float) WIN_TICKS, 0.0F));
+        spectatorBossBar.setPercent(Math.max((winTicks - heldTicks) / (float) winTicks, 0.0F));
 
         for (UUID participantUuid : participants) {
             if (participantUuid.equals(holderUuid)) continue;

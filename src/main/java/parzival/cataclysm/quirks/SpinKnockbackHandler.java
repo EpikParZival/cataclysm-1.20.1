@@ -1,4 +1,4 @@
-package parzival.cataclysm.spin;
+package parzival.cataclysm.quirks;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;

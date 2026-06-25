@@ -11,7 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.commands.StartKingsRaidCommand;
+import parzival.cataclysm.character.type.rafiu.pillager_king.commands.StartKingsRaidCommand;
 import parzival.cataclysm.egghunt.EggHunt;
 import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
@@ -19,7 +19,7 @@ import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
 import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
-import parzival.cataclysm.spin.SpinKnockbackHandler;
+import parzival.cataclysm.quirks.SpinKnockbackHandler;
 import parzival.cataclysm.scythe.network.ScytheRecallNetworking;
 
 public class Cataclysm implements ModInitializer {

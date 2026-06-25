@@ -1,4 +1,4 @@
-package parzival.cataclysm.entity.kingsraidentity.type;
+package parzival.cataclysm.character.type.rafiu.pillager_king.entity.type;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityData;
@@ -15,22 +15,22 @@ import net.minecraft.world.LocalDifficulty;
 import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
-import parzival.cataclysm.entity.kingsraidentity.RoyalSiegeMob;
+import parzival.cataclysm.character.type.rafiu.pillager_king.entity.RoyalSiegeMob;
 
-public class PrincesGuardEntity extends VindicatorEntity implements RoyalSiegeMob {
-    public PrincesGuardEntity(EntityType<? extends VindicatorEntity> entityType, World world) {
+public class BlackpowderBreacherEntity extends VindicatorEntity implements RoyalSiegeMob {
+    public BlackpowderBreacherEntity(EntityType<? extends VindicatorEntity> entityType, World world) {
         super(entityType, world);
-        this.experiencePoints = 20;
+        this.experiencePoints = 25;
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return VindicatorEntity.createVindicatorAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 60.0D)
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.37D)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 12.0D)
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 80.0D)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.31D)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 14.0D)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 36.0D)
-                .add(EntityAttributes.GENERIC_ARMOR, 10.0D)
-                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.25D);
+                .add(EntityAttributes.GENERIC_ARMOR, 12.0D)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.40D);
     }
 
     @Override
