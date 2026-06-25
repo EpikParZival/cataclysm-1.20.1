@@ -2,20 +2,29 @@ package parzival.cataclysm.character.type.rafiu.ability;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.GlobalPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.Merchant;
 import net.minecraft.village.TradeOffer;
 import net.minecraft.village.TradeOfferList;
 import parzival.cataclysm.character.type.rafiu.pillager_king.entity.RoyalSiegeMob;
 
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
@@ -23,23 +32,21 @@ import java.util.function.Predicate;
  *
  * <h2>Design contract</h2>
  * <p>This class is intentionally blind to Pillager Plus internals. It only knows
- * about two predicates injected by {@link parzival.cataclysm.character.type.rafiu.RafiuCharacter}:</p>
+ * about one predicate injected by {@link parzival.cataclysm.character.type.rafiu.RafiuCharacter}:</p>
  * <ul>
- *   <li><b>auraOwnerCheck</b> — is this player the aura's owner (Rafiu herself)?
- *       Governs Iron Golem aggro and merchant trade penalties.</li>
- *   <li><b>protectedPlayerCheck</b> — is this player protected by the aura?
- *       Governs damage cancellation and mob-pacification for the full protected group.</li>
+ *   <li><b>protectedCheck</b> — is this player protected by the aura (Rafiu herself
+ *       or any current Pillager Plus member)? Every effect below targets this group.</li>
  * </ul>
  *
- * <h2>What the aura does</h2>
+ * <h2>What the aura does, for every protected player</h2>
  * <ul>
- *   <li>Cancels damage to any protected player from raid mobs (Raiders, Vexes,
- *       {@link RoyalSiegeMob}s).</li>
- *   <li>Preemptively clears raid-mob targeting toward protected players each tick,
- *       redirecting aggro to the nearest Iron Golem or clearing it entirely.</li>
- *   <li>Enrages nearby Iron Golems against the aura <em>owner</em> (not against
- *       protected guests — they are innocent bystanders).</li>
- *   <li>Applies a price surcharge when the aura owner trades with a villager merchant.</li>
+ *   <li>Cancels damage from raid mobs (Raiders, Vexes, {@link RoyalSiegeMob}s).</li>
+ *   <li>Preemptively clears raid-mob targeting each tick, redirecting aggro to the
+ *       nearest Iron Golem or clearing it entirely.</li>
+ *   <li>Enrages nearby Iron Golems against them.</li>
+ *   <li>Makes nearby villagers flee — running home if they have one, or just away
+ *       if they don't.</li>
+ *   <li>Applies a price surcharge whenever they trade with a merchant.</li>
  * </ul>
  */
 public final class PillagerAura {
@@ -51,26 +58,37 @@ public final class PillagerAura {
     /** Radius in which raid mobs are pacified toward protected players. */
     private static final double PACIFY_RADIUS = 96.0D;
 
-    /** Radius in which Iron Golems are angered at the aura owner. */
+    /** Radius in which Iron Golems are angered at a protected player. */
     private static final double GOLEM_ANGER_RADIUS = 48.0D;
 
     /** Radius searched when looking for an Iron Golem to re-target a redirected mob. */
     private static final double RETARGET_RADIUS = 48.0D;
 
-    /** How long (in ticks) golems stay angry at the aura owner. Re-applied each tick. */
+    /** How long (in ticks) golems stay angry at a protected player. Re-applied each tick. */
     private static final int GOLEM_ANGER_TICKS = 600;
 
-    /** Extra price penalty added to villager trades when Rafiu is the customer. */
+    /** Extra price penalty added to villager trades when a protected player is the customer. */
     private static final int TRADE_SURCHARGE = 64;
+
+    /** Radius in which villagers flee from a protected player. */
+    private static final double VILLAGER_FEAR_RADIUS = 24.0D;
+
+    /** Distance a villager runs when fleeing with no known home to retreat to. */
+    private static final double VILLAGER_FLEE_DISTANCE = 10.0D;
+
+    /** Movement speed used when redirecting a fleeing/homebound villager. */
+    private static final double VILLAGER_FLEE_SPEED = 1.0D;
 
     // -------------------------------------------------------------------------
     // Injected predicates
     // -------------------------------------------------------------------------
 
-    private static Predicate<ServerPlayerEntity> auraOwnerCheck    = p -> false;
-    private static Predicate<ServerPlayerEntity> protectedCheck     = p -> false;
+    private static Predicate<ServerPlayerEntity> protectedCheck = p -> false;
 
     private static boolean registered = false;
+
+    /** Players who were protected as of the last server tick — used to detect drop-off. */
+    private static final Set<UUID> previouslyProtected = new HashSet<>();
 
     private PillagerAura() {}
 
@@ -81,18 +99,13 @@ public final class PillagerAura {
     /**
      * Wires the global Fabric events that back this ability.
      *
-     * <p>The two predicates are supplied by {@code RafiuCharacter} so this class
-     * has no direct import of anything from {@code pillager_plus}.</p>
+     * <p>The predicate is supplied by {@code RafiuCharacter} so this class has no
+     * direct import of anything from {@code pillager_plus}.</p>
      *
-     * @param ownerCheck     returns true for Rafiu's own player
      * @param protectedCheck returns true for any player protected by the aura
      *                       (Rafiu herself + Pillager Plus members)
      */
-    public static void register(
-            Predicate<ServerPlayerEntity> ownerCheck,
-            Predicate<ServerPlayerEntity> protectedCheck
-    ) {
-        PillagerAura.auraOwnerCheck = ownerCheck;
+    public static void register(Predicate<ServerPlayerEntity> protectedCheck) {
         PillagerAura.protectedCheck = protectedCheck;
 
         if (registered) return;
@@ -115,24 +128,11 @@ public final class PillagerAura {
     }
 
     // -------------------------------------------------------------------------
-    // Per-player tick — called by RafiuCharacter.tick()
-    // -------------------------------------------------------------------------
-
-    /**
-     * Runs per-tick logic scoped to Rafiu's player specifically.
-     * Called only when Rafiu's book is active.
-     */
-    public static void tick(ServerPlayerEntity player) {
-        pacifyNearby(player);
-        enrageNearbyGolems(player);
-    }
-
-    // -------------------------------------------------------------------------
     // Interaction hook — called by RafiuCharacter.onUseEntity()
     // -------------------------------------------------------------------------
 
     public static void onUseEntity(ServerPlayerEntity player, Entity entity) {
-        if (!isOwner(player)) return;
+        if (!isProtected(player)) return;
         if (entity instanceof Merchant merchant) {
             applyTradeSurcharge(merchant);
         }
@@ -147,13 +147,28 @@ public final class PillagerAura {
      * This covers Pillager Plus members even when Rafiu is offline or in a different
      * dimension, because their protection is backed by persistent world data rather
      * than Rafiu's proximity.
+     *
+     * <p>Also detects players who just dropped out of the protected group (e.g. a
+     * Pillager Plus member removed from the book) and immediately calms any Iron
+     * Golems we had previously enraged against them, rather than waiting out the
+     * full {@link #GOLEM_ANGER_TICKS} decay.</p>
      */
     private static void tickAllProtectedPlayers(MinecraftServer server) {
+        Set<UUID> stillProtected = new HashSet<>();
+
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             if (isProtected(player)) {
+                stillProtected.add(player.getUuid());
                 pacifyNearby(player);
+                enrageNearbyGolems(player);
+                frightenNearbyVillagers(player);
+            } else if (previouslyProtected.contains(player.getUuid())) {
+                calmNearbyGolems(player);
             }
         }
+
+        previouslyProtected.clear();
+        previouslyProtected.addAll(stillProtected);
     }
 
     // -------------------------------------------------------------------------
@@ -245,17 +260,14 @@ public final class PillagerAura {
     }
 
     // -------------------------------------------------------------------------
-    // Golem aggro (aura-owner-only)
+    // Golem aggro (whole protected group)
     // -------------------------------------------------------------------------
 
     /**
-     * Enrages Iron Golems within range against the aura <em>owner</em> only.
-     * Pillager Plus guests do not inherit this penalty — they're just under protection,
-     * not themselves posing a threat.
+     * Enrages Iron Golems within range against any protected player —
+     * Rafiu herself and every current Pillager Plus member alike.
      */
     private static void enrageNearbyGolems(ServerPlayerEntity player) {
-        if (!isOwner(player)) return;
-
         Box searchBox = player.getBoundingBox().expand(GOLEM_ANGER_RADIUS);
 
         for (IronGolemEntity golem : player.getServerWorld()
@@ -269,8 +281,64 @@ public final class PillagerAura {
         }
     }
 
+    /**
+     * Immediately clears Iron Golem anger toward a player who just lost protected
+     * status, instead of letting the {@link #GOLEM_ANGER_TICKS} timer decay naturally.
+     */
+    private static void calmNearbyGolems(ServerPlayerEntity player) {
+        Box searchBox = player.getBoundingBox().expand(GOLEM_ANGER_RADIUS);
+
+        for (IronGolemEntity golem : player.getServerWorld()
+                .getEntitiesByClass(IronGolemEntity.class, searchBox, IronGolemEntity::isAlive)) {
+            if (player.getUuid().equals(golem.getAngryAt())) {
+                golem.setAngerTime(0);
+                golem.setAngryAt(null);
+                if (golem.getTarget() == player) {
+                    golem.setTarget(null);
+                }
+            }
+        }
+    }
+
     // -------------------------------------------------------------------------
-    // Trade penalty (aura-owner-only)
+    // Villager fear (whole protected group)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Makes villagers flee from any protected player who comes near. A villager
+     * with a known home (bed/work site in the same dimension) runs there instead
+     * of fleeing blindly — covering the "runs home when Rafiu enters the village"
+     * case. A villager with no known home just runs directly away.
+     */
+    private static void frightenNearbyVillagers(ServerPlayerEntity player) {
+        Box searchBox = player.getBoundingBox().expand(VILLAGER_FEAR_RADIUS);
+
+        for (VillagerEntity villager : player.getServerWorld()
+                .getEntitiesByClass(VillagerEntity.class, searchBox, VillagerEntity::isAlive)) {
+            fleeFromProtectedPlayer(villager, player);
+        }
+    }
+
+    private static void fleeFromProtectedPlayer(VillagerEntity villager, ServerPlayerEntity threat) {
+        Optional<GlobalPos> home = villager.getBrain().getOptionalMemory(MemoryModuleType.HOME);
+
+        if (home.isPresent() && home.get().getDimension() == villager.getWorld().getRegistryKey()) {
+            BlockPos homePos = home.get().getPos();
+            villager.getNavigation().startMovingTo(
+                    homePos.getX() + 0.5, homePos.getY(), homePos.getZ() + 0.5, VILLAGER_FLEE_SPEED);
+            return;
+        }
+
+        Vec3d away = villager.getPos().subtract(threat.getPos());
+        if (away.lengthSquared() < 1.0E-4) {
+            away = new Vec3d(1.0D, 0.0D, 0.0D);
+        }
+        Vec3d fleeTarget = villager.getPos().add(away.normalize().multiply(VILLAGER_FLEE_DISTANCE));
+        villager.getNavigation().startMovingTo(fleeTarget.x, fleeTarget.y, fleeTarget.z, VILLAGER_FLEE_SPEED);
+    }
+
+    // -------------------------------------------------------------------------
+    // Trade penalty (whole protected group)
     // -------------------------------------------------------------------------
 
     private static void applyTradeSurcharge(Merchant merchant) {
@@ -285,10 +353,6 @@ public final class PillagerAura {
     // -------------------------------------------------------------------------
     // Predicate helpers
     // -------------------------------------------------------------------------
-
-    private static boolean isOwner(ServerPlayerEntity player) {
-        return auraOwnerCheck.test(player);
-    }
 
     private static boolean isProtected(ServerPlayerEntity player) {
         return protectedCheck.test(player);

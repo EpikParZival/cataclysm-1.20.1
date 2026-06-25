@@ -10,16 +10,13 @@ import parzival.cataclysm.character.type.rafiu.pillager_plus.PillagerPlusRegistr
 /**
  * Entry point for all Rafiu-specific character logic.
  *
- * <p>This class owns the two predicates that drive {@link PillagerAura}:</p>
- * <ul>
- *   <li><b>auraOwner</b> — only Rafiu herself (book equipped). Controls side-effects
- *       like Iron Golem aggro and trade penalties.</li>
- *   <li><b>protected</b> — Rafiu <em>or</em> any current Pillager Plus member.
- *       Controls damage blocking and mob-pacification for the wider protected group.</li>
- * </ul>
+ * <p>This class owns the single predicate that drives {@link PillagerAura}:
+ * <b>protected</b> — Rafiu herself <em>or</em> any current Pillager Plus member.
+ * Every aura effect (damage blocking, mob-pacification, Golem aggro, villager fear,
+ * trade penalties) targets this group.</p>
  *
  * <p>{@link PillagerAura} never imports anything from {@code pillager_plus} directly;
- * it only receives the two predicates injected here.</p>
+ * it only receives the predicate injected here.</p>
  */
 public final class RafiuCharacter {
 
@@ -32,10 +29,7 @@ public final class RafiuCharacter {
     // -------------------------------------------------------------------------
 
     public static void register() {
-        PillagerAura.register(
-                RafiuCharacter::isAuraOwner,
-                RafiuCharacter::isProtected
-        );
+        PillagerAura.register(RafiuCharacter::isProtected);
         PillagerPlusGlintTicking.register();
     }
 
@@ -47,7 +41,6 @@ public final class RafiuCharacter {
         // Keep Pillager Plus membership up-to-date from the book Rafiu is carrying.
         // updateFromBook is a no-op when the book is absent, so this is always safe.
         PillagerPlusRegistry.updateFromBook(player);
-        PillagerAura.tick(player);
     }
 
     // -------------------------------------------------------------------------
@@ -64,7 +57,6 @@ public final class RafiuCharacter {
 
     /**
      * True only for Rafiu herself (the player with Rafiu's spellbook equipped).
-     * Used for aura-owner-exclusive effects: Golem aggro, trade price surcharge.
      */
     private static boolean isAuraOwner(ServerPlayerEntity player) {
         return CharacterSpellBookAssigner.hasEquippedAssignedBook(player, BOOK_KEY);

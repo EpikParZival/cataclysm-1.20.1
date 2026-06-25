@@ -4,21 +4,28 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "ExampleMixin",
+
     "ReboundFixMixin",
+    "character.type.ace.LivingEntityCanTargetMixin",
+    "character.type.axel.LivingEntityFireDamageMixin",
+
     "character.CharacterSpellBookPersistenceMixin",
     "character.LockedCharacterSpellBookScreenHandlerMixin",
     "character.LockedCharacterSpellBookScreenSlotMixin",
     "character.LockedCharacterSpellBookSlotMixin",
+
     "egghunt.DragonEggItemEntityMixin",
     "egghunt.EnderDragonFightMixin",
     "egghunt.PlayerInventoryMixin",
     "egghunt.ScreenHandlerMixin",
+
     "loyalty.LoyaltyCreativeDropProtectionMixin",
     "loyalty.LoyaltyDeathReturnMixin",
     "loyalty.LoyaltyReturningProjectileMixin",
     "loyalty.LoyaltyScreenDropProtectionMixin",
     "loyalty.LoyaltyThrowingItemMixin",
     "loyalty.LoyaltyThrownDropProtectionMixin",
+
     "scythe.ArsenalScytheHitEffectsMixin",
     "scythe.DisabledThrownScytheItemStackMixin",
     "scythe.PinnedLivingEntitySuffocationMixin",
@@ -38,13 +45,16 @@
   },
   "client": [
     "EndCrystalEntityRendererMixin",
+
     "ItemRendererAccessor",
     "ItemRendererMixin",
     "ModelLoaderMixin",
+
     "loyalty.client.HiddenLoyaltyBackWeaponFeatureRendererMixin",
     "loyalty.client.HiddenLoyaltyPlaceholderItemRendererMixin",
     "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
     "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
+
     "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "scythe.client.HeldItemRendererScytheMixin",
