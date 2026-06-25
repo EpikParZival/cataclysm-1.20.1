@@ -20,6 +20,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -255,10 +256,54 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
 
         if (!recalling && !scythe.getWorld().isClient) {
-            scythe.playSound(SoundEvents.ITEM_TRIDENT_RETURN, 10.0F, 1.0F);
+            Entity ownerEntity = scythe.getOwner();
+            double x = ownerEntity == null ? scythe.getX() : ownerEntity.getX();
+            double y = ownerEntity == null ? scythe.getY() : ownerEntity.getY();
+            double z = ownerEntity == null ? scythe.getZ() : ownerEntity.getZ();
+
+            scythe.getWorld().playSound(
+                    null,
+                    x,
+                    y,
+                    z,
+                    SoundEvents.ITEM_TRIDENT_RETURN,
+                    SoundCategory.PLAYERS,
+                    1.0F,
+                    1.0F
+            );
         }
 
         ScythePinnedPlayerPersistence.releaseOfflinePinsForScythe(scythe);
+    }
+
+    @Dynamic
+    @Redirect(
+            method = "tick",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/World;playSound(Lnet/minecraft/entity/player/PlayerEntity;DDDLnet/minecraft/sound/SoundEvent;Lnet/minecraft/sound/SoundCategory;FF)V",
+                    remap = true
+            ),
+            require = 0,
+            remap = false
+    )
+    private void cataclysm$replaceRecallSoundOnInventoryRestore(
+            World world,
+            PlayerEntity except,
+            double x,
+            double y,
+            double z,
+            SoundEvent sound,
+            SoundCategory category,
+            float volume,
+            float pitch
+    ) {
+        if (sound == SoundEvents.ITEM_TRIDENT_RETURN && recalling) {
+            world.playSound(except, x, y, z, SoundEvents.ENTITY_ITEM_PICKUP, category, 0.2F, 2.0F);
+            return;
+        }
+
+        world.playSound(except, x, y, z, sound, category, volume, pitch);
     }
 
     @Dynamic
