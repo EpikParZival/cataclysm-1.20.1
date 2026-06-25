@@ -29,6 +29,7 @@ public final class PillagerPlusCharacters {
         add("lucina",    "be2c12ba-7f16-4f98-8215-60edb35c183e");
         add("mackenzie", "3e638c8b-6f1c-4458-9991-7162d57236b0");
         add("parzival",  "c37deccd-59ad-438a-9b97-7db2816b92ea");
+        add("lavizrap",  "5610ba5f-8417-4252-af3e-d16a04477ed9");
         add("rafiu",     "51d795cf-b240-485c-bf52-fd291e9b79aa");
         add("scott",     "1aa2bccb-ff81-4b7c-b658-28e67cd3568e");
         add("valtr",     "29a8f068-b0e6-465d-be85-6f96ba9682d9");

@@ -6,6 +6,7 @@
     "ExampleMixin",
 
     "ReboundFixMixin",
+
     "character.type.ace.LivingEntityCanTargetMixin",
     "character.type.axel.LivingEntityFireDamageMixin",
 
@@ -55,13 +56,13 @@
     "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
     "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
 
-    "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
-    "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "scythe.client.HeldItemRendererScytheMixin",
     "scythe.client.PinnedCameraSubmersionMixin",
     "scythe.client.PinnedClientEntityMoveMixin",
     "scythe.client.PinnedClientInteractionMixin",
     "scythe.client.PinnedClientPlayerMovementMixin",
-    "scythe.client.ReturningScythePlayerModelPoseMixin"
+    "scythe.client.ReturningScythePlayerModelPoseMixin",
+    "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
+    "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin"
   ]
 }
