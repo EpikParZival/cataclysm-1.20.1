@@ -2,12 +2,19 @@
   "replace": false,
   "values": [
 
+    { "id": "arsenal:scythe", "required": false },
+
     { "id": "cataclysm:maligold_scythe", "required": false },
     { "id": "cataclysm:spear_of_divinity", "required": false },
 
-    { "id": "minecraft:white_banner", "required": false },
+    { "id": "cataclysm:wooden_scythe", "required": false },
+    { "id": "cataclysm:stone_scythe", "required": false },
+    { "id": "cataclysm:iron_scythe", "required": false },
+    { "id": "cataclysm:golden_scythe", "required": false },
+    { "id": "cataclysm:diamond_scythe", "required": false },
+    { "id": "cataclysm:netherite_scythe", "required": false },
 
-    { "id": "arsenal:scythe", "required": false },
+    { "id": "minecraft:white_banner", "required": false },
 
     { "id": "malum:crude_scythe", "required": false },
     { "id": "malum:soul_stained_steel_scythe", "required": false },

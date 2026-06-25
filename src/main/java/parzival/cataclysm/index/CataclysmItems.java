@@ -1,5 +1,7 @@
 package parzival.cataclysm.index;
 
+import dev.doctor4t.arsenal.index.ArsenalItems;
+import dev.doctor4t.arsenal.item.ScytheItem;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -29,6 +31,13 @@ public class CataclysmItems {
       public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
       public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
 
+      public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item STONE_SCYTHE = registerItem("stone_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item IRON_SCYTHE = registerItem("iron_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item DIAMOND_SCYTHE = registerItem("diamond_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item NETHERITE_SCYTHE = registerItem("netherite_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+
     private static void IngredientTab(FabricItemGroupEntries entries) {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
           entries.addAfter(Items.NETHER_STAR, POLLUM);
@@ -37,8 +46,15 @@ public class CataclysmItems {
     }
 
     private static void CombatTab(FabricItemGroupEntries entries) {
-        entries.addBefore(Items.SHIELD, MALIGOLD_SCYTHE);
-        entries.addBefore(Items.SHIELD, SPEAR_OF_DIVINITY);
+        entries.addAfter(ArsenalItems.SCYTHE, MALIGOLD_SCYTHE);
+        entries.addAfter(CataclysmItems.MALIGOLD_SCYTHE, WOODEN_SCYTHE);
+        entries.addAfter(CataclysmItems.WOODEN_SCYTHE, STONE_SCYTHE);
+        entries.addAfter(CataclysmItems.STONE_SCYTHE, IRON_SCYTHE);
+        entries.addAfter(CataclysmItems.IRON_SCYTHE, GOLDEN_SCYTHE);
+        entries.addAfter(CataclysmItems.GOLDEN_SCYTHE, DIAMOND_SCYTHE);
+        entries.addAfter(CataclysmItems.DIAMOND_SCYTHE, NETHERITE_SCYTHE);
+        entries.addAfter(ArsenalItems.ANCHORBLADE, SPEAR_OF_DIVINITY);
+
 //        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
     }
 

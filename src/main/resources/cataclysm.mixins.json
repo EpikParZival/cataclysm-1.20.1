@@ -27,6 +27,7 @@
     "scythe.ThrownScytheDeathReturnMixin",
     "scythe.ThrownScytheDropProtectionMixin",
     "scythe.ThrownScytheEntityMixin",
+    "scythe.ThrownScytheReturnSoundMixin",
     "scythe.ThrownScytheScreenDropProtectionMixin",
     "scythe.accessor.ServerPlayNetworkHandlerAccessor"
   ],

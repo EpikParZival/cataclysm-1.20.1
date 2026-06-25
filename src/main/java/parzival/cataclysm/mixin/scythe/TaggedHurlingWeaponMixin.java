@@ -11,19 +11,19 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
 import net.minecraft.world.World;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
 import parzival.cataclysm.index.CataclysmEnchants;
 import parzival.cataclysm.scythe.CataclysmScytheTags;
 import parzival.cataclysm.scythe.ScytheBackSlotHelper;
@@ -166,12 +166,45 @@ public abstract class TaggedHurlingWeaponMixin {
     }
 
     private double cataclysm$getThrownScytheDamage(ItemStack stack) {
-        double damage = 1.0D;
+        double damage = 0.0D;
+        Multimap<EntityAttribute, EntityAttributeModifier> modifiers = stack.getAttributeModifiers(EquipmentSlot.MAINHAND);
+
+        for (EntityAttribute attribute : modifiers.keySet()) {
+            if (cataclysm$isDamageAttribute(attribute)) {
+                damage += cataclysm$getAttributeDamage(attribute, modifiers);
+            }
+        }
+
+        damage += EnchantmentHelper.getAttackDamage(stack, EntityGroup.DEFAULT);
+        return Math.max(1.0D, damage + 1.0D);
+    }
+
+    private boolean cataclysm$isDamageAttribute(EntityAttribute attribute) {
+        if (attribute == EntityAttributes.GENERIC_ATTACK_DAMAGE) {
+            return true;
+        }
+
+        Identifier id = Registries.ATTRIBUTE.getId(attribute);
+        if (id == null) {
+            return false;
+        }
+
+        String path = id.getPath();
+        return path.equals("attack_damage")
+                || path.endsWith(".attack_damage")
+                || path.endsWith("_attack_damage")
+                || path.contains("attack_damage")
+                || path.endsWith(".damage")
+                || path.endsWith("_damage");
+    }
+
+    private double cataclysm$getAttributeDamage(EntityAttribute attribute, Multimap<EntityAttribute, EntityAttributeModifier> modifiers) {
+        double base = attribute == EntityAttributes.GENERIC_ATTACK_DAMAGE ? 1.0D : 0.0D;
+        double damage = base;
         double multiplyBase = 0.0D;
         double multiplyTotal = 1.0D;
 
-        Multimap<EntityAttribute, EntityAttributeModifier> modifiers = stack.getAttributeModifiers(EquipmentSlot.MAINHAND);
-        for (EntityAttributeModifier modifier : modifiers.get(EntityAttributes.GENERIC_ATTACK_DAMAGE)) {
+        for (EntityAttributeModifier modifier : modifiers.get(attribute)) {
             switch (modifier.getOperation()) {
                 case ADDITION -> damage += modifier.getValue();
                 case MULTIPLY_BASE -> multiplyBase += modifier.getValue();
@@ -179,10 +212,8 @@ public abstract class TaggedHurlingWeaponMixin {
             }
         }
 
-        damage += 1.0D * multiplyBase;
+        damage += base * multiplyBase;
         damage *= multiplyTotal;
-        damage += EnchantmentHelper.getAttackDamage(stack, EntityGroup.DEFAULT);
-
-        return Math.max(1.0D, damage + 1.0D);
+        return Math.max(0.0D, damage);
     }
 }

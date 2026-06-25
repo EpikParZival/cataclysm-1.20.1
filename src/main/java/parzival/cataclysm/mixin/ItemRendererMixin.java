@@ -37,7 +37,20 @@ public abstract class ItemRendererMixin {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "diamond_raid_horn_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.NETHERITE_RAID_HORN)) {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "netherite_raid_horn_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.WOODEN_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "wooden_scythe_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.STONE_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "stone_scythe_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.IRON_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "iron_scythe_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.GOLDEN_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "golden_scythe_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.DIAMOND_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "diamond_scythe_pawheld", "inventory");
+        } else if (stack.isOf(CataclysmItems.NETHERITE_SCYTHE)) {
+            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "netherite_scythe_pawheld", "inventory");
         }
+
 
         if (modelId != null) {
             return ((ItemRendererAccessor) this).mccourse$getModels().getModelManager().getModel(modelId);

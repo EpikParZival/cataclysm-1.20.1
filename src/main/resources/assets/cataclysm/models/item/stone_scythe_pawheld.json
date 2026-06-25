@@ -1,0 +1,6 @@
+{
+  "parent": "cataclysm:item/pawheld_weapon",
+  "textures": {
+    "layer0": "cataclysm:item/stone_scythe_pawheld"
+  }
+}
