@@ -3,14 +3,14 @@ package parzival.cataclysm;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.CharacterSpellBookRegistry;
-import parzival.cataclysm.character.type.parzival.ability.SwimmingDisablility;
 import parzival.cataclysm.commands.StartKingsRaidCommand;
 import parzival.cataclysm.events.*;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;

@@ -255,21 +255,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
 
         if (!recalling && !scythe.getWorld().isClient) {
-            Entity ownerEntity = scythe.getOwner();
-            double x = ownerEntity == null ? scythe.getX() : ownerEntity.getX();
-            double y = ownerEntity == null ? scythe.getY() : ownerEntity.getY();
-            double z = ownerEntity == null ? scythe.getZ() : ownerEntity.getZ();
-
-            scythe.getWorld().playSound(
-                    null,
-                    x,
-                    y,
-                    z,
-                    SoundEvents.ITEM_TRIDENT_RETURN,
-                    SoundCategory.PLAYERS,
-                    1.0F,
-                    1.0F
-            );
+            scythe.playSound(SoundEvents.ITEM_TRIDENT_RETURN, 10.0F, 1.0F);
         }
 
         ScythePinnedPlayerPersistence.releaseOfflinePinsForScythe(scythe);

@@ -62,7 +62,7 @@ public class ThrownScytheEntity extends PersistentProjectileEntity {
     private static final int RENDER_STATE_PINNED = 2;
     private static final int RENDER_STATE_RETURNING = 3;
 
-    private static final int MAX_PIN_RANGE = 8;
+    private static final int MAX_PIN_RANGE = 10;
     private static final double MAX_PIN_DISTANCE_SQUARED = 49.0D;
     private static final double MIN_DIRECTION_DOT = 0.15D;
 

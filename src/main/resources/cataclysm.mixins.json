@@ -3,7 +3,6 @@
   "package": "parzival.cataclysm.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "DragonEggItemEntityMixin",
     "ExampleMixin",
     "ReboundFixMixin",
     "character.CharacterSpellBookPersistenceMixin",
