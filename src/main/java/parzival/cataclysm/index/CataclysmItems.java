@@ -31,12 +31,12 @@ public class CataclysmItems {
       public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
       public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
 
-      public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item STONE_SCYTHE = registerItem("stone_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item IRON_SCYTHE = registerItem("iron_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item DIAMOND_SCYTHE = registerItem("diamond_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item NETHERITE_SCYTHE = registerItem("netherite_scythe", new ScytheItem(ToolMaterials.WOOD, 6, -2.4f, new FabricItemSettings().maxCount(1)));
+      public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item STONE_SCYTHE = registerItem("stone_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item IRON_SCYTHE = registerItem("iron_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item DIAMOND_SCYTHE = registerItem("diamond_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item NETHERITE_SCYTHE = registerItem("netherite_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
 
     private static void IngredientTab(FabricItemGroupEntries entries) {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);

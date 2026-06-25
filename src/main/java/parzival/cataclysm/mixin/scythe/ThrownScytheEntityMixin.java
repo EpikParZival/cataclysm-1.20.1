@@ -72,6 +72,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
     @Shadow private int pinnedWallHeight;
 
     @Shadow public abstract boolean hasPinnedEntities();
+
     @Shadow public abstract Direction getStuckFace();
 
     @Dynamic
@@ -133,7 +134,6 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                 return true;
             }
         }
-
         return false;
     }
 
@@ -168,11 +168,12 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
                     owner.getX(),
                     owner.getY(),
                     owner.getZ(),
-                    SoundEvents.ITEM_TRIDENT_RETURN,
+                    SoundEvents.ENTITY_ITEM_PICKUP,
                     SoundCategory.PLAYERS,
-                    1.0F,
-                    1.0F
+                    0.2F,
+                    2.0F
             );
+
             self.discard();
             ci.cancel();
         }
@@ -190,6 +191,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
 
             UUID uuid = entity.getUuid();
             boolean loggedOutPinnedPlayer = entity instanceof ServerPlayerEntity && entity.isRemoved() && entity.getHealth() > 0.0F;
+
             if (loggedOutPinnedPlayer) {
                 ScythePinnedPlayerPersistence.rememberOfflinePin(entity, scythe, pinnedEntityPosition);
                 pinnedEntities.remove(entity);
@@ -250,7 +252,27 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
     @Dynamic
     @Inject(method = "startRecall", at = @At("HEAD"), require = 0, remap = false)
     private void cataclysm$releaseOfflinePinnedPlayersWhenRecalled(CallbackInfo ci) {
-        ScythePinnedPlayerPersistence.releaseOfflinePinsForScythe((ThrownScytheEntity) (Object) this);
+        ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
+
+        if (!recalling && !scythe.getWorld().isClient) {
+            Entity ownerEntity = scythe.getOwner();
+            double x = ownerEntity == null ? scythe.getX() : ownerEntity.getX();
+            double y = ownerEntity == null ? scythe.getY() : ownerEntity.getY();
+            double z = ownerEntity == null ? scythe.getZ() : ownerEntity.getZ();
+
+            scythe.getWorld().playSound(
+                    null,
+                    x,
+                    y,
+                    z,
+                    SoundEvents.ITEM_TRIDENT_RETURN,
+                    SoundCategory.PLAYERS,
+                    1.0F,
+                    1.0F
+            );
+        }
+
+        ScythePinnedPlayerPersistence.releaseOfflinePinsForScythe(scythe);
     }
 
     @Dynamic
@@ -268,7 +290,6 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         if (!recalling) {
             return direction.multiply(requestedSpeed);
         }
-
         double ramp = MathHelper.clamp((recallRenderTicks + 1) / 12.0D, 0.22D, 1.0D);
         double speed = Math.min(requestedSpeed, 0.55D + (1.45D * ramp));
         return direction.multiply(speed);
@@ -313,6 +334,7 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         UUID uuid = player.getUuid();
         int now = player.age;
         int last = cataclysm$escapeInputCooldowns.getOrDefault(uuid, -20);
+
         if (last == now) {
             cataclysm$pendingEscapeFeedbackJumps.remove(uuid);
             ci.cancel();
@@ -341,7 +363,6 @@ public abstract class ThrownScytheEntityMixin implements PinnedScytheAccess {
         boolean intervalMoved = jumps % soundInterval == 0 || escaped;
 
         ThrownScytheEntity scythe = (ThrownScytheEntity) (Object) this;
-
         if (intervalMoved) {
             double maxLoosenDistance = Math.max(0.0D, config.pinning.maximumScytheLoosenDistance);
             scytheLoosenDistance = Math.max(scytheLoosenDistance, progress * progress * maxLoosenDistance);
