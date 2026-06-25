@@ -39,3 +39,4 @@ replay_*.log
 *.hprof
 *.jfr
 cataclysm.zip
+/src/main/java/parzival/cataclysm/character/type/rafiu/pillager_plus/PillagerPlusGlintTicker.java
