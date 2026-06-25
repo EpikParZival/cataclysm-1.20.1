@@ -12,7 +12,8 @@ import org.slf4j.LoggerFactory;
 
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.commands.StartKingsRaidCommand;
-import parzival.cataclysm.events.*;
+import parzival.cataclysm.egghunt.EggHunt;
+import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
@@ -47,6 +48,7 @@ public class Cataclysm implements ModInitializer {
         CataclysmEntities.register();
         CataclysmEffects.registerCataclysmEffects();
         DragonEggWhisperer.register();
+        EggHunt.register();
         CataclysmSounds.init();
         CataclysmBlocks.registerModBlocks();
         ScytheRecallNetworking.registerServerReceiver();

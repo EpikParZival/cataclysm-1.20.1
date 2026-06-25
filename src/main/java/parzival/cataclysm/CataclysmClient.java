@@ -11,6 +11,7 @@ import net.minecraft.client.render.entity.*;
 
 import parzival.cataclysm.client.render.cataclysmblockentityrender.types.DefaultCataclysmBlockEntityRenderer;
 import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCataclysmEntityRenderer;
+import parzival.cataclysm.egghunt.EggHuntClient;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.scythe.client.render.ThrownScytheRenderer;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
@@ -61,6 +62,7 @@ public class CataclysmClient implements ClientModInitializer {
 
         ScytheKeybindHandler.register();
 
+        EggHuntClient.register();
 
         BloodsparkRodBeamRenderer.init();
         CataclysmScreenShakeClient.init();
