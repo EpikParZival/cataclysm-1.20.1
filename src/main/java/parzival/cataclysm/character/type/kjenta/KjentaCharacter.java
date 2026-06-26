@@ -2,12 +2,15 @@ package parzival.cataclysm.character.type.kjenta;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.type.kjenta.ability.Effects;
+import parzival.cataclysm.character.type.kjenta.ability.MagicDamageReduction;
 
 /**
  * Entry point for all Kjenta-specific character logic.
  *
- * <p>Kjenta carries permanent Resistance I and Strength I (see {@link Effects}).</p>
+ * <p>Kjenta carries permanent Resistance I and Strength I (see {@link Effects})
+ * and takes half magic damage (see {@link MagicDamageReduction}).</p>
  */
 public final class KjentaCharacter {
 
@@ -20,6 +23,7 @@ public final class KjentaCharacter {
     // -------------------------------------------------------------------------
 
     public static void register() {
+        MagicDamageReduction.register(KjentaCharacter::isOwner);
     }
 
     // -------------------------------------------------------------------------
@@ -35,5 +39,13 @@ public final class KjentaCharacter {
     // -------------------------------------------------------------------------
 
     public static void onUseEntity(ServerPlayerEntity player, Entity entity) {
+    }
+
+    // -------------------------------------------------------------------------
+    // Predicates / helpers
+    // -------------------------------------------------------------------------
+
+    private static boolean isOwner(ServerPlayerEntity player) {
+        return CharacterSpellBookAssigner.hasEquippedAssignedBook(player, BOOK_KEY);
     }
 }

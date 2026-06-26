@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "0.5.0",
+  "version": "alpha_0.5.0",
   "name": "Cataclysm",
   "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [

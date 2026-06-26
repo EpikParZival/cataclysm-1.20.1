@@ -9,6 +9,8 @@
 
     "character.type.ace.LivingEntityCanTargetMixin",
     "character.type.axel.LivingEntityFireDamageMixin",
+    "character.type.kjenta.LivingEntityMagicDamageReductionMixin",
+    "character.type.parzival.LivingEntityMagicDamageReductionMixin",
 
     "character.CharacterSpellBookPersistenceMixin",
     "character.LockedCharacterSpellBookScreenHandlerMixin",
