@@ -24,7 +24,6 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.type.ace.AceCharacter;
-import parzival.cataclysm.character.type.alys.AlysCharacter;
 import parzival.cataclysm.character.type.axel.AxelCharacter;
 import parzival.cataclysm.character.type.katya.KatyaCharacter;
 import parzival.cataclysm.character.type.kjenta.KjentaCharacter;
@@ -68,7 +67,6 @@ public final class CharacterSpellBookAssigner {
         KjentaCharacter.register();
         ValtrCharacter.register();
         AxelCharacter.register();
-        AlysCharacter.register();
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> queueAssignment(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> queueAssignment(newPlayer));
@@ -245,7 +243,6 @@ public final class CharacterSpellBookAssigner {
             case KjentaCharacter.BOOK_KEY -> KjentaCharacter.onUseEntity(serverPlayer, entity);
             case ValtrCharacter.BOOK_KEY -> ValtrCharacter.onUseEntity(serverPlayer, entity);
             case AxelCharacter.BOOK_KEY -> AxelCharacter.onUseEntity(serverPlayer, entity);
-            case AlysCharacter.BOOK_KEY -> AlysCharacter.onUseEntity(serverPlayer, entity);
             default -> {
             }
         }
@@ -274,7 +271,6 @@ public final class CharacterSpellBookAssigner {
             case KjentaCharacter.BOOK_KEY -> KjentaCharacter.tick(player);
             case ValtrCharacter.BOOK_KEY -> ValtrCharacter.tick(player);
             case AxelCharacter.BOOK_KEY -> AxelCharacter.tick(player);
-            case AlysCharacter.BOOK_KEY -> AlysCharacter.tick(player);
             default -> {
             }
         }

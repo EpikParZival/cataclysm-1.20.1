@@ -51,6 +51,15 @@ public final class ScythePinning {
                 CLIENT_PINNED_POSITIONS.remove(entity.getUuid());
                 return null;
             }
+
+            // Prefer the pin position synced from the server: freezing at the
+            // local position would leave the player standing where they were
+            // hit instead of pinned against the wall.
+            Vec3d synced = scythe.getClientPinnedEntityPosition();
+            if (synced != null) {
+                CLIENT_PINNED_POSITIONS.put(entity.getUuid(), synced);
+                return synced;
+            }
             return CLIENT_PINNED_POSITIONS.computeIfAbsent(entity.getUuid(), ignored -> entity.getPos());
         }
 

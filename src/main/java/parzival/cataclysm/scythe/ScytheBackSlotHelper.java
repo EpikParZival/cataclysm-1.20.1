@@ -279,20 +279,6 @@ public final class ScytheBackSlotHelper {
         stack.getOrCreateNbt().putBoolean(RECALLING_KEY, true);
     }
 
-    public static boolean shouldKeepReturnArmPose(ItemStack stack) {
-        return false;
-    }
-
-    public static void tickReturnArmPose(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return;
-        NbtCompound nbt = stack.getNbt();
-        if (nbt == null) return;
-        nbt.remove(RETURN_POSE_TICKS_KEY);
-        if (nbt.isEmpty()) {
-            stack.setNbt(null);
-        }
-    }
-
     public static UUID getThrowId(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
         NbtCompound nbt = stack.getNbt();

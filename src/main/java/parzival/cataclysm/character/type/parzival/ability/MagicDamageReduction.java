@@ -2,16 +2,15 @@ package parzival.cataclysm.character.type.parzival.ability;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
+import parzival.cataclysm.character.ability.MagicDamage;
 
 import java.util.function.Predicate;
 
 /**
- * Halves magic damage taken by Parzival — vanilla's {@code minecraft:magic}
- * and {@code minecraft:indirect_magic} damage types — rather than blocking it
- * outright (compare to the full-immunity {@code MagicProtection} used by
- * Valtr/Alys).
+ * Halves magic damage taken by Parzival (see {@link MagicDamage} for what
+ * qualifies) rather than blocking it outright (compare to the full-immunity
+ * {@code MagicProtection} used by Valtr/Alys).
  *
  * <p>Implemented via a mixin into {@code LivingEntity#modifyAppliedDamage},
  * the same place vanilla itself scales damage for Resistance, since Fabric's
@@ -34,7 +33,7 @@ public final class MagicDamageReduction {
     public static float modify(LivingEntity victim, DamageSource source, float amount) {
         if (victim instanceof ServerPlayerEntity player
                 && reducedCheck.test(player)
-                && (source.isOf(DamageTypes.MAGIC) || source.isOf(DamageTypes.INDIRECT_MAGIC))) {
+                && MagicDamage.isMagic(source)) {
             return amount * MAGIC_DAMAGE_MULTIPLIER;
         }
         return amount;

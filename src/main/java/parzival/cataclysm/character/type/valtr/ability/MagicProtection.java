@@ -1,16 +1,14 @@
 package parzival.cataclysm.character.type.valtr.ability;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
+import parzival.cataclysm.character.ability.MagicDamage;
 
 import java.util.function.Predicate;
 
 /**
- * Grants full immunity to magic damage — vanilla's {@code minecraft:magic} and
- * {@code minecraft:indirect_magic} damage types (harmful potions, evoker fangs,
- * and similar magic-sourced hits). There's no {@code IS_MAGIC} damage-type tag
- * in vanilla, so both types are checked explicitly.
+ * Grants full immunity to magic damage (harmful potions, evoker fangs, modded
+ * magic like Malum's staff bolts — see {@link MagicDamage} for what qualifies).
  */
 public final class MagicProtection {
 
@@ -28,7 +26,7 @@ public final class MagicProtection {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayerEntity player)) return true;
             if (!immuneCheck.test(player)) return true;
-            return !source.isOf(DamageTypes.MAGIC) && !source.isOf(DamageTypes.INDIRECT_MAGIC);
+            return !MagicDamage.isMagic(source);
         });
     }
 }

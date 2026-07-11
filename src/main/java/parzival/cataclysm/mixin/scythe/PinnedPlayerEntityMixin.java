@@ -1,57 +1,31 @@
 package parzival.cataclysm.mixin.scythe;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.ScythePinnedPlayerPersistence;
 import parzival.cataclysm.scythe.ScythePinning;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
 
 @Mixin(PlayerEntity.class)
 public abstract class PinnedPlayerEntityMixin {
-    @Unique private boolean cataclysm$pinnedCached = false;
-    @Unique private int cataclysm$pinnedCacheTicks = 0;
-
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockMelee(Entity target, CallbackInfo ci) {
-        if (cataclysm$isPinnedCached((PlayerEntity) (Object) this)) {
+        if (ScythePinning.isPlayerPinned((PlayerEntity) (Object) this)) {
             ci.cancel();
         }
     }
 
-    @Redirect(
-            method = "attack",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/item/ItemStack;postHit(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/entity/player/PlayerEntity;)V"
-            ),
-            require = 0
-    )
-    private void cataclysm$skipDisabledThrownScythePostHit(ItemStack stack, LivingEntity target, PlayerEntity attacker) {
-        if (ScytheBackSlotHelper.isThrownDisabledStack(stack)
-                || ScytheBackSlotHelper.isHoldingDisabledBackWeapon(attacker)
-                || ScytheBackSlotHelper.isBackWeaponDisabled(attacker)) {
-            return;
-        }
-
-        stack.postHit(target, attacker);
-    }
-
     @Inject(method = "interact", at = @At("HEAD"), cancellable = true)
     private void cataclysm$blockEntityInteract(Entity target, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        if (cataclysm$isPinnedCached((PlayerEntity) (Object) this)) {
+        if (ScythePinning.isPlayerPinned((PlayerEntity) (Object) this)) {
             cir.setReturnValue(ActionResult.FAIL);
         }
     }
@@ -64,19 +38,17 @@ public abstract class PinnedPlayerEntityMixin {
             ScythePinnedPlayerPersistence.handlePlayerTick(serverPlayer);
         }
 
-        if (!cataclysm$isPinnedCached(player)) return;
+        if (!ScythePinning.isPlayerPinned(player)) return;
 
         player.clearActiveItem();
         player.handSwinging = false;
         player.setSprinting(false);
         player.setSneaking(false);
 
-        for (Hand hand : Hand.values()) {
-            ItemStack stack = player.getStackInHand(hand);
-            if (!stack.isEmpty()) {
-                player.setStackInHand(hand, stack);
-            }
-        }
+        // Do NOT write the held stacks back into the inventory here: while an
+        // Arsenal back weapon is drawn, getStackInHand() returns the back-slot
+        // stack, and writing it to the hand would clone it over the selected
+        // hotbar slot (deleting whatever was there).
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
@@ -96,16 +68,5 @@ public abstract class PinnedPlayerEntityMixin {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = headYaw;
         player.prevHeadYaw = headYaw;
-    }
-
-    @Unique
-    private boolean cataclysm$isPinnedCached(PlayerEntity player) {
-        if (cataclysm$pinnedCacheTicks-- > 0) {
-            return cataclysm$pinnedCached;
-        }
-
-        cataclysm$pinnedCached = ScythePinning.isPlayerPinned(player);
-        cataclysm$pinnedCacheTicks = 1;
-        return cataclysm$pinnedCached;
     }
 }

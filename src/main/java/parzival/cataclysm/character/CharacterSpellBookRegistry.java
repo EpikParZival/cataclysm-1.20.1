@@ -25,7 +25,6 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("be2c12ba-7f16-4f98-8215-60edb35c183e"), "lucina");
         register(UUID.fromString("b8968031-ee3e-468f-8d16-33168787dfe0"), "axel");
         register(UUID.fromString("1aa2bccb-ff81-4b7c-b658-28e67cd3568e"), "scott");
-        register(UUID.fromString("a2aa3e5c-f175-4327-95fe-ae8e35927689"), "alys");
         register(UUID.fromString("2cfdcc91-9b88-42f3-bdd1-83bf7d0ab9e1"), "yureh");
         register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "lavizrap");
     }

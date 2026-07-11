@@ -3,14 +3,16 @@ package parzival.cataclysm.character.type.kjenta;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.ability.KineticDeathProtection;
 import parzival.cataclysm.character.type.kjenta.ability.Effects;
 import parzival.cataclysm.character.type.kjenta.ability.MagicDamageReduction;
 
 /**
  * Entry point for all Kjenta-specific character logic.
  *
- * <p>Kjenta carries permanent Resistance I and Strength I (see {@link Effects})
- * and takes half magic damage (see {@link MagicDamageReduction}).</p>
+ * <p>Kjenta carries permanent Resistance I and Strength I (see {@link Effects}),
+ * takes half magic damage (see {@link MagicDamageReduction}), and can't be
+ * killed outright by fall/kinetic damage (see {@link KineticDeathProtection}).</p>
  */
 public final class KjentaCharacter {
 
@@ -24,6 +26,7 @@ public final class KjentaCharacter {
 
     public static void register() {
         MagicDamageReduction.register(KjentaCharacter::isOwner);
+        KineticDeathProtection.register(KjentaCharacter::isOwner);
     }
 
     // -------------------------------------------------------------------------

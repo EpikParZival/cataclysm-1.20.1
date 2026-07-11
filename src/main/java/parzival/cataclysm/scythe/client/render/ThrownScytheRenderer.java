@@ -68,6 +68,12 @@ public class ThrownScytheRenderer extends EntityRenderer<ThrownScytheEntity> {
         } else {
             if (stage.useEntityYaw) {
                 matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entityYaw));
+
+                // Boomerang bank: tilt the spin plane sideways while curving.
+                float bank = entity.getRenderBankRoll(tickDelta);
+                if (bank != 0.0F) {
+                    matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(bank));
+                }
             }
 
             if (stage.useStuckRotation) {

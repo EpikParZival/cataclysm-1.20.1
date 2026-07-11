@@ -14,8 +14,11 @@ public final class ScytheHurlingConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("cataclysm_scythe_hurling.json");
 
+    private static final long FILE_CHECK_INTERVAL_MILLIS = 2000L;
+
     private static ScytheHurlingConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
+    private static long nextFileCheckMillis = 0L;
 
     public int configVersion = 7;
     public Pinning pinning = new Pinning();
@@ -40,6 +43,14 @@ public final class ScytheHurlingConfig {
     }
 
     private static boolean configFileChanged() {
+        // get() is called from render and tick loops; only touch the disk to
+        // look for edits every couple of seconds.
+        long now = System.currentTimeMillis();
+        if (now < nextFileCheckMillis) {
+            return false;
+        }
+        nextFileCheckMillis = now + FILE_CHECK_INTERVAL_MILLIS;
+
         try {
             if (!Files.exists(CONFIG_PATH)) {
                 return lastKnownModifiedMillis != -1L;

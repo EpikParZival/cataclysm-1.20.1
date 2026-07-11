@@ -19,7 +19,9 @@ import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
 import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
+import parzival.cataclysm.loyalty.LoyaltyDeathHandler;
 import parzival.cataclysm.quirks.SpinKnockbackHandler;
+import parzival.cataclysm.scythe.ScytheDeathHandler;
 import parzival.cataclysm.scythe.network.ScytheRecallNetworking;
 
 public class Cataclysm implements ModInitializer {
@@ -52,6 +54,8 @@ public class Cataclysm implements ModInitializer {
         CataclysmSounds.init();
         CataclysmBlocks.registerModBlocks();
         ScytheRecallNetworking.registerServerReceiver();
+        ScytheDeathHandler.register();
+        LoyaltyDeathHandler.register();
 
         CharacterSpellBookAssigner.register();
 

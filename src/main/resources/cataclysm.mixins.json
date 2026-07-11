@@ -7,6 +7,7 @@
 
     "ReboundFixMixin",
 
+    "character.ability.LivingEntityKineticDeathProtectionMixin",
     "character.type.ace.LivingEntityCanTargetMixin",
     "character.type.axel.LivingEntityFireDamageMixin",
     "character.type.kjenta.LivingEntityMagicDamageReductionMixin",
@@ -23,7 +24,6 @@
     "egghunt.ScreenHandlerMixin",
 
     "loyalty.LoyaltyCreativeDropProtectionMixin",
-    "loyalty.LoyaltyDeathReturnMixin",
     "loyalty.LoyaltyReturningProjectileMixin",
     "loyalty.LoyaltyScreenDropProtectionMixin",
     "loyalty.LoyaltyThrowingItemMixin",
@@ -36,12 +36,8 @@
     "scythe.PinnedPlayerInteractionManagerMixin",
     "scythe.PinnedPlayerNetworkHandlerMixin",
     "scythe.TaggedHurlingWeaponMixin",
-    "scythe.ThrownScytheCreativeDropProtectionMixin",
-    "scythe.ThrownScytheDeathReturnMixin",
     "scythe.ThrownScytheDropProtectionMixin",
-    "scythe.ThrownScytheEntityMixin",
-    "scythe.ThrownScytheScreenDropProtectionMixin",
-    "scythe.accessor.ServerPlayNetworkHandlerAccessor"
+    "scythe.ThrownScytheScreenDropProtectionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,23 +1,21 @@
 package parzival.cataclysm.mixin.scythe;
 
-import com.google.common.collect.Multimap;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.EntityGroup;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -114,8 +112,9 @@ public abstract class TaggedHurlingWeaponMixin {
             return;
         }
 
+        // Scythes throw almost instantly: 1 tick instead of the trident's 10.
         int useTicks = cataclysm$getUseTicks(sourceStack, remainingUseTicks);
-        if (useTicks < 10) {
+        if (useTicks < 1) {
             return;
         }
 
@@ -130,8 +129,6 @@ public abstract class TaggedHurlingWeaponMixin {
         UUID throwId = UUID.randomUUID();
         ItemStack originalStack = sourceStack;
 
-        double thrownDamage = cataclysm$getThrownScytheDamage(originalStack);
-
         ScytheBackSlotHelper.markStackThrown(originalStack, throwId);
 
         if (fromBackSlot) {
@@ -145,8 +142,9 @@ public abstract class TaggedHurlingWeaponMixin {
         ScytheBackSlotHelper.markStackThrown(thrownStack, throwId);
 
         ThrownScytheEntity entity = new ThrownScytheEntity(world, player, thrownStack);
-        entity.setDamage(thrownDamage);
         entity.setVelocity(player, player.getPitch(), player.getYaw(), 0.0F, 2.5F, 1.0F);
+        entity.setThrowArm(activeHand == Hand.OFF_HAND ? player.getMainArm().getOpposite() : player.getMainArm());
+        entity.setInitialTarget(cataclysm$findAimAssistTarget(player, world));
 
         if (fromBackSlot) {
             entity.setReturnSlot(ScytheBackSlotHelper.BACK_SLOT_RETURN_SLOT);
@@ -165,55 +163,52 @@ public abstract class TaggedHurlingWeaponMixin {
         return stack.getMaxUseTime() - remainingUseTicks;
     }
 
-    private double cataclysm$getThrownScytheDamage(ItemStack stack) {
-        double damage = 0.0D;
-        Multimap<EntityAttribute, EntityAttributeModifier> modifiers = stack.getAttributeModifiers(EquipmentSlot.MAINHAND);
+    /**
+     * Screen-space aim assist: picks the living entity whose position is
+     * angularly closest to the crosshair — "how far from the crosshair it
+     * looks on screen" is exactly the angle off the look direction. The
+     * target's apparent size is subtracted first, so close or wide targets
+     * are more forgiving than a distant sliver, and only targets the thrower
+     * can actually see (line of sight) qualify. Players count 25% closer than
+     * mobs.
+     */
+    private LivingEntity cataclysm$findAimAssistTarget(PlayerEntity player, World world) {
+        Vec3d start = player.getEyePos();
+        Vec3d look = player.getRotationVec(1.0F);
 
-        for (EntityAttribute attribute : modifiers.keySet()) {
-            if (cataclysm$isDamageAttribute(attribute)) {
-                damage += cataclysm$getAttributeDamage(attribute, modifiers);
-            }
+        LivingEntity best = null;
+        double bestOffAngle = AIM_ASSIST_MAX_ANGLE_DEGREES;
+        Box searchBox = player.getBoundingBox().stretch(look.multiply(AIM_ASSIST_RANGE)).expand(8.0D);
+        for (LivingEntity candidate : world.getEntitiesByClass(
+                LivingEntity.class,
+                searchBox,
+                c -> c != player && c.isAlive() && !c.isSpectator())) {
+            Vec3d toTarget = candidate.getBoundingBox().getCenter().subtract(start);
+            double distance = toTarget.length();
+            if (distance < 0.001D || distance > AIM_ASSIST_RANGE) continue;
+
+            double angle = Math.toDegrees(Math.acos(MathHelper.clamp(
+                    toTarget.multiply(1.0D / distance).dotProduct(look), -1.0D, 1.0D)));
+            double apparentRadius = Math.toDegrees(Math.atan((candidate.getWidth() * 0.5D + 0.25D) / distance));
+            double offAngle = Math.max(0.0D, angle - apparentRadius);
+            if (candidate instanceof PlayerEntity) offAngle *= 0.75D;
+
+            if (offAngle >= bestOffAngle) continue;
+            if (!cataclysm$hasThrowLineOfSight(world, player, start, candidate)) continue;
+
+            bestOffAngle = offAngle;
+            best = candidate;
         }
-
-        damage += EnchantmentHelper.getAttackDamage(stack, EntityGroup.DEFAULT);
-        return Math.max(1.0D, damage + 1.0D);
+        return best;
     }
 
-    private boolean cataclysm$isDamageAttribute(EntityAttribute attribute) {
-        if (attribute == EntityAttributes.GENERIC_ATTACK_DAMAGE) {
-            return true;
-        }
-
-        Identifier id = Registries.ATTRIBUTE.getId(attribute);
-        if (id == null) {
-            return false;
-        }
-
-        String path = id.getPath();
-        return path.equals("attack_damage")
-                || path.endsWith(".attack_damage")
-                || path.endsWith("_attack_damage")
-                || path.contains("attack_damage")
-                || path.endsWith(".damage")
-                || path.endsWith("_damage");
-    }
-
-    private double cataclysm$getAttributeDamage(EntityAttribute attribute, Multimap<EntityAttribute, EntityAttributeModifier> modifiers) {
-        double base = attribute == EntityAttributes.GENERIC_ATTACK_DAMAGE ? 1.0D : 0.0D;
-        double damage = base;
-        double multiplyBase = 0.0D;
-        double multiplyTotal = 1.0D;
-
-        for (EntityAttributeModifier modifier : modifiers.get(attribute)) {
-            switch (modifier.getOperation()) {
-                case ADDITION -> damage += modifier.getValue();
-                case MULTIPLY_BASE -> multiplyBase += modifier.getValue();
-                case MULTIPLY_TOTAL -> multiplyTotal *= 1.0D + modifier.getValue();
-            }
-        }
-
-        damage += base * multiplyBase;
-        damage *= multiplyTotal;
-        return Math.max(0.0D, damage);
+    private boolean cataclysm$hasThrowLineOfSight(World world, PlayerEntity player, Vec3d start, LivingEntity target) {
+        return world.raycast(new RaycastContext(
+                start,
+                target.getBoundingBox().getCenter(),
+                RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE,
+                player
+        )).getType() == HitResult.Type.MISS;
     }
 }

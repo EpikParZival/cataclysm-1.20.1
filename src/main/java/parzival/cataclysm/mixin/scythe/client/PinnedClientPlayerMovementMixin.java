@@ -1,13 +1,11 @@
 package parzival.cataclysm.mixin.scythe.client;
 
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import parzival.cataclysm.scythe.ScytheBackSlotHelper;
 import parzival.cataclysm.scythe.ScythePinning;
 
 @Mixin(ClientPlayerEntity.class)
@@ -21,12 +19,9 @@ public abstract class PinnedClientPlayerMovementMixin {
 
     @SuppressWarnings("ConstantValue")
     @Inject(method = "tick", at = @At("TAIL"))
-    private void cataclysm$freezePinnedLocalBodyAfterTickAndTickReturnPose(CallbackInfo ci) {
+    private void cataclysm$freezePinnedLocalBodyAfterTick(CallbackInfo ci) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
         cataclysm$freezePinnedClientPlayer(player);
-        cataclysm$tickPose(player.getMainHandStack());
-        cataclysm$tickPose(player.getOffHandStack());
-        cataclysm$tickPose(ScytheBackSlotHelper.getBackWeapon(player));
     }
 
     @SuppressWarnings("ConstantValue")
@@ -87,11 +82,5 @@ public abstract class PinnedClientPlayerMovementMixin {
         player.prevBodyYaw = bodyYaw;
         player.headYaw = clampedYaw;
         player.prevHeadYaw = clampedYaw;
-    }
-
-    private void cataclysm$tickPose(ItemStack stack) {
-        if (ScytheBackSlotHelper.shouldKeepReturnArmPose(stack)) {
-            ScytheBackSlotHelper.tickReturnArmPose(stack);
-        }
     }
 }

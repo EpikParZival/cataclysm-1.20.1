@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.scythe.PinnedScytheAccess;
 import parzival.cataclysm.scythe.ScythePinning;
 import parzival.cataclysm.scythe.config.ScytheHurlingConfig;
 import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
@@ -68,7 +67,7 @@ public abstract class PinnedPlayerInteractionManagerMixin {
                 searchBox,
                 candidate -> candidate != null && !candidate.isRemoved() && candidate.hasPinnedEntities()
         )) {
-            if (scythe instanceof PinnedScytheAccess access && access.cataclysm$isProtectingPinnedBlock(pos)) {
+            if (scythe.cataclysm$isProtectingPinnedBlock(pos)) {
                 return true;
             }
         }
