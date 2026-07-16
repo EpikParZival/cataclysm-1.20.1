@@ -57,7 +57,7 @@ public class EggHuntHandler {
     private static final int BOSSBAR_UPDATE_INTERVAL_TICKS = 20;
     private static final int GLOW_REFRESH_INTERVAL_TICKS = 40;
     private static final String TEAM_NAME = "eggHuntPurple";
-    private static final String DATA_FILE = "cataclysm_egghunt.dat";
+    private static final String DATA_FILE = "cataclysm/egghunt.dat";
 
     private static final int FIREWORK_COUNT = 45;
     private static final int CONFETTI_COUNT = 30;

@@ -3,8 +3,6 @@
   "package": "parzival.cataclysm.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "ExampleMixin",
-
     "ReboundFixMixin",
 
     "character.ability.LivingEntityKineticDeathProtectionMixin",
@@ -29,15 +27,16 @@
     "loyalty.LoyaltyThrowingItemMixin",
     "loyalty.LoyaltyThrownDropProtectionMixin",
 
-    "scythe.ArsenalScytheHitEffectsMixin",
-    "scythe.DisabledThrownScytheItemStackMixin",
-    "scythe.PinnedLivingEntitySuffocationMixin",
-    "scythe.PinnedPlayerEntityMixin",
-    "scythe.PinnedPlayerInteractionManagerMixin",
-    "scythe.PinnedPlayerNetworkHandlerMixin",
-    "scythe.TaggedHurlingWeaponMixin",
-    "scythe.ThrownScytheDropProtectionMixin",
-    "scythe.ThrownScytheScreenDropProtectionMixin"
+    "hurling.ArsenalScytheHitEffectsMixin",
+    "hurling.HurledWeaponFoliageMixin",
+    "hurling.DisabledHurledWeaponItemStackMixin",
+    "hurling.PinnedLivingEntitySuffocationMixin",
+    "hurling.PinnedPlayerEntityMixin",
+    "hurling.PinnedPlayerInteractionManagerMixin",
+    "hurling.PinnedPlayerNetworkHandlerMixin",
+    "hurling.TaggedHurlingWeaponMixin",
+    "hurling.HurledWeaponDropProtectionMixin",
+    "hurling.HurledWeaponScreenDropProtectionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -54,13 +53,13 @@
     "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
     "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
 
-    "scythe.client.HeldItemRendererScytheMixin",
-    "scythe.client.PinnedCameraSubmersionMixin",
-    "scythe.client.PinnedClientEntityMoveMixin",
-    "scythe.client.PinnedClientInteractionMixin",
-    "scythe.client.PinnedClientPlayerMovementMixin",
-    "scythe.client.ReturningScythePlayerModelPoseMixin",
-    "scythe.client.DisabledArsenalBackWeaponFeatureRendererMixin",
-    "scythe.client.DisabledThirdPersonHeldItemFeatureRendererMixin"
+    "hurling.client.HeldItemRendererHurledWeaponMixin",
+    "hurling.client.PinnedCameraSubmersionMixin",
+    "hurling.client.PinnedClientEntityMoveMixin",
+    "hurling.client.PinnedClientInteractionMixin",
+    "hurling.client.PinnedClientPlayerMovementMixin",
+    "hurling.client.ReturningHurledWeaponPlayerModelPoseMixin",
+    "hurling.client.DisabledArsenalBackWeaponFeatureRendererMixin",
+    "hurling.client.DisabledThirdPersonHeldItemFeatureRendererMixin"
   ]
 }

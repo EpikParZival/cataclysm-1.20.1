@@ -15,18 +15,23 @@ import parzival.cataclysm.entity.*;
 import parzival.cataclysm.entity.cataclysmentity.CataclysmEntity;
 import parzival.cataclysm.entity.cataclysmentity.type.DefaultCataclysmEntity;
 import parzival.cataclysm.character.type.rafiu.pillager_king.entity.type.*;
-import parzival.cataclysm.scythe.entity.ThrownScytheEntity;
+import parzival.cataclysm.hurling.entity.HurledWeaponEntity;
 
 public class CataclysmEntities {
 
-    public static final EntityType<ThrownScytheEntity> THROWN_SCYTHE = Registry.register(
+    // The scythe flies a curved, steered path, so unlike straight-flying
+    // vanilla projectiles it needs per-tick position AND velocity sync:
+    // with sparse updates the client extrapolates a straight line and every
+    // correction packet visibly snaps the scythe sideways.
+    public static final EntityType<HurledWeaponEntity> HURLED_WEAPON = Registry.register(
             Registries.ENTITY_TYPE,
-            new Identifier(Cataclysm.MOD_ID, "thrown_scythe"),
-            EntityType.Builder.<ThrownScytheEntity>create(ThrownScytheEntity::new, SpawnGroup.MISC)
-                    .setDimensions(0.5f, 0.5f)
-                    .maxTrackingRange(4)
-                    .trackingTickInterval(10)
-                    .build("thrown_scythe")
+            new Identifier(Cataclysm.MOD_ID, "hurled_weapon"),
+            FabricEntityTypeBuilder.<HurledWeaponEntity>create(SpawnGroup.MISC, HurledWeaponEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.5f, 0.5f))
+                    .trackRangeBlocks(128)
+                    .trackedUpdateRate(1)
+                    .forceTrackedVelocityUpdates(true)
+                    .build()
     );
 
     public static final EntityType<CataclysmEntity> CATACLYSM_ENTITY = Registry.register(

@@ -31,6 +31,13 @@ public abstract class DragonEggItemEntityMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void egghunt$keepDragonEggAliveAndTracked(CallbackInfo ci) {
         ItemEntity self = (ItemEntity) (Object) this;
+
+        // containsDragonEgg walks container NBT recursively; doing that every
+        // tick for every dropped item adds up, so only re-check once a second.
+        if (self.age % 20 != 0) {
+            return;
+        }
+
         ItemStack stack = self.getStack();
 
         if (DragonEggTracker.containsDragonEgg(stack)) {

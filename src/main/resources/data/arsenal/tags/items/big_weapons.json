@@ -5,6 +5,12 @@
     { "id": "cataclysm:spear_of_divinity", "required": false },
     { "id": "cataclysm:obscurium_dagger", "required": false },
     { "id": "cataclysm:pollum", "required": false },
+    { "id": "cataclysm:wooden_scythe", "required": false },
+    { "id": "cataclysm:stone_scythe", "required": false },
+    { "id": "cataclysm:iron_scythe", "required": false },
+    { "id": "cataclysm:golden_scythe", "required": false },
+    { "id": "cataclysm:diamond_scythe", "required": false },
+    { "id": "cataclysm:netherite_scythe", "required": false },
 
     { "id": "minecraft:white_banner", "required": true },
     { "id": "minecraft:light_gray_banner", "required": true },
@@ -22,12 +28,6 @@
     { "id": "minecraft:purple_banner", "required": true },
     { "id": "minecraft:magenta_banner", "required": true },
     { "id": "minecraft:pink_banner", "required": true },
-
-    { "id": "minecraft:trident", "required": true },
-
-    { "id": "echomist:ambracite_falchion", "required": false },
-    { "id": "daggerlance:daggerlance", "required": false },
-    { "id": "amarite:amarite_longsword", "required": false },
 
     { "id": "malum:soul_stained_steel_sword", "required": false },
     { "id": "malum:soul_stained_steel_scythe", "required": false },
@@ -49,8 +49,16 @@
     { "id": "lilis_lucky_lures:spear", "required": false },
     { "id": "lilis_lucky_lures:fishing_net", "required": false },
 
+    { "id": "echomist:ambracite_falchion", "required": false },
+
+    { "id": "daggerlance:daggerlance", "required": false },
+
+    { "id": "amarite:amarite_longsword", "required": false },
+
     { "id": "immersive_weathering:ice_sickle", "required": false },
+
     { "id": "wildernature:blunderbuss", "required": false },
+
     { "id": "supplementaries:slingshot", "required": false }
   ]
 }

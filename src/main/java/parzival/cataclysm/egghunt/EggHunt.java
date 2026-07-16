@@ -44,7 +44,7 @@ public final class EggHunt {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             EggHuntHandler.loadState(server);
 
-            Path configPath = Path.of("config", Cataclysm.MOD_ID, "egghunt", "dragon_egg_whisperer.json");
+            Path configPath = Path.of("config", Cataclysm.MOD_ID, "egg_effects_blacklist.json");
             DragonEggWhisperer.generateDefaultConfig(configPath);
             DragonEggWhisperer.loadBlacklist(configPath);
         });

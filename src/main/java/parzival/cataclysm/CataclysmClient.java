@@ -13,9 +13,9 @@ import parzival.cataclysm.client.render.cataclysmblockentityrender.types.Default
 import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCataclysmEntityRenderer;
 import parzival.cataclysm.egghunt.EggHuntClient;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
-import parzival.cataclysm.scythe.client.render.ThrownScytheRenderer;
+import parzival.cataclysm.hurling.client.render.HurledWeaponRenderer;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
-import parzival.cataclysm.scythe.client.ScytheKeybindHandler;
+import parzival.cataclysm.hurling.client.HurlingKeybindHandler;
 import parzival.cataclysm.index.CataclysmBlockEntities;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmBlocks;
@@ -28,7 +28,7 @@ public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
-        EntityRendererRegistry.register(CataclysmEntities.THROWN_SCYTHE, ThrownScytheRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
 
 
         // Royal Illagers
@@ -60,7 +60,7 @@ public class CataclysmClient implements ClientModInitializer {
         // EntityRendererRegistry.register(CataclysmEntities.EARTH_CATACLYSM_ENTITY, EarthCataclysmEntityRenderer::new);
 
 
-        ScytheKeybindHandler.register();
+        HurlingKeybindHandler.register();
 
         EggHuntClient.register();
 

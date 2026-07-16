@@ -5,7 +5,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
-import parzival.cataclysm.scythe.enchant.HurlingEnchantment;
+import parzival.cataclysm.hurling.enchant.HurlingEnchantment;
 
 public class CataclysmEnchants {
 

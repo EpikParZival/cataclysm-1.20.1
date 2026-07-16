@@ -2,7 +2,7 @@ package parzival.cataclysm.character.type.valtr.ability;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
-import parzival.cataclysm.character.ability.MagicDamage;
+import parzival.cataclysm.character.other.MagicDamage;
 
 import java.util.function.Predicate;
 

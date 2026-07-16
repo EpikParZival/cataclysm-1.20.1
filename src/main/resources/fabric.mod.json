@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "alpha_0.5.1",
+  "version": "alpha_0.5.2",
   "name": "Cataclysm",
   "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
   "authors": [
@@ -34,7 +34,7 @@
     "cataclysm.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.18.4",
+    "fabricloader": ">=0.19.3",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*",

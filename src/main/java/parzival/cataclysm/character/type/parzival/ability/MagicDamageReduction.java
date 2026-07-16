@@ -3,7 +3,7 @@ package parzival.cataclysm.character.type.parzival.ability;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import parzival.cataclysm.character.ability.MagicDamage;
+import parzival.cataclysm.character.other.MagicDamage;
 
 import java.util.function.Predicate;
 

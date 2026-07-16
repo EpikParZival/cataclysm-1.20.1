@@ -1,10 +1,5 @@
 package parzival.cataclysm.mixin;
 
-import com.sammy.malum.MalumMod;
-import com.sammy.malum.common.item.curiosities.trinkets.MalumTinketsItem;
-import com.sammy.malum.common.item.curiosities.weapons.scythe.MalumScytheItem;
-import com.sammy.malum.data.item.MalumItemModels;
-import com.sammy.malum.registry.common.item.ItemRegistry;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.render.model.BakedModel;

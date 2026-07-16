@@ -72,11 +72,13 @@ public abstract class LoyaltyThrowingItemMixin extends Item {
                 ? LoyaltySlotReturnHelper.OFF_HAND_RETURN_SLOT
                 : player.getInventory().selectedSlot;
 
-        stack.damage(1, player, brokenPlayer -> brokenPlayer.sendToolBreakStatus(activeHand));
-
         if (world.isClient) {
             return;
         }
+
+        // Server-side only, matching vanilla TridentItem — damaging the client
+        // copy too would double-report durability and break-status.
+        stack.damage(1, player, brokenPlayer -> brokenPlayer.sendToolBreakStatus(activeHand));
 
         UUID throwId = UUID.randomUUID();
         ItemStack projectileStack = stack.copy();
