@@ -30,6 +30,9 @@ public class CataclysmClient implements ClientModInitializer {
 
         EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
 
+        // The tip trail is a plain vanilla RenderLayer drawn through the entity's
+        // own immediate buffer (see HurlingTrailRenderTypes / HurlingTrailManager),
+        // so it needs no Lodestone deferred-buffer registration.
 
         // Royal Illagers
         EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);

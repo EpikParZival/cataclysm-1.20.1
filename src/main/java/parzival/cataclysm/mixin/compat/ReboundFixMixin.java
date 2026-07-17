@@ -1,6 +1,5 @@
-package parzival.cataclysm.mixin;
+package parzival.cataclysm.mixin.compat;
 
-import com.sammy.malum.common.enchantment.ReboundEnchantment;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;

@@ -1,4 +1,4 @@
-package parzival.cataclysm.character.other;
+package parzival.cataclysm.character.ability;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;

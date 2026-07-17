@@ -15,6 +15,8 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -154,6 +156,10 @@ public class HurledWeaponEntity extends PersistentProjectileEntity implements Pi
     private static final int POST_RECALL_THROW_COOLDOWN_TICKS = 40;
     /** Speed kept when the weapon enters water — a one-off 20% penalty, not per-tick drag. */
     private static final double WATER_SPEED_FACTOR = 0.8D;
+    /** Strength/Weakness shift the escape: this many jumps at level I... */
+    private static final int ESCAPE_EFFECT_BASE_JUMPS = 10;
+    /** ...and this many more for each level beyond the first. */
+    private static final int ESCAPE_EFFECT_JUMPS_PER_EXTRA_LEVEL = 5;
     /** Items and XP within this radius of the flying weapon are scooped up and carried home. */
     private static final double PICKUP_RADIUS = 1.0D;
     /** After a kill, its drops are vacuumed from the corpse's position for this long (they spawn a tick later). */
@@ -982,6 +988,28 @@ public class HurledWeaponEntity extends PersistentProjectileEntity implements Pi
     }
 
 
+    /**
+     * How many jumps this player needs to tear free. Strength makes it easier
+     * and Weakness harder: 10 jumps for the first level, then 5 more per level
+     * above it (Strength I −10, II −15, III −20; Weakness I +10, II +15, ...).
+     * Both can be held at once, in which case they cancel out by that amount.
+     */
+    private int getJumpsToEscape(PlayerEntity player, HurlingConfig.Escape escape) {
+        int jumps = Math.max(1, escape.jumpsToEscape);
+
+        StatusEffectInstance strength = player.getStatusEffect(StatusEffects.STRENGTH);
+        if (strength != null) {
+            jumps -= ESCAPE_EFFECT_BASE_JUMPS + (ESCAPE_EFFECT_JUMPS_PER_EXTRA_LEVEL * strength.getAmplifier());
+        }
+
+        StatusEffectInstance weakness = player.getStatusEffect(StatusEffects.WEAKNESS);
+        if (weakness != null) {
+            jumps += ESCAPE_EFFECT_BASE_JUMPS + (ESCAPE_EFFECT_JUMPS_PER_EXTRA_LEVEL * weakness.getAmplifier());
+        }
+
+        return Math.max(1, jumps);
+    }
+
     public void recordPinnedJumpEscape(PlayerEntity player) {
         if (player == null || getWorld().isClient || !isEntityPinned(player)) return;
 
@@ -993,7 +1021,7 @@ public class HurledWeaponEntity extends PersistentProjectileEntity implements Pi
         HurlingConfig.Escape escape = HurlingConfig.get().escape;
         HurlingConfig.Pinning pinning = HurlingConfig.get().pinning;
 
-        int jumpsToEscape = Math.max(1, escape.jumpsToEscape);
+        int jumpsToEscape = getJumpsToEscape(player, escape);
         int soundInterval = MathHelper.clamp(escape.jumpSoundInterval, 1, jumpsToEscape);
         int jumps = Math.min(jumpsToEscape, pinnedEscapeJumps.getOrDefault(uuid, 0) + 1);
         pinnedEscapeJumps.put(uuid, jumps);

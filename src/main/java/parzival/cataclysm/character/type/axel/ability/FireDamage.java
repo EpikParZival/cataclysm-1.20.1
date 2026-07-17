@@ -8,18 +8,18 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.function.Predicate;
 
 /**
- * Makes Axel take a little extra damage from fire — the flip side of his
+ * Makes Axel take a little less damage from fire — a postive to his
  * {@link IceProtection}.
  *
  * <p>Implemented via a mixin into {@code LivingEntity#modifyAppliedDamage},
  * the same place vanilla itself scales damage for Resistance and similar
  * effects, since Fabric's {@code ALLOW_DAMAGE} event can only allow/deny
- * damage — it can't change the amount.</p>
+ * damage — it can't change the amount.</p>    THIS WAS CHANGED TO REDUCE FIRE DAMAGE
  */
 public final class FireDamage {
 
     /** Incoming fire damage is multiplied by this. */
-    private static final float FIRE_DAMAGE_MULTIPLIER = 1.25F;
+    private static final float FIRE_DAMAGE_MULTIPLIER = 0.25F;
 
     private static Predicate<ServerPlayerEntity> vulnerableCheck = p -> false;
 

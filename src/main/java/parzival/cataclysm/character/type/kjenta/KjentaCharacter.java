@@ -3,7 +3,7 @@ package parzival.cataclysm.character.type.kjenta;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.other.KineticDeathProtection;
+import parzival.cataclysm.character.ability.KineticDeathProtection;
 import parzival.cataclysm.character.type.kjenta.ability.Effects;
 import parzival.cataclysm.character.type.kjenta.ability.MagicDamageReduction;
 

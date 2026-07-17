@@ -12,10 +12,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import org.joml.Matrix4f;
+import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.hurling.config.HurlingConfig;
 import parzival.cataclysm.hurling.entity.HurledWeaponEntity;
 
 public class HurledWeaponRenderer extends EntityRenderer<HurledWeaponEntity> {
+    /** Trail failures repeat every frame; one report is enough to debug from. */
+    private static boolean trailFailureReported = false;
+
     public HurledWeaponRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
@@ -40,6 +45,17 @@ public class HurledWeaponRenderer extends EntityRenderer<HurledWeaponEntity> {
                 .getItemRenderer()
                 .getModel(stack, entity.getWorld(), null, 0);
 
+        // Rebuild the item's rotations on a FRESH stack for the trails. The
+        // stack we render with is in view space — GameRenderer bakes the
+        // camera's rotation into it before entities draw — so its transform
+        // cannot be undone into world space with the camera position alone.
+        // Replaying just the rotations gives a clean entity-local offset.
+        MatrixStack tipStack = new MatrixStack();
+        applyStageRotation(entity, entityYaw, tickDelta, tipStack, stage);
+        applyStageTransform(tipStack, stage);
+        tipStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
+        Matrix4f tipLocalMatrix = new Matrix4f(tipStack.peek().getPositionMatrix());
+
         MinecraftClient.getInstance().getItemRenderer().renderItem(
                 stack,
                 ModelTransformationMode.THIRD_PERSON_RIGHT_HAND,
@@ -52,6 +68,18 @@ public class HurledWeaponRenderer extends EntityRenderer<HurledWeaponEntity> {
         );
 
         matrices.pop();
+
+        // A trail glitch must never take the client down with it — but it must
+        // not vanish without a trace either, or debugging it means guessing.
+        try {
+            HurlingTrailManager.renderTrails(entity, stack, model, tipLocalMatrix, matrices, consumers, tickDelta);
+        } catch (Exception e) {
+            if (!trailFailureReported) {
+                trailFailureReported = true;
+                Cataclysm.LOGGER.error("Hurling trail rendering failed; trails will look broken or absent", e);
+            }
+        }
+
         super.render(entity, entityYaw, tickDelta, matrices, consumers, light);
     }
 

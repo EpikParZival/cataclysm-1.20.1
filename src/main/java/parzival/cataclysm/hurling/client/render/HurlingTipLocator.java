@@ -7,6 +7,7 @@ import net.minecraft.client.texture.Sprite;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import org.joml.Vector3f;
+import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.mixin.hurling.client.SpriteContentsAccessor;
 
 import java.util.ArrayList;
@@ -38,27 +39,42 @@ public final class HurlingTipLocator {
     private HurlingTipLocator() {
     }
 
-    /** Tip offsets in item-model space, empty if the texture could not be read. */
+    /**
+     * Ends of a diagonal weapon in model space, used when the texture can't be
+     * scanned (dynamic/builtin item renderers such as Arsenal's scythe have no
+     * flat sprite). Corner to corner captures a scythe's reach well enough for
+     * a trail.
+     */
+    private static final List<Vector3f> FALLBACK_TIPS = List.of(
+            new Vector3f(0.42F, 0.42F, 0.0F),
+            new Vector3f(-0.42F, -0.42F, 0.0F));
+
+    /** Tip offsets in item-model space; a generic corner pair if the texture can't be read. */
     public static List<Vector3f> getTips(ItemStack stack) {
         if (stack.isEmpty()) return List.of();
-        return CACHE.computeIfAbsent(stack.getItem(), ignored -> scanTips(stack));
+        return CACHE.computeIfAbsent(stack.getItem(), ignored -> {
+            List<Vector3f> tips = scanTips(stack);
+            Cataclysm.LOGGER.info("[trail] tips for {}: {}{}", stack.getItem(), tips,
+                    tips == FALLBACK_TIPS ? " (fallback — texture unreadable)" : " (from texture pixels)");
+            return tips;
+        });
     }
 
     private static List<Vector3f> scanTips(ItemStack stack) {
         Sprite sprite = findSprite(stack);
-        if (sprite == null) return List.of();
+        if (sprite == null) return FALLBACK_TIPS;
 
         NativeImage image;
         try {
             image = ((SpriteContentsAccessor) (Object) sprite.getContents()).cataclysm$getImage();
         } catch (Exception ignored) {
-            return List.of();
+            return FALLBACK_TIPS;
         }
-        if (image == null) return List.of();
+        if (image == null) return FALLBACK_TIPS;
 
         int width = sprite.getContents().getWidth();
         int height = sprite.getContents().getHeight();
-        if (width <= 0 || height <= 0) return List.of();
+        if (width <= 0 || height <= 0) return FALLBACK_TIPS;
 
         // Pass 1: centre of mass of the opaque pixels.
         double sumX = 0.0D;
@@ -72,7 +88,7 @@ public final class HurlingTipLocator {
                 count++;
             }
         }
-        if (count == 0) return List.of();
+        if (count == 0) return FALLBACK_TIPS;
 
         double centerX = sumX / count;
         double centerY = sumY / count;

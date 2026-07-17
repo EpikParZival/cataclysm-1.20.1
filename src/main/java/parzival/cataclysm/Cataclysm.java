@@ -34,7 +34,7 @@ public class Cataclysm implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info(">> Initializing Cataclysm...");
+        LOGGER.info(">> Initializing Slavery...");
 
         ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
 

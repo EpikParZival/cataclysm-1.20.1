@@ -3,7 +3,7 @@
   "package": "parzival.cataclysm.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "ReboundFixMixin",
+    "compat.ReboundFixMixin",
 
     "character.ability.LivingEntityKineticDeathProtectionMixin",
     "character.type.ace.LivingEntityCanTargetMixin",
@@ -54,6 +54,7 @@
     "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
 
     "hurling.client.HeldItemRendererHurledWeaponMixin",
+    "hurling.client.SpriteContentsAccessor",
     "hurling.client.PinnedCameraSubmersionMixin",
     "hurling.client.PinnedClientEntityMoveMixin",
     "hurling.client.PinnedClientInteractionMixin",

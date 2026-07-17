@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.character.other.KineticDeathProtection;
+import parzival.cataclysm.character.ability.KineticDeathProtection;
 
 /**
  * Clamps fall/kinetic damage so it can't kill the gods (Kjenta/Parzival)
