@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import parzival.cataclysm.index.CataclysmEffects;
-import parzival.cataclysm.item.PillagerRaidHornItem;
+import parzival.cataclysm.character.type.rafiu.item.PillagerRaidHornItem;
 import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
 import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 

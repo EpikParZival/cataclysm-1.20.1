@@ -4,13 +4,11 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "compat.ReboundFixMixin",
-
     "character.ability.LivingEntityKineticDeathProtectionMixin",
     "character.type.ace.LivingEntityCanTargetMixin",
     "character.type.axel.LivingEntityFireDamageMixin",
     "character.type.kjenta.LivingEntityMagicDamageReductionMixin",
     "character.type.parzival.LivingEntityMagicDamageReductionMixin",
-
     "character.CharacterSpellBookPersistenceMixin",
     "character.LockedCharacterSpellBookScreenHandlerMixin",
     "character.LockedCharacterSpellBookScreenSlotMixin",
@@ -48,19 +46,21 @@
     "ItemRendererMixin",
     "ModelLoaderMixin",
 
-    "loyalty.client.HiddenLoyaltyBackWeaponFeatureRendererMixin",
-    "loyalty.client.HiddenLoyaltyPlaceholderItemRendererMixin",
-    "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
-    "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin",
+    "character.type.mackenzie.item.BloodsparkShockRenderMixin",
 
+    "hurling.client.DisabledArsenalBackWeaponFeatureRendererMixin",
+    "hurling.client.DisabledThirdPersonHeldItemFeatureRendererMixin",
     "hurling.client.HeldItemRendererHurledWeaponMixin",
-    "hurling.client.SpriteContentsAccessor",
     "hurling.client.PinnedCameraSubmersionMixin",
     "hurling.client.PinnedClientEntityMoveMixin",
     "hurling.client.PinnedClientInteractionMixin",
     "hurling.client.PinnedClientPlayerMovementMixin",
     "hurling.client.ReturningHurledWeaponPlayerModelPoseMixin",
-    "hurling.client.DisabledArsenalBackWeaponFeatureRendererMixin",
-    "hurling.client.DisabledThirdPersonHeldItemFeatureRendererMixin"
+    "hurling.client.SpriteContentsAccessor",
+
+    "loyalty.client.HiddenLoyaltyBackWeaponFeatureRendererMixin",
+    "loyalty.client.HiddenLoyaltyPlaceholderItemRendererMixin",
+    "loyalty.client.LoyaltyFirstPersonPlaceholderHandMixin",
+    "loyalty.client.ReturningLoyaltyPlayerModelPoseMixin"
   ]
 }

@@ -13,7 +13,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.item.*;
+import parzival.cataclysm.character.type.grand.item.SpearOfDivinityItem;
+import parzival.cataclysm.character.type.mackenzie.item.BloodsparkRodItem;
+import parzival.cataclysm.character.type.parzival.item.MaligoldScytheItem;
+import parzival.cataclysm.character.type.rafiu.item.PillagerRaidHornItem;
 import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
 
 public class CataclysmItems {

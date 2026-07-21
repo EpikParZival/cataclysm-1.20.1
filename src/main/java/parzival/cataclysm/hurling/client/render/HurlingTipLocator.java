@@ -1,6 +1,5 @@
 package parzival.cataclysm.hurling.client.render;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
@@ -20,10 +19,18 @@ import java.util.Map;
  *
  * <p>A generated item model is just its sprite on a plane, so an opaque pixel
  * at (u, v) sits at a known point in model space: x = u/w - 0.5, y = 0.5 - v/h
- * (model space is -0.5..0.5 with +Y up, and texture rows run downwards). The
- * two tips are simply the opaque pixels farthest from the sprite's centre of
- * mass, on opposite sides of it — for a scythe that is the blade point and the
- * butt of the haft, which is exactly where trails should be anchored.</p>
+ * (model space is -0.5..0.5 with +Y up, and texture rows run downwards).</p>
+ *
+ * <p>The two tips are the <b>middle of the topmost opaque row</b> and the
+ * <b>middle of the bottommost opaque row</b> — i.e. the high and low ends of the
+ * artwork, each centred horizontally on the pixels actually present in that row.
+ * If the artwork doesn't reach the edge of the texture, the outermost row that
+ * <i>does</i> have pixels is used; if that row's pixels aren't centred (or are
+ * split into two blobs), the anchor snaps to the nearest opaque pixel rather than
+ * floating in empty space. This generalises across weapon models far better than
+ * the old "farthest pixels from the centre of mass", which returned diagonal
+ * corners whose X component pushed the anchor off the weapon entirely
+ * (changelog #31).</p>
  *
  * <p>Results are cached per item: the scan is a few thousand pixel reads and
  * the texture never changes at runtime.</p>
@@ -40,28 +47,35 @@ public final class HurlingTipLocator {
     }
 
     /**
-     * Ends of a diagonal weapon in model space, used when the texture can't be
-     * scanned (dynamic/builtin item renderers such as Arsenal's scythe have no
-     * flat sprite). Corner to corner captures a scythe's reach well enough for
-     * a trail.
+     * High and low ends of the model's centreline, used when the texture can't be
+     * scanned (dynamic/builtin item renderers have no flat sprite). Matches the
+     * scanned result's shape: vertical, centred, so it can't throw the anchor off
+     * to one side.
      */
     private static final List<Vector3f> FALLBACK_TIPS = List.of(
-            new Vector3f(0.42F, 0.42F, 0.0F),
-            new Vector3f(-0.42F, -0.42F, 0.0F));
+            new Vector3f(0.0F, 0.42F, 0.0F),
+            new Vector3f(0.0F, -0.42F, 0.0F));
 
-    /** Tip offsets in item-model space; a generic corner pair if the texture can't be read. */
-    public static List<Vector3f> getTips(ItemStack stack) {
+    /**
+     * Tip offsets in item-model space; a generic vertical pair if the texture can't
+     * be read.
+     *
+     * @param model the model that is actually being rendered — pass the same one the
+     *              renderer draws with (the {@code _pawheld} variant when one exists),
+     *              or the tips describe a different drawing than what's on screen.
+     */
+    public static List<Vector3f> getTips(ItemStack stack, BakedModel model) {
         if (stack.isEmpty()) return List.of();
         return CACHE.computeIfAbsent(stack.getItem(), ignored -> {
-            List<Vector3f> tips = scanTips(stack);
+            List<Vector3f> tips = scanTips(model);
             Cataclysm.LOGGER.info("[trail] tips for {}: {}{}", stack.getItem(), tips,
                     tips == FALLBACK_TIPS ? " (fallback — texture unreadable)" : " (from texture pixels)");
             return tips;
         });
     }
 
-    private static List<Vector3f> scanTips(ItemStack stack) {
-        Sprite sprite = findSprite(stack);
+    private static List<Vector3f> scanTips(BakedModel model) {
+        Sprite sprite = findSprite(model);
         if (sprite == null) return FALLBACK_TIPS;
 
         NativeImage image;
@@ -72,76 +86,76 @@ public final class HurlingTipLocator {
         }
         if (image == null) return FALLBACK_TIPS;
 
+        // These are the FRAME dimensions (SpriteContents copies them from
+        // SpriteDimensions), while the NativeImage is the whole texture. For an
+        // animated sprite — several Arsenal scythes are 32x128 strips of 32x32
+        // frames — that means the scan below covers only the first frame, which is
+        // what we want: the item model maps one frame onto the quad, so scanning
+        // the full strip would put the low tip in the wrong place entirely.
         int width = sprite.getContents().getWidth();
         int height = sprite.getContents().getHeight();
         if (width <= 0 || height <= 0) return FALLBACK_TIPS;
 
-        // Pass 1: centre of mass of the opaque pixels.
-        double sumX = 0.0D;
-        double sumY = 0.0D;
-        int count = 0;
+        // Outermost rows that actually contain artwork. If the sprite doesn't reach
+        // the top or bottom of its texture, these are simply the first/last rows
+        // that do — the anchor follows the pixels, not the texture bounds.
+        int topRow = -1;
+        int bottomRow = -1;
         for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                if (!isOpaque(image, x, y)) continue;
-                sumX += x;
-                sumY += y;
-                count++;
-            }
+            if (!rowHasOpaque(image, y, width)) continue;
+            if (topRow < 0) topRow = y;
+            bottomRow = y;
         }
-        if (count == 0) return FALLBACK_TIPS;
-
-        double centerX = sumX / count;
-        double centerY = sumY / count;
-
-        // Pass 2: farthest opaque pixel from that centre — the primary tip.
-        int tipX = 0;
-        int tipY = 0;
-        double bestDistance = -1.0D;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                if (!isOpaque(image, x, y)) continue;
-                double distance = squaredDistance(x, y, centerX, centerY);
-                if (distance > bestDistance) {
-                    bestDistance = distance;
-                    tipX = x;
-                    tipY = y;
-                }
-            }
-        }
-
-        // Pass 3: farthest opaque pixel pointing the OTHER way from the centre,
-        // i.e. the opposite end of the weapon rather than the same corner.
-        double primaryDx = tipX - centerX;
-        double primaryDy = tipY - centerY;
-        int oppositeX = 0;
-        int oppositeY = 0;
-        double bestOpposite = -1.0D;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                if (!isOpaque(image, x, y)) continue;
-                double dx = x - centerX;
-                double dy = y - centerY;
-                if ((dx * primaryDx + dy * primaryDy) >= 0.0D) continue;  // same half
-                double distance = (dx * dx) + (dy * dy);
-                if (distance > bestOpposite) {
-                    bestOpposite = distance;
-                    oppositeX = x;
-                    oppositeY = y;
-                }
-            }
-        }
+        if (topRow < 0) return FALLBACK_TIPS;
 
         List<Vector3f> tips = new ArrayList<>(2);
-        Vector3f primary = toModelSpace(tipX, tipY, width, height);
-        tips.add(primary);
+        Vector3f high = rowMidpoint(image, topRow, width, height);
+        tips.add(high);
 
-        if (bestOpposite >= 0.0D) {
-            Vector3f opposite = toModelSpace(oppositeX, oppositeY, width, height);
-            if (primary.distance(opposite) >= MIN_TIP_SEPARATION) {
-                tips.add(opposite);
+        if (bottomRow != topRow) {
+            Vector3f low = rowMidpoint(image, bottomRow, width, height);
+            if (high.distance(low) >= MIN_TIP_SEPARATION) {
+                tips.add(low);
             }
         }
         return List.copyOf(tips);
+    }
+
+    /**
+     * The middle of a row's opaque span, snapped to the nearest opaque pixel.
+     *
+     * <p>Snapping matters when the row isn't a single solid run — e.g. a blade and
+     * a haft at the same height leave a gap in the middle, and an unsnapped midpoint
+     * would anchor the trail in the empty space between them.</p>
+     */
+    private static Vector3f rowMidpoint(NativeImage image, int y, int width, int height) {
+        int minX = -1;
+        int maxX = -1;
+        for (int x = 0; x < width; x++) {
+            if (!isOpaque(image, x, y)) continue;
+            if (minX < 0) minX = x;
+            maxX = x;
+        }
+
+        double middle = (minX + maxX) / 2.0D;
+        int bestX = minX;
+        double bestDistance = Double.MAX_VALUE;
+        for (int x = minX; x <= maxX; x++) {
+            if (!isOpaque(image, x, y)) continue;
+            double distance = Math.abs(x - middle);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestX = x;
+            }
+        }
+        return toModelSpace(bestX, y, width, height);
+    }
+
+    private static boolean rowHasOpaque(NativeImage image, int y, int width) {
+        for (int x = 0; x < width; x++) {
+            if (isOpaque(image, x, y)) return true;
+        }
+        return false;
     }
 
     /**
@@ -160,15 +174,8 @@ public final class HurlingTipLocator {
         return ((image.getColor(x, y) >> 24) & 0xFF) > ALPHA_THRESHOLD;
     }
 
-    private static double squaredDistance(int x, int y, double centerX, double centerY) {
-        double dx = x - centerX;
-        double dy = y - centerY;
-        return (dx * dx) + (dy * dy);
-    }
-
-    private static Sprite findSprite(ItemStack stack) {
+    private static Sprite findSprite(BakedModel model) {
         try {
-            BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModel(stack, null, null, 0);
             return model == null ? null : model.getParticleSprite();
         } catch (Exception ignored) {
             return null;

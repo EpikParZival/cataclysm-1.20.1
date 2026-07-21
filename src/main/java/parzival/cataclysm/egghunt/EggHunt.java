@@ -25,7 +25,7 @@ import java.nio.file.Path;
 public final class EggHunt {
     public static final Logger LOGGER = LoggerFactory.getLogger(Cataclysm.MOD_ID + "/egghunt");
 
-    public static final Identifier EGG_TRACKER_ID = Cataclysm.id("egg_tracker");
+    public static final Identifier EGG_TRACKER_ID = Cataclysm.id("egg_tracker/egg_tracker");
     public static final Item EGG_TRACKER = new EggTrackerItem(new Item.Settings().maxCount(1));
 
     private EggHunt() {

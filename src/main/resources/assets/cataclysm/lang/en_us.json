@@ -1,31 +1,20 @@
 {
-
   "itemgroup.cataclysm": "Cataclysm",
   "category.cataclysm": "Cataclysm",
-
   "enchantment.cataclysm.hurling": "Hurling",
   "enchantment.cataclysm.hurling.desc": "Allows you to hurl your weapon against enemies, and pin foes against walls.",
-
-
   "item.cataclysm.cataclysmic_core": "Cataclysmic Core",
   "item.cataclysm.pollum": "Pollum",
   "item.cataclysm.maligold_ingot": "Maligold Ingot",
-
   "item.cataclysm.egg_tracker": "Egg Tracker",
-
   "item.cataclysm.spell_book/book_of_pillagers": "Book of Pillagers",
   "item.cataclysm.spell_book/book_of_pillagers.description": "A black book of raid craft, horns, banners, and blood.",
-
-
   "spell.cataclysm.raid_call.name": "Raid Call",
   "spell.cataclysm.raid_call.description": "Blasts enemies around you with a war cry, dealing {damage} arcane damage, marking them, and weakening them.",
-
   "spell.cataclysm.pillager_volley.name": "Pillager Volley",
   "spell.cataclysm.pillager_volley.description": "Fires a charged royal shot that deals {damage} arcane damage and marks the target.",
-
   "spell.cataclysm.kings_decree.name": "King's Decree",
   "spell.cataclysm.kings_decree.description": "Empowers yourself with royal command, granting Resistance and Speed for {effect_duration} seconds.",
-
   "item.cataclysm.rafiu_spell_book": "Rafiu Character Book",
   "item.cataclysm.parzival_spell_book": "Parzival Character Book",
   "item.cataclysm.kjenta_spell_book": "Kjenta Character Book",
@@ -39,40 +28,29 @@
   "item.cataclysm.yureh_spell_book": "Yureh Character Book",
   "item.cataclysm.lucina_spell_book": "Lucina Character Book",
   "item.cataclysm.axel_spell_book": "Axel Character Book",
-
   "spell.cataclysm.royal_raid_call.name": "Royal Raid Call",
   "spell.cataclysm.royal_raid_call.description": "Blow the gold horn and call in a royal strike force.",
   "spell.cataclysm.princes_raid_call.name": "Prince's Raid Call",
   "spell.cataclysm.princes_raid_call.description": "Blow the diamond horn and call in the prince with stronger towers.",
   "spell.cataclysm.kings_raid_call.name": "King's Raid Call",
   "spell.cataclysm.kings_raid_call.description": "Blow the netherite horn and call in Rafiu's full royal wrath.",
-
   "item.cataclysm.golden_raid_horn": "Golden Raid Horn",
   "item.cataclysm.diamond_raid_horn": "Diamond Raid Horn",
   "item.cataclysm.netherite_raid_horn": "Netherite Raid Horn",
-
   "effect.cataclysm.raid_call_pending": "Raid Call Pending",
-
-
-
   "block.cataclysm.myrtles_folly": "Myrtle's Folly",
   "color.cataclysm.folly_red": "Folly Red",
-
-
   "item.cataclysm.maligold_scythe": "Maligold Scythe",
   "item.cataclysm.spear_of_divinity": "Spear of Divinity",
-
   "item.cataclysm.wooden_scythe": "Wooden Scythe",
   "item.cataclysm.stone_scythe": "Stone Scythe",
   "item.cataclysm.iron_scythe": "Iron Scythe",
   "item.cataclysm.golden_scythe": "Golden Scythe",
   "item.cataclysm.diamond_scythe": "Diamond Scythe",
   "item.cataclysm.netherite_scythe": "Netherite Scythe",
-
-
   "effect.cataclysm.cursed_phoenix": "Cursed Phoenix",
-
   "block.cataclysm.default_cataclysm_block": "Block Of Cataclysm",
-
-  "block.cataclysm.maligilded_deepslate": "Maligilded Deepslate"
+  "block.cataclysm.maligilded_deepslate": "Maligilded Deepslate",
+  "death.attack.bloodspark": "%1$s was electrocuted",
+  "death.attack.bloodspark.player": "%1$s was electrocuted by %2$s"
 }

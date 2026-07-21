@@ -12,20 +12,19 @@ public final class CataclysmSpellBooks {
 
     public static void register() {
         var books = List.of(
-                "parzival",
-                "rafiu",
-                "grand",
-                "mackenzie",
-                "valtr",
-                "katya",
-                "kjenta",
-                "lucina",
-                "ace",
-                "axel",
-                "scott",
-                "alys",
-                "yureh",
-                "lavizrap"
+                "character/parzival",
+                "character/rafiu",
+                "character/grand",
+                "character/mackenzie",
+                "character/valtr",
+                "character/katya",
+                "character/kjenta",
+                "character/lucina",
+                "character/ace",
+                "character/axel",
+                "character/scott",
+                "character/yureh",
+                "character/lavizrap"
         );
 
         for (var name : books) {

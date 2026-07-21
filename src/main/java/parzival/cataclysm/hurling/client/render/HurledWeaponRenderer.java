@@ -6,9 +6,12 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BakedModelManager;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -41,9 +44,7 @@ public class HurledWeaponRenderer extends EntityRenderer<HurledWeaponEntity> {
         applyStageTransform(matrices, stage);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
 
-        BakedModel model = MinecraftClient.getInstance()
-                .getItemRenderer()
-                .getModel(stack, entity.getWorld(), null, 0);
+        BakedModel model = resolveRenderedModel(stack, entity);
 
         // Rebuild the item's rotations on a FRESH stack for the trails. The
         // stack we render with is in view space — GameRenderer bakes the
@@ -69,18 +70,45 @@ public class HurledWeaponRenderer extends EntityRenderer<HurledWeaponEntity> {
 
         matrices.pop();
 
-        // A trail glitch must never take the client down with it — but it must
-        // not vanish without a trace either, or debugging it means guessing.
+        // Sample the trail here (this is where the item's transforms live), but
+        // draw it later in WorldRenderEvents.LAST so it sits over water and clouds
+        // instead of behind them. A trail glitch must never take the client down.
         try {
-            HurlingTrailManager.renderTrails(entity, stack, model, tipLocalMatrix, matrices, consumers, tickDelta);
+            HurlingTrailManager.sampleTrails(entity, stack, model, tipLocalMatrix, tickDelta);
         } catch (Exception e) {
             if (!trailFailureReported) {
                 trailFailureReported = true;
-                Cataclysm.LOGGER.error("Hurling trail rendering failed; trails will look broken or absent", e);
+                Cataclysm.LOGGER.error("Hurling trail sampling failed; trails will look broken or absent", e);
             }
         }
 
         super.render(entity, entityYaw, tickDelta, matrices, consumers, light);
+    }
+
+    /**
+     * The model that will actually be drawn for this stack.
+     *
+     * <p>{@code ItemRendererMixin} swaps in a {@code <item>_pawheld} model inside
+     * {@code renderItem} for every transformation mode except GUI and GROUND — and a
+     * thrown weapon renders as THIRD_PERSON_RIGHT_HAND, so the pawheld model is what
+     * draws. Those models are a different drawing at a different resolution AND
+     * inherit a different display transform (e.g. {@code pawheld_weapon} uses
+     * rotation [5,-90,55], translation [0,9,1], scale 1.7 against
+     * {@code item/generated}'s no-rotation / scale 0.55). Resolving it here means the
+     * trail's tip scan and its display transform describe the same drawing that is
+     * on screen; using the plain model put the anchors on the wrong artwork at
+     * roughly triple the wrong scale.</p>
+     */
+    private static BakedModel resolveRenderedModel(ItemStack stack, HurledWeaponEntity entity) {
+        BakedModel base = MinecraftClient.getInstance()
+                .getItemRenderer()
+                .getModel(stack, entity.getWorld(), null, 0);
+
+        Identifier itemId = Registries.ITEM.getId(stack.getItem());
+        BakedModelManager manager = MinecraftClient.getInstance().getBakedModelManager();
+        BakedModel pawheld = manager.getModel(
+                new ModelIdentifier(itemId.getNamespace(), itemId.getPath() + "_pawheld", "inventory"));
+        return (pawheld != null && pawheld != manager.getMissingModel()) ? pawheld : base;
     }
 
     private HurlingConfig.Stage getStage(HurlingConfig config, HurledWeaponEntity entity) {

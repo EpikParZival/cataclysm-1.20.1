@@ -2,8 +2,11 @@ package parzival.cataclysm;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.api.ClientModInitializer;
+
+import parzival.cataclysm.hurling.client.render.HurlingTrailManager;
 
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.minecraft.client.render.RenderLayer;
@@ -14,6 +17,8 @@ import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCatacl
 import parzival.cataclysm.egghunt.EggHuntClient;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.hurling.client.render.HurledWeaponRenderer;
+import parzival.cataclysm.client.fx.BloodsparkLightningRenderer;
+import parzival.cataclysm.client.fx.BloodsparkShockTracker;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 import parzival.cataclysm.hurling.client.HurlingKeybindHandler;
 import parzival.cataclysm.index.CataclysmBlockEntities;
@@ -30,9 +35,12 @@ public class CataclysmClient implements ClientModInitializer {
 
         EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
 
-        // The tip trail is a plain vanilla RenderLayer drawn through the entity's
-        // own immediate buffer (see HurlingTrailRenderTypes / HurlingTrailManager),
-        // so it needs no Lodestone deferred-buffer registration.
+        // The tip trail is sampled during the entity pass but DRAWN here, after
+        // translucent water and clouds, so it renders in front of them instead of
+        // behind. It's a plain vanilla RenderLayer through the world's immediate
+        // buffer — no Lodestone deferred-buffer registration needed.
+        WorldRenderEvents.LAST.register(context ->
+                HurlingTrailManager.renderQueued(context.matrixStack(), context.camera().getPos(), context.consumers()));
 
         // Royal Illagers
         EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);
@@ -67,13 +75,17 @@ public class CataclysmClient implements ClientModInitializer {
 
         EggHuntClient.register();
 
-        BloodsparkRodBeamRenderer.init();
+        BloodsparkLightningRenderer.init();
+        BloodsparkShockTracker.init();
         CataclysmScreenShakeClient.init();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.world != null) {
                 CataclysmExplosion.tickEntitySmokeTrail(client.world);
             }
+            // Drains trails whose weapon was caught/recalled so they finish instead
+            // of vanishing with the entity; also clears them on leaving a world.
+            HurlingTrailManager.tickTrails(client.world != null);
         });
 
         BlockEntityRendererFactories.register(
