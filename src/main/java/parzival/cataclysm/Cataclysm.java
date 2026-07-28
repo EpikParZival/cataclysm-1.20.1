@@ -10,7 +10,10 @@ import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import parzival.cataclysm.character.CharacterSelectionManager;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.command.CharacterCommand;
 import parzival.cataclysm.character.type.rafiu.pillager_king.commands.StartKingsRaidCommand;
 import parzival.cataclysm.egghunt.EggHunt;
 import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
@@ -21,6 +24,7 @@ import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
 import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 import parzival.cataclysm.loyalty.LoyaltyDeathHandler;
 import parzival.cataclysm.quirks.SpinKnockbackHandler;
+import parzival.cataclysm.fix.villager.VillagerFoodSharing;
 import parzival.cataclysm.hurling.HurlingDeathHandler;
 import parzival.cataclysm.hurling.network.HurlingRecallNetworking;
 
@@ -45,9 +49,11 @@ public class Cataclysm implements ModInitializer {
         CataclysmSpellBooks.register();
         CataclysmItemGroups.registerModItemGroups();
         SpinKnockbackHandler.register();
+        VillagerFoodSharing.register();
         CataclysmItems.registerCataclysmItems();
         CataclysmEnchants.registerEnchants();
         CataclysmEntities.register();
+        CataclysmParticles.register();
         CataclysmEffects.registerCataclysmEffects();
         DragonEggWhisperer.register();
         EggHunt.register();
@@ -58,6 +64,9 @@ public class Cataclysm implements ModInitializer {
         LoyaltyDeathHandler.register();
 
         CharacterSpellBookAssigner.register();
+        CharacterCommand.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(CharacterSelectionManager::load);
+        ServerLifecycleEvents.SERVER_STOPPED.register(CharacterSelectionManager::save);
 
         RoyalRaidManager.register();
         PillagerKingPower.register();

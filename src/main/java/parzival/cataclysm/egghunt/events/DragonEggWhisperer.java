@@ -14,6 +14,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import parzival.cataclysm.Cataclysm;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -96,7 +97,7 @@ public class DragonEggWhisperer {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[DragonEggWhisperer] Failed to load blacklist config: " + e);
+            Cataclysm.LOGGER.error("[DragonEggWhisperer] Failed to load blacklist config from {}", configPath, e);
         }
     }
 
@@ -123,9 +124,9 @@ public class DragonEggWhisperer {
             Files.createDirectories(configPath.getParent());
             Files.writeString(configPath, new Gson().toJson(root), StandardOpenOption.CREATE_NEW);
 
-            System.out.println("[DragonEggWhisperer] Default config created at " + configPath);
+            Cataclysm.LOGGER.info("[DragonEggWhisperer] Default config created at {}", configPath);
         } catch (IOException e) {
-            e.printStackTrace();
+            Cataclysm.LOGGER.error("[DragonEggWhisperer] Failed to write default config to {}", configPath, e);
         }
     }
 

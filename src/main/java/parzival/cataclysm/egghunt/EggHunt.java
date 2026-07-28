@@ -43,14 +43,19 @@ public final class EggHunt {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             EggHuntHandler.loadState(server);
+            DragonEggTracker.loadState(server);
 
             Path configPath = Path.of("config", Cataclysm.MOD_ID, "egg_effects_blacklist.json");
             DragonEggWhisperer.generateDefaultConfig(configPath);
             DragonEggWhisperer.loadBlacklist(configPath);
         });
 
+        // The tracker also saves itself on a debounce while running, so a shutdown that never
+        // reaches SERVER_STOPPED — a crash, or another mod throwing out of MinecraftServer#shutdown
+        // — costs at most the last few seconds of egg movement rather than the whole trail.
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             EggHuntHandler.saveState(server);
+            DragonEggTracker.saveState(server);
             DragonEggTracker.clear();
         });
 

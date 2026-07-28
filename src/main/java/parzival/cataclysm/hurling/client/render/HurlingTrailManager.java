@@ -338,7 +338,7 @@ public final class HurlingTrailManager {
 
         if (!debugDrawReported) {
             debugDrawReported = true;
-            Cataclysm.LOGGER.info("[trail] first draw: points={} renderType={}",
+            Cataclysm.LOGGER.debug("[trail] first draw: points={} renderType={}",
                     points.size(), HurlingTrailRenderTypes.TRAIL);
         }
 

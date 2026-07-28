@@ -8,7 +8,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.function.Predicate;
 
 /**
- * Makes Axel take a little less damage from fire — a postive to his
+ * Makes Axel take far less damage from fire — a positive to his
  * {@link IceProtection}.
  *
  * <p>Implemented via a mixin into {@code LivingEntity#modifyAppliedDamage},
@@ -18,8 +18,21 @@ import java.util.function.Predicate;
  */
 public final class FireDamage {
 
-    /** Incoming fire damage is multiplied by this. */
-    private static final float FIRE_DAMAGE_MULTIPLIER = 0.25F;
+    /**
+     * Incoming fire damage is multiplied by this, <b>on top of</b> the global halving in
+     * {@link parzival.cataclysm.quirks.FireDamageQuirk}. Axel's effective multiplier is
+     * the product of the two:
+     *
+     * <pre>  0.5 (global)  x  0.1 (here)  =  0.05  — Axel takes 5% of fire damage</pre>
+     *
+     * <p>Raised from a 4x edge to a 10x edge over everyone else when the global halving
+     * landed: with fire already weak for the whole server, Axel's resistance needed to be
+     * further ahead to still read as his thing.</p>
+     *
+     * <p>To pick a target percentage, divide it by the global 0.5 — e.g. 2% total is
+     * {@code 0.04F} here.</p>
+     */
+    private static final float FIRE_DAMAGE_MULTIPLIER = 0.1F;
 
     private static Predicate<ServerPlayerEntity> vulnerableCheck = p -> false;
 

@@ -30,7 +30,7 @@ public final class RafiuCharacter {
 
     public static void register() {
         PillagerAura.register(RafiuCharacter::isProtected);
-        PillagerPlusGlintTicking.register();
+        PillagerPlusGlintTicking.register(RafiuCharacter::isAuraOwner);
     }
 
     // -------------------------------------------------------------------------
@@ -39,8 +39,9 @@ public final class RafiuCharacter {
 
     public static void tick(ServerPlayerEntity player) {
         // Keep Pillager Plus membership up-to-date from the book Rafiu is carrying.
-        // updateFromBook is a no-op when the book is absent, so this is always safe.
-        PillagerPlusRegistry.updateFromBook(player);
+        // tickFromBook rate-limits the scan itself, and is a no-op when the book is
+        // absent, so this is always safe.
+        PillagerPlusRegistry.tickFromBook(player);
     }
 
     // -------------------------------------------------------------------------

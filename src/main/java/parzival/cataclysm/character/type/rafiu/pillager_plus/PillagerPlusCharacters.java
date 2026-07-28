@@ -22,7 +22,6 @@ public final class PillagerPlusCharacters {
 
     static {
         add("ace",       "a7ab8227-d991-493c-94e4-44a5a3b1ee96");
-        add("alys",      "a2aa3e5c-f175-4327-95fe-ae8e35927689");
         add("axel",      "b8968031-ee3e-468f-8d16-33168787dfe0");
         add("katya",     "8638b93a-1f8a-4900-b7a8-0602315de950");
         add("kjenta",    "370a2ab3-3d02-440f-bc6b-97ba80007942");
@@ -33,7 +32,7 @@ public final class PillagerPlusCharacters {
         add("rafiu",     "51d795cf-b240-485c-bf52-fd291e9b79aa");
         add("scott",     "1aa2bccb-ff81-4b7c-b658-28e67cd3568e");
         add("valtr",     "29a8f068-b0e6-465d-be85-6f96ba9682d9");
-        add("yureh",     "2cfdcc91-9b88-42f3-bdd1-83bf7d0ab9e1");
+        add("yurehhh",     "2cfdcc91-9b88-42f3-bdd1-83bf7d0ab9e1");
     }
 
     private PillagerPlusCharacters() {}

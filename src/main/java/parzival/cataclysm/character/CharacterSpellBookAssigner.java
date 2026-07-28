@@ -25,6 +25,7 @@ import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.type.ace.AceCharacter;
 import parzival.cataclysm.character.type.axel.AxelCharacter;
+import parzival.cataclysm.character.type.grand.GrandCharacter;
 import parzival.cataclysm.character.type.katya.KatyaCharacter;
 import parzival.cataclysm.character.type.kjenta.KjentaCharacter;
 import parzival.cataclysm.character.type.parzival.ParzivalCharacter;
@@ -37,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class CharacterSpellBookAssigner {
     private static final String ASSIGNED_TAG = "CataclysmAssignedSpellBook";
@@ -54,6 +56,15 @@ public final class CharacterSpellBookAssigner {
     private static final Identifier SPELL_ENGINE_BOOK_ID = new Identifier("spell_engine", "book");
 
     private static final Map<UUID, Integer> PENDING_ASSIGNMENTS = new HashMap<>();
+
+    /**
+     * Resolved book key → item. The item registry is fixed once the game is up, but
+     * resolving walks five candidate {@link Identifier}s (each of which validates its
+     * path on construction) and this runs several times per player per tick via the
+     * ability predicates. Concurrent because the lock/render mixins can reach it off
+     * the server thread.
+     */
+    private static final Map<String, Item> RESOLVED_BOOK_ITEMS = new ConcurrentHashMap<>();
     private static final ThreadLocal<Integer> INTERNAL_BOOK_MUTATION_DEPTH = ThreadLocal.withInitial(() -> 0);
 
     private CharacterSpellBookAssigner() {
@@ -67,6 +78,7 @@ public final class CharacterSpellBookAssigner {
         KjentaCharacter.register();
         ValtrCharacter.register();
         AxelCharacter.register();
+        GrandCharacter.register();
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> queueAssignment(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> queueAssignment(newPlayer));
@@ -76,7 +88,7 @@ public final class CharacterSpellBookAssigner {
             processPendingAssignments(server);
 
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-                Optional<String> maybeBookKey = CharacterSpellBookRegistry.getBookKey(player.getUuid());
+                Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
                 if (maybeBookKey.isEmpty()) {
                     continue;
                 }
@@ -126,7 +138,7 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        return CharacterSpellBookRegistry.getBookKey(player.getUuid()).isPresent();
+        return CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
     public static boolean shouldLockCharacterSpellBookScreenSlot(Slot slot, PlayerEntity player) {
@@ -136,7 +148,7 @@ public final class CharacterSpellBookAssigner {
 
         return isCharacterSpellBookSlot(trinketInventory)
                 && player != null
-                && CharacterSpellBookRegistry.getBookKey(player.getUuid()).isPresent();
+                && CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
     public static boolean shouldLockCharacterSpellBookInventory(TrinketInventory inventory) {
@@ -149,11 +161,11 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        return CharacterSpellBookRegistry.getBookKey(player.getUuid()).isPresent();
+        return CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
     public static void purgeAssignedBooks(ServerPlayerEntity player) {
-        CharacterSpellBookRegistry.getBookKey(player.getUuid()).ifPresent(bookKey -> {
+        CharacterSelectionManager.getActiveBookKey(player.getUuid()).ifPresent(bookKey -> {
             removeOwnedAssignedBooksFromInventory(player, bookKey);
 
             findSpellBookSlot(player).ifPresent(target -> {
@@ -169,6 +181,26 @@ public final class CharacterSpellBookAssigner {
         });
     }
 
+    /**
+     * Switches a multi-character player to another of their characters: strips the
+     * current character's bound book, records the new selection (persisted), and
+     * assigns the new book. Their old character's hidden buffs simply lapse over the
+     * next few seconds, since {@link #tickCharacterAbilities} now routes to the new
+     * one. Returns false if the player may not play {@code newBookKey}.
+     */
+    public static boolean switchActiveCharacter(ServerPlayerEntity player, String newBookKey) {
+        if (!CharacterSelectionManager.canPlay(player.getUuid(), newBookKey)) {
+            return false;
+        }
+
+        // Purge while the OLD character is still the active one, then commit the
+        // selection and place the new book.
+        purgeAssignedBooks(player);
+        CharacterSelectionManager.select(player.getServer(), player.getUuid(), newBookKey);
+        ensureAssignedBook(player);
+        return true;
+    }
+
     public static boolean hasEquippedAssignedBook(ServerPlayerEntity player, String bookKey) {
         Optional<Item> maybeBookItem = resolveSpellBookItem(bookKey);
         if (maybeBookItem.isEmpty()) {
@@ -181,7 +213,7 @@ public final class CharacterSpellBookAssigner {
     }
 
     private static void queueAssignment(ServerPlayerEntity player) {
-        CharacterSpellBookRegistry.getBookKey(player.getUuid())
+        CharacterSelectionManager.getActiveBookKey(player.getUuid())
                 .ifPresent(bookKey -> PENDING_ASSIGNMENTS.put(player.getUuid(), MAX_ASSIGNMENT_RETRIES));
     }
 
@@ -223,7 +255,7 @@ public final class CharacterSpellBookAssigner {
             return ActionResult.PASS;
         }
 
-        Optional<String> maybeBookKey = CharacterSpellBookRegistry.getBookKey(serverPlayer.getUuid());
+        Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(serverPlayer.getUuid());
         if (maybeBookKey.isEmpty()) {
             return ActionResult.PASS;
         }
@@ -235,23 +267,22 @@ public final class CharacterSpellBookAssigner {
             return ActionResult.PASS;
         }
 
-        switch (bookKey) {
-            case RafiuCharacter.BOOK_KEY -> RafiuCharacter.onUseEntity(serverPlayer, entity);
-            case ParzivalCharacter.BOOK_KEY -> ParzivalCharacter.onUseEntity(serverPlayer, entity);
-            case AceCharacter.BOOK_KEY -> AceCharacter.onUseEntity(serverPlayer, entity);
-            case KatyaCharacter.BOOK_KEY -> KatyaCharacter.onUseEntity(serverPlayer, entity);
-            case KjentaCharacter.BOOK_KEY -> KjentaCharacter.onUseEntity(serverPlayer, entity);
-            case ValtrCharacter.BOOK_KEY -> ValtrCharacter.onUseEntity(serverPlayer, entity);
-            case AxelCharacter.BOOK_KEY -> AxelCharacter.onUseEntity(serverPlayer, entity);
-            default -> {
-            }
-        }
+        // Case-insensitive so BOOK_KEY constants may be capitalised for display
+        // (e.g. "Grand") without breaking dispatch — a switch can't fold case labels.
+        if (bookKey.equalsIgnoreCase(RafiuCharacter.BOOK_KEY)) RafiuCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(ParzivalCharacter.BOOK_KEY)) ParzivalCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(AceCharacter.BOOK_KEY)) AceCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(KatyaCharacter.BOOK_KEY)) KatyaCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(KjentaCharacter.BOOK_KEY)) KjentaCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(ValtrCharacter.BOOK_KEY)) ValtrCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(AxelCharacter.BOOK_KEY)) AxelCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(GrandCharacter.BOOK_KEY)) GrandCharacter.onUseEntity(serverPlayer, entity);
 
         return ActionResult.PASS;
     }
 
     private static void tickCharacterAbilities(ServerPlayerEntity player) {
-        Optional<String> maybeBookKey = CharacterSpellBookRegistry.getBookKey(player.getUuid());
+        Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
         if (maybeBookKey.isEmpty()) {
             return;
         }
@@ -263,21 +294,19 @@ public final class CharacterSpellBookAssigner {
             return;
         }
 
-        switch (bookKey) {
-            case ParzivalCharacter.BOOK_KEY -> ParzivalCharacter.tick(player);
-            case RafiuCharacter.BOOK_KEY -> RafiuCharacter.tick(player);
-            case AceCharacter.BOOK_KEY -> AceCharacter.tick(player);
-            case KatyaCharacter.BOOK_KEY -> KatyaCharacter.tick(player);
-            case KjentaCharacter.BOOK_KEY -> KjentaCharacter.tick(player);
-            case ValtrCharacter.BOOK_KEY -> ValtrCharacter.tick(player);
-            case AxelCharacter.BOOK_KEY -> AxelCharacter.tick(player);
-            default -> {
-            }
-        }
+        // Case-insensitive (see onUseEntity dispatch) so a capitalised BOOK_KEY works.
+        if (bookKey.equalsIgnoreCase(ParzivalCharacter.BOOK_KEY)) ParzivalCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(RafiuCharacter.BOOK_KEY)) RafiuCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(AceCharacter.BOOK_KEY)) AceCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(KatyaCharacter.BOOK_KEY)) KatyaCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(KjentaCharacter.BOOK_KEY)) KjentaCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(ValtrCharacter.BOOK_KEY)) ValtrCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(AxelCharacter.BOOK_KEY)) AxelCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(GrandCharacter.BOOK_KEY)) GrandCharacter.tick(player);
     }
 
     private static boolean ensureAssignedBook(ServerPlayerEntity player) {
-        Optional<String> maybeBookKey = CharacterSpellBookRegistry.getBookKey(player.getUuid());
+        Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
         if (maybeBookKey.isEmpty()) {
             return false;
         }
@@ -348,10 +377,31 @@ public final class CharacterSpellBookAssigner {
     }
 
     private static Optional<Item> resolveSpellBookItem(String bookKey) {
+        // Registry keys may be capitalised for display; item ids are lower-case.
+        String key = bookKey.toLowerCase(Locale.ROOT);
+
+        Item cached = RESOLVED_BOOK_ITEMS.get(key);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
+
+        Optional<Item> resolved = lookUpSpellBookItem(key);
+        // Only successful lookups are cached. A miss means the item is not registered
+        // *yet* — caching that would pin the failure for the rest of the run.
+        resolved.ifPresent(item -> RESOLVED_BOOK_ITEMS.put(key, item));
+        return resolved;
+    }
+
+    private static Optional<Item> lookUpSpellBookItem(String key) {
         Identifier[] candidates = new Identifier[] {
-                new Identifier(Cataclysm.MOD_ID, bookKey + "_spell_book"),
-                new Identifier(Cataclysm.MOD_ID, bookKey),
-                new Identifier(Cataclysm.MOD_ID, "spell_book/" + bookKey),
+                // CataclysmSpellBooks registers "character/<key>" through Spell
+                // Engine's SpellBooks.createAndRegister, which runs the id through
+                // itemIdFor() — that APPENDS "_spell_book" to the path. So the real
+                // item is cataclysm:character/<key>_spell_book. Keep it first.
+                new Identifier(Cataclysm.MOD_ID, "character/" + key + "_spell_book"),
+                new Identifier(Cataclysm.MOD_ID, key + "_spell_book"),
+                new Identifier(Cataclysm.MOD_ID, key),
+                new Identifier(Cataclysm.MOD_ID, "spell_book/" + key),
                 SPELL_ENGINE_BOOK_ID
         };
 
@@ -363,6 +413,25 @@ public final class CharacterSpellBookAssigner {
         }
 
         return Optional.empty();
+    }
+
+    /**
+     * The stack currently in the player's spell book trinket slot, if any.
+     *
+     * <p>Exposed so a character's own code can edit its book — {@code ScorchedEarth} uses
+     * it to write a spell into the book's NBT container. That has to happen on the stack
+     * because {@code SpellRegistry.loadContainers} applies {@code book_containers} (the
+     * programmatic containers from {@code SpellBooks.createAndRegister}) <em>after</em> the
+     * data-driven {@code spell_assignments}, so a data file can never grant spells to a
+     * registered spell book — it is overwritten every reload.</p>
+     */
+    public static Optional<ItemStack> getEquippedSpellBookStack(ServerPlayerEntity player) {
+        return findSpellBookSlot(player).map(SpellBookSlotTarget::getStack);
+    }
+
+    /** Flags the spell book slot dirty so an NBT edit is synced to the client. */
+    public static void markSpellBookSlotDirty(ServerPlayerEntity player) {
+        findSpellBookSlot(player).ifPresent(SpellBookSlotTarget::markDirty);
     }
 
     private static Optional<SpellBookSlotTarget> findSpellBookSlot(ServerPlayerEntity player) {
@@ -505,7 +574,12 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        if (expectedBookKey != null && !expectedBookKey.equals(nbt.getString(BOOK_KEY_TAG))) {
+        // Case-insensitive: the stamped key is the registry's canonical spelling
+        // (e.g. "Grand"), but callers pass a character's lower-case BOOK_KEY constant
+        // (e.g. GodAbility.isOwner -> "grand"). A case-sensitive compare here silently
+        // fails every passive gated by isOwner (god fall/magic protection, Axel's fire,
+        // …) while the tick/dispatch paths — which use the active key — still work.
+        if (expectedBookKey != null && !expectedBookKey.equalsIgnoreCase(nbt.getString(BOOK_KEY_TAG))) {
             return false;
         }
 

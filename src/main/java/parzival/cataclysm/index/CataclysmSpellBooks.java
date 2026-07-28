@@ -24,6 +24,7 @@ public final class CataclysmSpellBooks {
                 "character/axel",
                 "character/scott",
                 "character/yureh",
+                "character/wett",
                 "character/lavizrap"
         );
 

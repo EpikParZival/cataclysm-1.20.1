@@ -3,16 +3,14 @@ package parzival.cataclysm.character.type.kjenta;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.ability.KineticDeathProtection;
-import parzival.cataclysm.character.type.kjenta.ability.Effects;
-import parzival.cataclysm.character.type.kjenta.ability.MagicDamageReduction;
+import parzival.cataclysm.character.ability.GodAbility;
 
 /**
  * Entry point for all Kjenta-specific character logic.
  *
- * <p>Kjenta carries permanent Resistance I and Strength I (see {@link Effects}),
- * takes half magic damage (see {@link MagicDamageReduction}), and can't be
- * killed outright by fall/kinetic damage (see {@link KineticDeathProtection}).</p>
+ * <p>Kjenta is a plain god: the full {@link GodAbility} set (permanent hidden
+ * Resistance I + Strength I, half magic damage, kinetic death protection) and
+ * nothing character-specific on top.</p>
  */
 public final class KjentaCharacter {
 
@@ -25,8 +23,7 @@ public final class KjentaCharacter {
     // -------------------------------------------------------------------------
 
     public static void register() {
-        MagicDamageReduction.register(KjentaCharacter::isOwner);
-        KineticDeathProtection.register(KjentaCharacter::isOwner);
+        GodAbility.register(KjentaCharacter::isOwner);
     }
 
     // -------------------------------------------------------------------------
@@ -34,7 +31,7 @@ public final class KjentaCharacter {
     // -------------------------------------------------------------------------
 
     public static void tick(ServerPlayerEntity player) {
-        Effects.applyTo(player);
+        GodAbility.tick(player);
     }
 
     // -------------------------------------------------------------------------

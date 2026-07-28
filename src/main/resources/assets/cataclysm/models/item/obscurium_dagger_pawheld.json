@@ -1,6 +1,6 @@
 {
   "parent": "cataclysm:item/pawheld_weapon",
   "textures": {
-    "layer0": "cataclysm:item/obscurium_dagger_handheld"
+    "layer0": "cataclysm:item/obscurium_dagger_pawheld"
   }
 }

@@ -17,14 +17,20 @@ import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCatacl
 import parzival.cataclysm.egghunt.EggHuntClient;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.hurling.client.render.HurledWeaponRenderer;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import parzival.cataclysm.client.fx.BloodsparkLightningRenderer;
 import parzival.cataclysm.client.fx.BloodsparkShockTracker;
+import parzival.cataclysm.client.fx.BlackSludgeParticle;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
+import parzival.cataclysm.character.type.grand.client.fx.ScorchedEarthChargeVfx;
+import parzival.cataclysm.index.CataclysmParticles;
 import parzival.cataclysm.hurling.client.HurlingKeybindHandler;
 import parzival.cataclysm.index.CataclysmBlockEntities;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmBlocks;
 import parzival.cataclysm.client.render.*;
+import parzival.cataclysm.character.type.grand.client.render.GerolsteinHelmRenderer;
+import parzival.cataclysm.fix.ItemBordersConfigFix;
 
 
 
@@ -32,6 +38,10 @@ import parzival.cataclysm.client.render.*;
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+
+        // Ends ItemBorders' permanent config-rewrite loop (see the class javadoc).
+        // No-op when ItemBorders is absent or its config is already sound.
+        ItemBordersConfigFix.register();
 
         EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
 
@@ -78,6 +88,19 @@ public class CataclysmClient implements ClientModInitializer {
         BloodsparkLightningRenderer.init();
         BloodsparkShockTracker.init();
         CataclysmScreenShakeClient.init();
+
+        // Reads Spell Engine's cast state off each visible player rather than waiting on a
+        // cast event — SPELL_CAST only ever reports RELEASE, so there is no CHANNEL tick to
+        // drive a charge effect from. See the class javadoc.
+        ScorchedEarthChargeVfx.init();
+
+        // Takes over armour rendering for the helms so their Blockbench models are drawn
+        // instead of a (nonexistent) armour layer texture.
+        GerolsteinHelmRenderer.register();
+
+        // Grand's cough gunk: our own dust particle so we control velocity + a 10 s dwell.
+        ParticleFactoryRegistry.getInstance().register(
+                CataclysmParticles.BLACK_SLUDGE, BlackSludgeParticle.Factory::new);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.world != null) {

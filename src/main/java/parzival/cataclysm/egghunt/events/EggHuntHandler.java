@@ -22,6 +22,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
+import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.egghunt.EggHunt;
 import parzival.cataclysm.egghunt.compat.BlastCompat;
 
@@ -58,6 +59,11 @@ public class EggHuntHandler {
     private static final int GLOW_REFRESH_INTERVAL_TICKS = 40;
     private static final String TEAM_NAME = "eggHuntPurple";
     private static final String DATA_FILE = "cataclysm/egghunt.dat";
+    private static final String WINNER_COMPASS_KEY = "CataclysmEggHuntWinnerCompass";
+
+    /** The winner of the last completed hunt, persisted to the save (see save/loadState). */
+    private static UUID winnerUuid = null;
+    private static String winnerName = null;
 
     private static final int FIREWORK_COUNT = 45;
     private static final int CONFETTI_COUNT = 30;
@@ -95,7 +101,9 @@ public class EggHuntHandler {
             ServerPlayerEntity player = handler.getPlayer();
 
             if (eventCompleted) {
-                removeEggTrackers(player);
+                // Clean up leftover participant trackers, but never the winner's
+                // trophy compass — it should persist across relogs like any item.
+                removeNonWinnerEggTrackers(player);
             } else if (eggTrackerActive && participants.contains(player.getUuid())) {
                 giveEggTracker(player, false);
             }
@@ -150,7 +158,7 @@ public class EggHuntHandler {
         Path dataPath = getDataPath(server);
         if (!Files.exists(dataPath)) {
             eventCompleted = false;
-            System.out.println("[EggHunt] No egg hunt save found — starting fresh.");
+            Cataclysm.LOGGER.info("[EggHunt] No egg hunt save found — starting fresh.");
             return;
         }
 
@@ -164,16 +172,31 @@ public class EggHuntHandler {
                     winTicks = secondsToTicks(Integer.parseInt(timerLine.trim()));
                 } catch (NumberFormatException e) {
                     winTicks = secondsToTicks(DEFAULT_WIN_SECONDS);
-                    System.err.println("[EggHunt] Invalid saved timer value. Resetting timer to default.");
+                    Cataclysm.LOGGER.warn("[EggHunt] Invalid saved timer value '{}'. Resetting timer to default.",
+                            timerLine.trim());
                 }
             } else {
                 winTicks = secondsToTicks(DEFAULT_WIN_SECONDS);
             }
 
-            System.out.println("[EggHunt] Loaded eventCompleted = " + eventCompleted + ", timerSeconds = " + getTimerSeconds());
+            // Winner (optional; present only after a hunt has been won).
+            String winnerUuidLine = reader.readLine();
+            winnerUuid = null;
+            if (winnerUuidLine != null && !winnerUuidLine.isBlank()) {
+                try {
+                    winnerUuid = UUID.fromString(winnerUuidLine.trim());
+                } catch (IllegalArgumentException ignored) {
+                    Cataclysm.LOGGER.warn("[EggHunt] Invalid saved winner UUID '{}'.", winnerUuidLine.trim());
+                }
+            }
+            String winnerNameLine = reader.readLine();
+            winnerName = (winnerNameLine == null || winnerNameLine.isBlank()) ? null : winnerNameLine.trim();
+
+            Cataclysm.LOGGER.info("[EggHunt] Loaded eventCompleted = {}, timerSeconds = {}{}",
+                    eventCompleted, getTimerSeconds(),
+                    winnerName != null ? ", winner = " + winnerName + " (" + winnerUuid + ")" : "");
         } catch (IOException e) {
-            System.err.println("[EggHunt] Failed to load egg hunt state");
-            e.printStackTrace();
+            Cataclysm.LOGGER.error("[EggHunt] Failed to load egg hunt state from {}", dataPath, e);
         }
     }
 
@@ -185,10 +208,13 @@ public class EggHuntHandler {
                 writer.write(Boolean.toString(eventCompleted));
                 writer.newLine();
                 writer.write(Integer.toString(getTimerSeconds()));
+                writer.newLine();
+                writer.write(winnerUuid == null ? "" : winnerUuid.toString());
+                writer.newLine();
+                writer.write(winnerName == null ? "" : winnerName);
             }
         } catch (IOException e) {
-            System.err.println("[EggHunt] Failed to save egg hunt state");
-            e.printStackTrace();
+            Cataclysm.LOGGER.error("[EggHunt] Failed to save egg hunt state to {}", dataPath, e);
         }
     }
 
@@ -448,6 +474,12 @@ public class EggHuntHandler {
         winner.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
         finishEndCompassEvent(server, winner);
 
+        // Record the winner (persisted to egghunt.dat) for later reference.
+        winnerUuid = winner.getUuid();
+        winnerName = winner.getName().getString();
+        Cataclysm.LOGGER.info("[EggHunt] Winner: {} ({})", winnerName, winnerUuid);
+        saveState(server);
+
         showWinner = winner.getUuid();
         fireworkIndex = 0;
         fireworkDelay = 0;
@@ -529,6 +561,8 @@ public class EggHuntHandler {
 
     public static void resetEvent(MinecraftServer server) {
         eventCompleted = false;
+        winnerUuid = null;
+        winnerName = null;
         removeEggTrackersFromOnlinePlayers(server);
         resetRuntime(server);
         saveState(server);
@@ -581,9 +615,39 @@ public class EggHuntHandler {
                         : Text.literal("Egg Tracker").formatted(Formatting.LIGHT_PURPLE)
         );
 
+        if (winnerCompass) {
+            // Mark the winner's trophy compass so cleanup never strips it. It's a
+            // plain keepsake item after this — never re-granted, so moving it to a
+            // chest and relogging leaves it there instead of it reappearing.
+            compass.getOrCreateNbt().putBoolean(WINNER_COMPASS_KEY, true);
+        }
+
         if (!player.getInventory().insertStack(compass)) {
             player.dropItem(compass, false);
         }
+    }
+
+    private static boolean isWinnerCompass(ItemStack stack) {
+        return isEggTracker(stack) && stack.getNbt() != null && stack.getNbt().getBoolean(WINNER_COMPASS_KEY);
+    }
+
+    /** Removes normal trackers but leaves a winner's trophy compass in place. */
+    private static void removeNonWinnerEggTrackers(ServerPlayerEntity player) {
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (isEggTracker(stack) && !isWinnerCompass(stack)) {
+                player.getInventory().setStack(i, ItemStack.EMPTY);
+            }
+        }
+
+        if (player.currentScreenHandler != null) {
+            ItemStack cursor = player.currentScreenHandler.getCursorStack();
+            if (isEggTracker(cursor) && !isWinnerCompass(cursor)) {
+                player.currentScreenHandler.setCursorStack(ItemStack.EMPTY);
+            }
+        }
+
+        player.getInventory().markDirty();
     }
 
     private static boolean hasEggTracker(ServerPlayerEntity player) {

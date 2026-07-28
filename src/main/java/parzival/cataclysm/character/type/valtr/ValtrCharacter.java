@@ -4,11 +4,13 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.type.valtr.ability.MagicProtection;
+import parzival.cataclysm.character.type.valtr.ability.SpiderWeakness;
 
 /**
  * Entry point for all Valtr-specific character logic.
  *
- * <p>Valtr is immune to magic damage (see {@link MagicProtection}).</p>
+ * <p>Valtr is immune to magic damage (see {@link MagicProtection}) but is sapped by
+ * Weakness and Slowness near spiders (see {@link SpiderWeakness}).</p>
  */
 public final class ValtrCharacter {
 
@@ -29,6 +31,7 @@ public final class ValtrCharacter {
     // -------------------------------------------------------------------------
 
     public static void tick(ServerPlayerEntity player) {
+        SpiderWeakness.applyTo(player);
     }
 
     // -------------------------------------------------------------------------

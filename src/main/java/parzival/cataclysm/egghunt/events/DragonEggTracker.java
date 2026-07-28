@@ -15,17 +15,27 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtLong;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.GlobalPos;
 import net.minecraft.world.World;
+import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.egghunt.EggHunt;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,13 +54,26 @@ public final class DragonEggTracker {
 
     private static final int COMPASS_REFRESH_TICKS = 20 * 5;
 
+    private static final String DATA_FILE = "cataclysm/egg_tracker.dat";
+
+    /** Debounce for the save — the sets change in bursts while someone is moving the egg around. */
+    private static final int SAVE_DEBOUNCE_TICKS = 20 * 10;
+
     private static final Map<RegistryKey<World>, Set<BlockPos>> PLACED_EGGS = new HashMap<>();
     private static final Map<RegistryKey<World>, Set<BlockPos>> CONTAINER_EGGS = new HashMap<>();
-    private static final Map<RegistryKey<World>, Set<UUID>> DROPPED_EGG_ENTITIES = new HashMap<>();
+
+    /**
+     * Dropped egg entity UUID → the last position we actually saw it at. The position is what makes
+     * this survive an unloaded chunk: {@code world.getEntity(uuid)} returns null for an entity whose
+     * chunk isn't loaded, which is indistinguishable from "it no longer exists".
+     */
+    private static final Map<RegistryKey<World>, Map<UUID, BlockPos>> DROPPED_EGG_ENTITIES = new HashMap<>();
     private static final Queue<PendingBlockScan> PENDING_BLOCK_SCANS = new ArrayDeque<>();
 
     private static Optional<GlobalPos> compassTarget = Optional.empty();
     private static long nextCompassRefreshTick = 0L;
+    private static boolean stateDirty = false;
+    private static long nextSaveTick = 0L;
 
     private DragonEggTracker() {
     }
@@ -101,6 +124,8 @@ public final class DragonEggTracker {
         PENDING_BLOCK_SCANS.clear();
         compassTarget = Optional.empty();
         nextCompassRefreshTick = 0L;
+        stateDirty = false;
+        nextSaveTick = 0L;
     }
 
     public static Optional<GlobalPos> getCompassTarget() {
@@ -119,6 +144,19 @@ public final class DragonEggTracker {
     private static void onServerTick(MinecraftServer server) {
         processPendingBlockScans(server);
         tickCompassTarget(server);
+        tickStateSave(server);
+    }
+
+    private static void tickStateSave(MinecraftServer server) {
+        if (!stateDirty || server.getTicks() < nextSaveTick) return;
+
+        saveState(server);
+        stateDirty = false;
+        nextSaveTick = server.getTicks() + SAVE_DEBOUNCE_TICKS;
+    }
+
+    private static void markStateDirty() {
+        stateDirty = true;
     }
 
     private static void processPendingBlockScans(MinecraftServer server) {
@@ -181,22 +219,36 @@ public final class DragonEggTracker {
     }
 
     private static Optional<GlobalPos> findDroppedEggTarget(MinecraftServer server) {
-        for (Map.Entry<RegistryKey<World>, Set<UUID>> entry : DROPPED_EGG_ENTITIES.entrySet()) {
+        for (Map.Entry<RegistryKey<World>, Map<UUID, BlockPos>> entry : DROPPED_EGG_ENTITIES.entrySet()) {
             ServerWorld world = server.getWorld(entry.getKey());
             if (world == null) continue;
 
-            Iterator<UUID> iterator = entry.getValue().iterator();
+            Iterator<Map.Entry<UUID, BlockPos>> iterator = entry.getValue().entrySet().iterator();
             while (iterator.hasNext()) {
-                UUID uuid = iterator.next();
+                Map.Entry<UUID, BlockPos> tracked = iterator.next();
+                BlockPos lastKnown = tracked.getValue();
 
-                if (!(world.getEntity(uuid) instanceof ItemEntity itemEntity)
+                // Out of view: the entity can't be resolved, but that says nothing about whether it
+                // still exists. Keep pointing at where we last saw it.
+                if (!world.isChunkLoaded(lastKnown)) {
+                    return Optional.of(GlobalPos.create(world.getRegistryKey(), lastKnown));
+                }
+
+                if (!(world.getEntity(tracked.getKey()) instanceof ItemEntity itemEntity)
                         || itemEntity.isRemoved()
                         || !containsDragonEgg(itemEntity.getStack())) {
                     iterator.remove();
+                    markStateDirty();
                     continue;
                 }
 
-                return Optional.of(GlobalPos.create(world.getRegistryKey(), itemEntity.getBlockPos()));
+                BlockPos current = itemEntity.getBlockPos();
+                if (!current.equals(lastKnown)) {
+                    tracked.setValue(current);
+                    markStateDirty();
+                }
+
+                return Optional.of(GlobalPos.create(world.getRegistryKey(), current));
             }
         }
 
@@ -212,8 +264,16 @@ public final class DragonEggTracker {
             while (iterator.hasNext()) {
                 BlockPos pos = iterator.next();
 
+                // An unloaded chunk reads as air through getBlockState's force-load path only after
+                // paying to load it, and any hiccup there would evict a perfectly good egg forever.
+                // Trust the record instead until we can actually see the block.
+                if (!world.isChunkLoaded(pos)) {
+                    return Optional.of(GlobalPos.create(world.getRegistryKey(), pos));
+                }
+
                 if (!world.getBlockState(pos).isOf(Blocks.DRAGON_EGG)) {
                     iterator.remove();
+                    markStateDirty();
                     continue;
                 }
 
@@ -232,10 +292,16 @@ public final class DragonEggTracker {
             Iterator<BlockPos> iterator = entry.getValue().iterator();
             while (iterator.hasNext()) {
                 BlockPos pos = iterator.next();
+
+                if (!world.isChunkLoaded(pos)) {
+                    return Optional.of(GlobalPos.create(world.getRegistryKey(), pos));
+                }
+
                 BlockEntity blockEntity = world.getBlockEntity(pos);
 
                 if (!(blockEntity instanceof Inventory inventory) || !inventoryHasEgg(inventory)) {
                     iterator.remove();
+                    markStateDirty();
                     continue;
                 }
 
@@ -280,19 +346,22 @@ public final class DragonEggTracker {
 
     public static void trackPlacedEgg(ServerWorld world, BlockPos pos) {
         PLACED_EGGS.computeIfAbsent(world.getRegistryKey(), ignored -> new HashSet<>()).add(pos.toImmutable());
+        markStateDirty();
         forceCompassRefresh(world.getServer());
     }
 
     public static void untrackPlacedEgg(ServerWorld world, BlockPos pos) {
         Set<BlockPos> positions = PLACED_EGGS.get(world.getRegistryKey());
-        if (positions != null) {
-            positions.remove(pos);
+        if (positions != null && positions.remove(pos)) {
+            markStateDirty();
         }
     }
 
     public static void updateContainer(ServerWorld world, BlockPos pos, Inventory inventory) {
         if (inventoryHasEgg(inventory)) {
-            CONTAINER_EGGS.computeIfAbsent(world.getRegistryKey(), ignored -> new HashSet<>()).add(pos.toImmutable());
+            if (CONTAINER_EGGS.computeIfAbsent(world.getRegistryKey(), ignored -> new HashSet<>()).add(pos.toImmutable())) {
+                markStateDirty();
+            }
         } else {
             untrackContainer(world, pos);
         }
@@ -300,8 +369,8 @@ public final class DragonEggTracker {
 
     public static void untrackContainer(ServerWorld world, BlockPos pos) {
         Set<BlockPos> positions = CONTAINER_EGGS.get(world.getRegistryKey());
-        if (positions != null) {
-            positions.remove(pos);
+        if (positions != null && positions.remove(pos)) {
+            markStateDirty();
         }
     }
 
@@ -309,13 +378,16 @@ public final class DragonEggTracker {
         if (!(entity.getWorld() instanceof ServerWorld world)) return;
 
         if (containsDragonEgg(entity.getStack()) && !entity.isRemoved()) {
-            boolean added = DROPPED_EGG_ENTITIES
-                    .computeIfAbsent(world.getRegistryKey(), ignored -> new HashSet<>())
-                    .add(entity.getUuid());
+            BlockPos previous = DROPPED_EGG_ENTITIES
+                    .computeIfAbsent(world.getRegistryKey(), ignored -> new HashMap<>())
+                    .put(entity.getUuid(), entity.getBlockPos());
 
-            if (added) {
+            if (previous == null) {
+                markStateDirty();
                 EggHuntHandler.markEggStateDirty(world.getServer());
                 forceCompassRefresh(world.getServer());
+            } else if (!previous.equals(entity.getBlockPos())) {
+                markStateDirty();
             }
         } else if (isDroppedEggTracked(entity)) {
             untrackDroppedEgg(entity);
@@ -324,15 +396,16 @@ public final class DragonEggTracker {
 
     public static boolean isDroppedEggTracked(ItemEntity entity) {
         if (!(entity.getWorld() instanceof ServerWorld world)) return false;
-        Set<UUID> uuids = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
-        return uuids != null && uuids.contains(entity.getUuid());
+        Map<UUID, BlockPos> tracked = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
+        return tracked != null && tracked.containsKey(entity.getUuid());
     }
 
     public static void untrackDroppedEgg(ItemEntity entity) {
         if (!(entity.getWorld() instanceof ServerWorld world)) return;
 
-        Set<UUID> uuids = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
-        if (uuids != null && uuids.remove(entity.getUuid())) {
+        Map<UUID, BlockPos> tracked = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
+        if (tracked != null && tracked.remove(entity.getUuid()) != null) {
+            markStateDirty();
             EggHuntHandler.markEggStateDirty(world.getServer());
         }
     }
@@ -367,8 +440,11 @@ public final class DragonEggTracker {
         while (iterator.hasNext()) {
             BlockPos pos = iterator.next();
 
-            if (map == PLACED_EGGS && !player.getWorld().getBlockState(pos).isOf(Blocks.DRAGON_EGG)) {
+            if (map == PLACED_EGGS
+                    && player.getWorld().isChunkLoaded(pos)
+                    && !player.getWorld().getBlockState(pos).isOf(Blocks.DRAGON_EGG)) {
                 iterator.remove();
+                markStateDirty();
                 continue;
             }
 
@@ -383,19 +459,29 @@ public final class DragonEggTracker {
     private static boolean isNearTrackedDroppedEgg(ServerPlayerEntity player, int radius) {
         if (!(player.getWorld() instanceof ServerWorld world)) return false;
 
-        Set<UUID> uuids = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
-        if (uuids == null || uuids.isEmpty()) return false;
+        Map<UUID, BlockPos> tracked = DROPPED_EGG_ENTITIES.get(world.getRegistryKey());
+        if (tracked == null || tracked.isEmpty()) return false;
 
         double maxDistanceSquared = radius * radius;
-        Iterator<UUID> iterator = uuids.iterator();
+        Iterator<Map.Entry<UUID, BlockPos>> iterator = tracked.entrySet().iterator();
 
         while (iterator.hasNext()) {
-            UUID uuid = iterator.next();
+            Map.Entry<UUID, BlockPos> entry = iterator.next();
 
-            if (!(world.getEntity(uuid) instanceof ItemEntity itemEntity)
+            // Same rule as findDroppedEggTarget: an unresolvable entity in an unloaded chunk is
+            // absent, not gone. Fall back to the last known position for the proximity test.
+            if (!world.isChunkLoaded(entry.getValue())) {
+                if (isWithinDistance(entry.getValue(), player.getBlockPos(), radius)) {
+                    return true;
+                }
+                continue;
+            }
+
+            if (!(world.getEntity(entry.getKey()) instanceof ItemEntity itemEntity)
                     || itemEntity.isRemoved()
                     || !containsDragonEgg(itemEntity.getStack())) {
                 iterator.remove();
+                markStateDirty();
                 continue;
             }
 
@@ -477,6 +563,137 @@ public final class DragonEggTracker {
         double dy = (a.getY() + 0.5D) - (b.getY() + 0.5D);
         double dz = (a.getZ() + 0.5D) - (b.getZ() + 0.5D);
         return dx * dx + dy * dy + dz * dz <= radius * radius;
+    }
+
+    // -------------------------------------------------------------------------
+    // Persistence — mirrors the character-selection .dat pattern
+    //
+    // Every position here is discovered from an *event*: a placement, a break, a right-click, an
+    // item-entity tick. Nothing rescans the world, so state that dies with the process is state
+    // that never comes back — an egg sitting untouched as a block was only ever known because
+    // somebody interacted with it during that session. Before this, a restart wiped the maps,
+    // findBestCompassTarget went empty, and EggTrackerItem#inventoryTick then cleared every
+    // tracker's NBT, so the compasses went dead until someone happened to right-click the egg again.
+    // -------------------------------------------------------------------------
+
+    private static Path getDataPath(MinecraftServer server) {
+        return server.getSavePath(WorldSavePath.ROOT).resolve(DATA_FILE);
+    }
+
+    public static void loadState(MinecraftServer server) {
+        PLACED_EGGS.clear();
+        CONTAINER_EGGS.clear();
+        DROPPED_EGG_ENTITIES.clear();
+
+        Path path = getDataPath(server);
+        if (!Files.exists(path)) {
+            return;
+        }
+
+        try {
+            NbtCompound root = NbtIo.read(path.toFile());
+            if (root == null) return;
+
+            readPositions(root.getCompound("PlacedEggs"), PLACED_EGGS);
+            readPositions(root.getCompound("ContainerEggs"), CONTAINER_EGGS);
+            readDroppedEggs(root.getCompound("DroppedEggs"));
+
+            EggHunt.LOGGER.info("[EggHunt] Restored egg tracker: {} placed, {} container, {} dropped",
+                    countPositions(PLACED_EGGS), countPositions(CONTAINER_EGGS),
+                    DROPPED_EGG_ENTITIES.values().stream().mapToInt(Map::size).sum());
+        } catch (IOException e) {
+            Cataclysm.LOGGER.error("[EggHunt] Failed to load egg tracker state from {}", path, e);
+        }
+    }
+
+    public static void saveState(MinecraftServer server) {
+        NbtCompound root = new NbtCompound();
+        root.put("PlacedEggs", writePositions(PLACED_EGGS));
+        root.put("ContainerEggs", writePositions(CONTAINER_EGGS));
+        root.put("DroppedEggs", writeDroppedEggs());
+
+        Path path = getDataPath(server);
+        try {
+            Files.createDirectories(path.getParent());
+            NbtIo.write(root, path.toFile());
+        } catch (IOException e) {
+            Cataclysm.LOGGER.error("[EggHunt] Failed to save egg tracker state to {}", path, e);
+        }
+    }
+
+    private static int countPositions(Map<RegistryKey<World>, Set<BlockPos>> map) {
+        return map.values().stream().mapToInt(Set::size).sum();
+    }
+
+    private static NbtCompound writePositions(Map<RegistryKey<World>, Set<BlockPos>> map) {
+        NbtCompound byDimension = new NbtCompound();
+
+        for (Map.Entry<RegistryKey<World>, Set<BlockPos>> entry : map.entrySet()) {
+            if (entry.getValue().isEmpty()) continue;
+
+            NbtList positions = new NbtList();
+            for (BlockPos pos : entry.getValue()) {
+                positions.add(NbtLong.of(pos.asLong()));
+            }
+            byDimension.put(entry.getKey().getValue().toString(), positions);
+        }
+
+        return byDimension;
+    }
+
+    private static void readPositions(NbtCompound byDimension, Map<RegistryKey<World>, Set<BlockPos>> into) {
+        for (String dimensionId : byDimension.getKeys()) {
+            RegistryKey<World> key = parseDimension(dimensionId);
+            if (key == null) continue;
+
+            Set<BlockPos> positions = into.computeIfAbsent(key, ignored -> new HashSet<>());
+            for (NbtElement element : byDimension.getList(dimensionId, NbtElement.LONG_TYPE)) {
+                positions.add(BlockPos.fromLong(((NbtLong) element).longValue()));
+            }
+        }
+    }
+
+    private static NbtCompound writeDroppedEggs() {
+        NbtCompound byDimension = new NbtCompound();
+
+        for (Map.Entry<RegistryKey<World>, Map<UUID, BlockPos>> entry : DROPPED_EGG_ENTITIES.entrySet()) {
+            if (entry.getValue().isEmpty()) continue;
+
+            NbtCompound tracked = new NbtCompound();
+            for (Map.Entry<UUID, BlockPos> dropped : entry.getValue().entrySet()) {
+                tracked.putLong(dropped.getKey().toString(), dropped.getValue().asLong());
+            }
+            byDimension.put(entry.getKey().getValue().toString(), tracked);
+        }
+
+        return byDimension;
+    }
+
+    private static void readDroppedEggs(NbtCompound byDimension) {
+        for (String dimensionId : byDimension.getKeys()) {
+            RegistryKey<World> key = parseDimension(dimensionId);
+            if (key == null) continue;
+
+            NbtCompound tracked = byDimension.getCompound(dimensionId);
+            Map<UUID, BlockPos> into = DROPPED_EGG_ENTITIES.computeIfAbsent(key, ignored -> new HashMap<>());
+
+            for (String uuidString : tracked.getKeys()) {
+                try {
+                    into.put(UUID.fromString(uuidString), BlockPos.fromLong(tracked.getLong(uuidString)));
+                } catch (IllegalArgumentException malformed) {
+                    Cataclysm.LOGGER.warn("[EggHunt] Skipping malformed dropped-egg UUID '{}'", uuidString);
+                }
+            }
+        }
+    }
+
+    private static RegistryKey<World> parseDimension(String dimensionId) {
+        Identifier id = Identifier.tryParse(dimensionId);
+        if (id == null) {
+            Cataclysm.LOGGER.warn("[EggHunt] Skipping malformed tracked dimension '{}'", dimensionId);
+            return null;
+        }
+        return RegistryKey.of(RegistryKeys.WORLD, id);
     }
 
     private static final class PendingBlockScan {

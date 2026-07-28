@@ -1,0 +1,45 @@
+{
+  "school": "FIRE",
+  "range": 10,
+  "learn": {
+    "tier": 1,
+    "level_cost_per_tier": 0,
+    "level_requirement_per_tier": 0
+  },
+  "cast": {
+    "duration": 5.0,
+    "animation": "spell_engine:one_handed_area_charge",
+    "sound": {
+      "id": "spell_engine:generic_arcane_casting",
+      "randomness": 0
+    },
+    "start_sound": {
+      "id": "minecraft:entity.wither.spawn"
+    },
+    "particles": [
+      {
+        "particle_id": "minecraft:flame",
+        "shape": "PILLAR",
+        "rotation": "LOOK",
+        "origin": "CENTER",
+        "count": 1.2,
+        "min_speed": 0.08,
+        "max_speed": 0.2
+      }
+    ]
+  },
+  "release": {
+    "target": {
+      "type": "SELF"
+    },
+    "sound": {
+      "id": "minecraft:entity.generic.explode"
+    }
+  },
+  "impact": [],
+  "cost": {
+    "exhaust": 1.0,
+    "cooldown_duration": 172800,
+    "cooldown_proportional": false
+  }
+}

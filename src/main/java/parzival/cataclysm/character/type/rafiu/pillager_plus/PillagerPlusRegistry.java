@@ -47,10 +47,13 @@ public final class PillagerPlusRegistry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("cataclysm/pillager_plus");
 
-    /** Set true to print parse diagnostics to the server console each refresh. */
-    private static final boolean DEBUG = true;
-
     private static final String STATE_KEY = "cataclysm_pillager_plus";
+
+    /**
+     * Book names that failed to resolve on the last parse. Kept so a standing typo is
+     * reported once rather than on every rescan.
+     */
+    private static Set<String> lastUnresolvedNames = Set.of();
 
     /** The exact custom name the writable book must have (case-insensitive). */
     static final String BOOK_NAME = "Pillager Plus";
@@ -62,6 +65,16 @@ public final class PillagerPlusRegistry {
 
     /** Guard against infinite recursion if someone NBT-edits a shulker inside itself. */
     private static final int MAX_NESTING_DEPTH = 8;
+
+    /**
+     * How often {@link #tickFromBook} actually re-scans, in ticks.
+     *
+     * <p>The scan walks Rafiu's whole inventory and ender chest and deserializes every
+     * stack out of any nested shulker box, so running it per-tick meant re-reading
+     * dozens of ItemStacks from NBT twenty times a second. Membership is a slow-moving
+     * list — a book edit taking up to a second to register is imperceptible.</p>
+     */
+    private static final int SCAN_INTERVAL_TICKS = 20;
 
     /**
      * Matches any text enclosed in straight or curly double-quotes.
@@ -87,12 +100,30 @@ public final class PillagerPlusRegistry {
     }
 
     /**
-     * Called every tick for Rafiu's player.
+     * Per-tick entry point for Rafiu's player — rate-limited to one real scan every
+     * {@link #SCAN_INTERVAL_TICKS} ticks.
      *
-     * <p>Deep-searches Rafiu's reachable storage for the Pillager Plus book.
-     * If found: applies the glint, re-parses pages, and updates persistent storage.
+     * <p>Players tick with independent {@code age} values, so multiple Rafius (or a
+     * future second caller) naturally land on different ticks rather than bunching
+     * onto the same one.</p>
+     *
+     * @param rafiuPlayer the server player who owns the Pillager Plus book
+     */
+    public static void tickFromBook(ServerPlayerEntity rafiuPlayer) {
+        if (rafiuPlayer.age % SCAN_INTERVAL_TICKS != 0) return;
+        updateFromBook(rafiuPlayer);
+    }
+
+    /**
+     * Deep-searches Rafiu's reachable storage for the Pillager Plus book and refreshes
+     * membership immediately.
+     *
+     * <p>If found: applies the glint, re-parses pages, and updates persistent storage.
      * The glint is also stripped from any non-possessed copies so the glint tracks
      * whoever currently holds Rafiu's book.</p>
+     *
+     * <p>Callers on the tick path should use {@link #tickFromBook} instead; this one
+     * runs the full scan unconditionally and is meant for one-off refreshes.</p>
      *
      * @param rafiuPlayer the server player who owns the Pillager Plus book
      */
@@ -114,14 +145,22 @@ public final class PillagerPlusRegistry {
         // Use the first book found as the authoritative member list, and ensure all
         // reachable copies show the glint.
         ItemStack primary = reachableBooks.get(0);
+        boolean glintApplied = false;
         for (ItemStack book : reachableBooks) {
-            ensureGlint(book);
+            glintApplied |= ensureGlint(book);
         }
 
         Set<UUID> parsed = parseMembers(primary);
 
         getState(server).setMembers(parsed);
-        syncInventory(rafiuPlayer);
+
+        // Only the glint mutates a stack, so it is the only thing the client needs
+        // re-sent. sendContentUpdates() diffs the whole inventory, so firing it on
+        // every scan was pure overhead — and a per-tick resend while a container was
+        // open is a plausible source of the item flicker seen client-side.
+        if (glintApplied) {
+            syncInventory(rafiuPlayer);
+        }
     }
 
     /**
@@ -240,13 +279,26 @@ public final class PillagerPlusRegistry {
     /**
      * Adds a hidden Luck of the Sea enchantment + HideFlags bit, producing a glint
      * with no visible enchantment tooltip. Cosmetic only.
+     *
+     * @return true if the stack was actually modified — false when the glint was
+     *         already fully applied, which is the steady state on every rescan
      */
-    private static void ensureGlint(ItemStack book) {
+    private static boolean ensureGlint(ItemStack book) {
+        boolean changed = false;
+
         if (!book.hasEnchantments()) {
             book.addEnchantment(Enchantments.LUCK_OF_THE_SEA, 1);
+            changed = true;
         }
+
         NbtCompound nbt = book.getOrCreateNbt();
-        nbt.putInt("HideFlags", nbt.getInt("HideFlags") | HIDE_ENCHANTMENTS_FLAG);
+        int flags = nbt.getInt("HideFlags");
+        if ((flags & HIDE_ENCHANTMENTS_FLAG) == 0) {
+            nbt.putInt("HideFlags", flags | HIDE_ENCHANTMENTS_FLAG);
+            changed = true;
+        }
+
+        return changed;
     }
 
     // -------------------------------------------------------------------------
@@ -255,20 +307,21 @@ public final class PillagerPlusRegistry {
 
     private static Set<UUID> parseMembers(ItemStack book) {
         Set<UUID> members = new HashSet<>();
+        Set<String> unresolved = new HashSet<>();
         NbtCompound nbt = book.getNbt();
 
-        if (nbt == null || !nbt.contains("pages", NbtElement.LIST_TYPE)) {
-            return members;
+        if (nbt != null && nbt.contains("pages", NbtElement.LIST_TYPE)) {
+            NbtList pages = nbt.getList("pages", NbtElement.STRING_TYPE);
+            for (int i = 0; i < pages.size(); i++) {
+                extractFromPage(members, unresolved, pages.getString(i));
+            }
         }
 
-        NbtList pages = nbt.getList("pages", NbtElement.STRING_TYPE);
-        for (int i = 0; i < pages.size(); i++) {
-            extractFromPage(members, pages.getString(i));
-        }
+        reportUnresolved(unresolved);
         return members;
     }
 
-    private static void extractFromPage(Set<UUID> members, String pageText) {
+    private static void extractFromPage(Set<UUID> members, Set<String> unresolved, String pageText) {
         if (pageText == null || pageText.isBlank()) return;
 
         Matcher matcher = QUOTED_NAME_PATTERN.matcher(pageText);
@@ -277,10 +330,27 @@ public final class PillagerPlusRegistry {
             var resolved = PillagerPlusCharacters.getUuid(name);
             if (resolved.isPresent()) {
                 members.add(resolved.get());
-            } else if (DEBUG) {
-                LOGGER.info("[PillagerPlus] Name \"{}\" not in registry. Known: {}",
-                        name, PillagerPlusCharacters.knownNames());
+            } else {
+                unresolved.add(name);
             }
+        }
+    }
+
+    /**
+     * Surfaces names written in the book that don't match any known character. This is
+     * worth a warning rather than a debug line: a typo means that person silently gets
+     * no protection at all, with nothing in-game to indicate why.
+     *
+     * <p>Only reported when the set changes, so a standing typo is logged once instead
+     * of on every rescan.</p>
+     */
+    private static void reportUnresolved(Set<String> unresolved) {
+        if (unresolved.equals(lastUnresolvedNames)) return;
+        lastUnresolvedNames = Set.copyOf(unresolved);
+
+        if (!unresolved.isEmpty()) {
+            LOGGER.warn("[PillagerPlus] Book names not in the character registry: {}. Known: {}",
+                    unresolved, PillagerPlusCharacters.knownNames());
         }
     }
 
@@ -345,7 +415,9 @@ public final class PillagerPlusRegistry {
             members.clear();
             members.addAll(incoming);
             markDirty();
-            if (DEBUG) LOGGER.info("[PillagerPlus] Membership changed: {}", members);
+            // Rare (only on an actual change) and operationally useful, so it is not
+            // gated behind a debug flag.
+            LOGGER.info("[PillagerPlus] Membership changed: {}", members);
         }
     }
 }

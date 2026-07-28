@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "cataclysm:bloodspark"
+    "cataclysm:bloodspark",
+    "cataclysm:cancer"
   ]
 }

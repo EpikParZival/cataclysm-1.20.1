@@ -22,6 +22,7 @@ import net.minecraft.village.TradeOfferList;
 import parzival.cataclysm.character.type.rafiu.pillager_king.entity.RoyalSiegeMob;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -75,6 +76,26 @@ public final class PillagerAura {
 
     /** Distance a villager runs when fleeing with no known home to retreat to. */
     private static final double VILLAGER_FLEE_DISTANCE = 10.0D;
+
+    /**
+     * How often the aggro-control scan runs, in ticks.
+     *
+     * <p>Damage from raid allies is cancelled outright by the {@code ALLOW_DAMAGE}
+     * handler below, so this pass only governs how mobs <em>behave</em> — it can never
+     * open a window in which a protected player actually gets hurt. A quarter-second
+     * cadence is imperceptible while cutting the cost of the {@link #PACIFY_RADIUS}
+     * entity query by five.</p>
+     */
+    private static final int PACIFY_INTERVAL_TICKS = 5;
+
+    /**
+     * How often golem anger and villager fear are refreshed, in ticks.
+     *
+     * <p>Both are long-lived states — golem anger lasts {@link #GOLEM_ANGER_TICKS} and a
+     * fleeing villager needs many ticks to walk its path — so re-asserting them any
+     * faster than this was pure overhead.</p>
+     */
+    private static final int AMBIENT_INTERVAL_TICKS = 20;
 
     /** Movement speed used when redirecting a fleeing/homebound villager. */
     private static final double VILLAGER_FLEE_SPEED = 1.0D;
@@ -158,11 +179,26 @@ public final class PillagerAura {
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             if (isProtected(player)) {
+                // Membership bookkeeping stays per-tick — it is only a predicate test,
+                // and throttling it would let a player slip out of `previouslyProtected`
+                // between scans so their drop-off went undetected and their golems
+                // stayed angry.
                 stillProtected.add(player.getUuid());
-                pacifyNearby(player);
-                enrageNearbyGolems(player);
-                frightenNearbyVillagers(player);
+
+                // The entity queries are the expensive part, and the only thing rated.
+                // Player ages differ, so this also staggers players across ticks rather
+                // than scanning them all on the same one.
+                if (player.age % PACIFY_INTERVAL_TICKS == 0) {
+                    pacifyNearby(player);
+                }
+                if (player.age % AMBIENT_INTERVAL_TICKS == 0) {
+                    enrageNearbyGolems(player);
+                    frightenNearbyVillagers(player);
+                }
             } else if (previouslyProtected.contains(player.getUuid())) {
+                // One-shot on the transition tick — never throttled, or the drop-off
+                // would be missed entirely and the golems would stay angry for the
+                // full GOLEM_ANGER_TICKS decay.
                 calmNearbyGolems(player);
             }
         }
@@ -178,9 +214,45 @@ public final class PillagerAura {
     private static void pacifyNearby(ServerPlayerEntity protectedPlayer) {
         Box searchBox = protectedPlayer.getBoundingBox().expand(PACIFY_RADIUS);
 
-        for (MobEntity mob : protectedPlayer.getServerWorld()
-                .getEntitiesByClass(MobEntity.class, searchBox, PillagerAura::isRaidAllyMob)) {
-            pacifyMobAgainstPlayer(mob, protectedPlayer);
+        List<MobEntity> mobs = protectedPlayer.getServerWorld()
+                .getEntitiesByClass(MobEntity.class, searchBox, PillagerAura::isRaidAllyMob);
+        if (mobs.isEmpty()) return;
+
+        // Shared across every mob in this pass. Golems are only looked up once a mob
+        // actually has to be redirected, so a pass where nothing is targeting the
+        // player costs nothing extra, and a raid with thirty mobs on her costs one
+        // query instead of thirty.
+        GolemLookup golems = new GolemLookup(protectedPlayer);
+
+        for (MobEntity mob : mobs) {
+            pacifyMobAgainstPlayer(mob, protectedPlayer, golems);
+        }
+    }
+
+    /**
+     * Fetches nearby Iron Golems at most once per pacify pass, and only if something
+     * asks for them.
+     *
+     * <p>The box is centred on the player and sized {@link #PACIFY_RADIUS} +
+     * {@link #RETARGET_RADIUS}, which is a superset of the per-mob boxes it replaces:
+     * any golem within retarget range of a mob that is itself within pacify range of
+     * the player necessarily falls inside it.</p>
+     */
+    private static final class GolemLookup {
+        private final ServerPlayerEntity player;
+        private List<IronGolemEntity> golems;
+
+        GolemLookup(ServerPlayerEntity player) {
+            this.player = player;
+        }
+
+        List<IronGolemEntity> get() {
+            if (golems == null) {
+                Box box = player.getBoundingBox().expand(PACIFY_RADIUS + RETARGET_RADIUS);
+                golems = player.getServerWorld()
+                        .getEntitiesByClass(IronGolemEntity.class, box, IronGolemEntity::isAlive);
+            }
+            return golems;
         }
     }
 
@@ -191,7 +263,8 @@ public final class PillagerAura {
      * nearest Iron Golem (a legitimate threat), or de-aggroed entirely.
      * The mob is still free to fight other non-protected targets.</p>
      */
-    private static void pacifyMobAgainstPlayer(MobEntity mob, ServerPlayerEntity protectedPlayer) {
+    private static void pacifyMobAgainstPlayer(MobEntity mob, ServerPlayerEntity protectedPlayer,
+                                               GolemLookup golems) {
         boolean targetingProtected = mob.getTarget() == protectedPlayer;
         boolean attackedByProtected = mob.getAttacker() == protectedPlayer;
 
@@ -205,7 +278,7 @@ public final class PillagerAura {
 
         mob.clearActiveItem();
 
-        LivingEntity replacement = findReplacementThreat(mob, protectedPlayer);
+        LivingEntity replacement = findReplacementThreat(mob, protectedPlayer, golems);
         if (replacement != null) {
             mob.setTarget(replacement);
             mob.setAttacking(true);
@@ -225,20 +298,23 @@ public final class PillagerAura {
      * <p>Priority: the mob's current attacker (if it is a genuine threat),
      * then the nearest Iron Golem.</p>
      */
-    private static LivingEntity findReplacementThreat(MobEntity mob, ServerPlayerEntity protectedPlayer) {
+    private static LivingEntity findReplacementThreat(MobEntity mob, ServerPlayerEntity protectedPlayer,
+                                                      GolemLookup golems) {
         LivingEntity currentAttacker = mob.getAttacker();
         if (isValidThreat(currentAttacker, protectedPlayer)) {
             return currentAttacker;
         }
 
-        Box searchBox = mob.getBoundingBox().expand(RETARGET_RADIUS);
+        // Range is now a true radius rather than the bounding cube the old per-mob
+        // query used, so this is very slightly tighter at the corners — but it still
+        // picks the nearest golem, which is all the result is used for.
+        double maxDistSq = RETARGET_RADIUS * RETARGET_RADIUS;
         IronGolemEntity nearest = null;
         double nearestDist = Double.MAX_VALUE;
 
-        for (IronGolemEntity golem : protectedPlayer.getServerWorld()
-                .getEntitiesByClass(IronGolemEntity.class, searchBox, IronGolemEntity::isAlive)) {
+        for (IronGolemEntity golem : golems.get()) {
             double d = mob.squaredDistanceTo(golem);
-            if (d < nearestDist) {
+            if (d <= maxDistSq && d < nearestDist) {
                 nearest = golem;
                 nearestDist = d;
             }
@@ -272,7 +348,11 @@ public final class PillagerAura {
 
         for (IronGolemEntity golem : player.getServerWorld()
                 .getEntitiesByClass(IronGolemEntity.class, searchBox, IronGolemEntity::isAlive)) {
-            golem.setTarget(player);
+            // setTarget re-runs the golem's goal selection. Re-asserting a target it
+            // already has kept the AI restarting instead of settling on its approach.
+            if (golem.getTarget() != player) {
+                golem.setTarget(player);
+            }
             golem.setAngryAt(player.getUuid());
 
             if (golem.getAngerTime() < GOLEM_ANGER_TICKS) {
@@ -320,6 +400,12 @@ public final class PillagerAura {
     }
 
     private static void fleeFromProtectedPlayer(VillagerEntity villager, ServerPlayerEntity threat) {
+        // startMovingTo runs a fresh A* search. Issuing one every tick per villager was
+        // the single most expensive thing this ability did — and it also fought itself,
+        // since restarting the path each tick stopped the villager ever getting far
+        // along it. Only path when it has nowhere left to go.
+        if (!villager.getNavigation().isIdle()) return;
+
         Optional<GlobalPos> home = villager.getBrain().getOptionalMemory(MemoryModuleType.HOME);
 
         if (home.isPresent() && home.get().getDimension() == villager.getWorld().getRegistryKey()) {

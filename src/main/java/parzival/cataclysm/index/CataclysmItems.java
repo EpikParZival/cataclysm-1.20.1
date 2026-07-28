@@ -13,6 +13,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.type.grand.item.GerolsteinArmorMaterial;
 import parzival.cataclysm.character.type.grand.item.SpearOfDivinityItem;
 import parzival.cataclysm.character.type.mackenzie.item.BloodsparkRodItem;
 import parzival.cataclysm.character.type.parzival.item.MaligoldScytheItem;
@@ -29,12 +30,19 @@ public class CataclysmItems {
     public static final Item DIAMOND_RAID_HORN = registerItem("diamond_raid_horn", new PillagerRaidHornItem(RaidHornTier.DIAMOND, new FabricItemSettings().maxCount(1).fireproof()));
     public static final Item NETHERITE_RAID_HORN = registerItem("netherite_raid_horn", new PillagerRaidHornItem(RaidHornTier.NETHERITE, new FabricItemSettings().maxCount(1).fireproof()));
 //    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
-      public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
+    public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
     public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings()));
-      public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
-      public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
 
-      public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    // Grand's helms. Plain ArmorItems so they slot into the vanilla head slot; the 3D model
+    // is drawn by a Fabric ArmorRenderer rather than an armour layer texture.
+    public static final Item GEROLSTEIN_HELM = registerItem("gerolstein_helm",
+            new ArmorItem(GerolsteinArmorMaterial.INSTANCE, ArmorItem.Type.HELMET, new FabricItemSettings().maxCount(1)));
+    public static final Item GEROLSTEIN_FREIKORPS_HELM = registerItem("gerolstein_freikorps_helm",
+            new ArmorItem(GerolsteinArmorMaterial.INSTANCE, ArmorItem.Type.HELMET, new FabricItemSettings().maxCount(1)));
+
+    public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
     public static final Item STONE_SCYTHE = registerItem("stone_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
     public static final Item IRON_SCYTHE = registerItem("iron_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
     public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));

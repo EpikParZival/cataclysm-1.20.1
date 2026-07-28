@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "cataclysm",
-  "version": "alpha_0.5.2",
+  "version": "0.5.3-alpha+1.20.1",
   "name": "Cataclysm",
-  "description": "A Content mod made for the Reality-Libratum Minecraft Server.",
+  "description": "A Content mod made for the Reality Libratum Minecraft Server.",
   "authors": [
     "ParZival"
   ],

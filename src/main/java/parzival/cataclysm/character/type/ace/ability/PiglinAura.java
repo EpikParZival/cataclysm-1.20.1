@@ -47,6 +47,15 @@ public final class PiglinAura {
 
     private static final double PACIFY_RADIUS = 32.0D;
 
+    /**
+     * How often the backstop scan runs, in ticks.
+     *
+     * <p>{@code LivingEntityCanTargetMixin} is what actually stops these mobs acquiring
+     * a protected player, and {@code ALLOW_DAMAGE} cancels anything that slips through,
+     * so this pass is the third line of defence — per-tick was far more than it needed.</p>
+     */
+    private static final int PACIFY_INTERVAL_TICKS = 5;
+
     private static Predicate<ServerPlayerEntity> protectedCheck = p -> false;
     private static boolean registered = false;
 
@@ -80,6 +89,9 @@ public final class PiglinAura {
 
     private static void tickAllProtectedPlayers(MinecraftServer server) {
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            // Player ages differ, so this staggers players across ticks rather than
+            // scanning every one of them on the same tick.
+            if (player.age % PACIFY_INTERVAL_TICKS != 0) continue;
             if (isProtected(player)) {
                 pacifyNearby(player);
             }
