@@ -1,0 +1,50 @@
+{
+  "required_mod": "vanillabackport",
+  "variants": [
+    {
+      "key": "pale",
+      "name": "Pale",
+      "nbt": "{variant:\"minecraft:pale\"}"
+    },
+    {
+      "key": "spotted",
+      "name": "Spotted",
+      "nbt": "{variant:\"minecraft:spotted\"}"
+    },
+    {
+      "key": "snowy",
+      "name": "Snowy",
+      "nbt": "{variant:\"minecraft:snowy\"}"
+    },
+    {
+      "key": "black",
+      "name": "Black",
+      "nbt": "{variant:\"minecraft:black\"}"
+    },
+    {
+      "key": "ashen",
+      "name": "Ashen",
+      "nbt": "{variant:\"minecraft:ashen\"}"
+    },
+    {
+      "key": "rusty",
+      "name": "Rusty",
+      "nbt": "{variant:\"minecraft:rusty\"}"
+    },
+    {
+      "key": "woods",
+      "name": "Woods",
+      "nbt": "{variant:\"minecraft:woods\"}"
+    },
+    {
+      "key": "chestnut",
+      "name": "Chestnut",
+      "nbt": "{variant:\"minecraft:chestnut\"}"
+    },
+    {
+      "key": "striped",
+      "name": "Striped",
+      "nbt": "{variant:\"minecraft:striped\"}"
+    }
+  ]
+}

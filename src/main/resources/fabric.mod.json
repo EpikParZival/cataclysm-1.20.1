@@ -26,28 +26,26 @@
     "fabric-datagen": [
       "parzival.cataclysm.CataclysmDatagen"
     ],
-    "cardinal-components": [
-    ]
+    "cardinal-components": []
   },
-
   "mixins": [
-    "cataclysm.mixins.json"
+    "cataclysm.mixins.json",
+    {
+      "config": "cataclysm.etf.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*",
-
     "ratatouille": "*",
     "arsenal": "*",
-
     "cardinal-components": "*",
     "porting_lib": "*",
-
     "malum": "*",
     "lodestone": "*",
-
     "spell_engine": "*",
     "spell_power": "*",
     "player-animator": "*",
@@ -55,10 +53,8 @@
   },
   "custom": {
     "mixin:ordering": {
-      "cataclysm.mixins.json": [
-      ]
+      "cataclysm.mixins.json": []
     },
-    "cardinal-components": [
-    ]
+    "cardinal-components": []
   }
 }

@@ -1,0 +1,26 @@
+{
+  "school": "ARCANE",
+  "range": 8,
+  "learn": {
+    "tier": 1,
+    "level_cost_per_tier": 0,
+    "level_requirement_per_tier": 0
+  },
+  "cast": {
+    "duration": 0.0
+  },
+  "release": {
+    "target": {
+      "type": "SELF"
+    },
+    "sound": {
+      "id": "minecraft:entity.illusioner.mirror_move"
+    }
+  },
+  "impact": [],
+  "cost": {
+    "exhaust": 0.0,
+    "cooldown_duration": 2,
+    "cooldown_proportional": false
+  }
+}

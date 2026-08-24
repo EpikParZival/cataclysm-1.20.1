@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:player",
+
+    { "id": "enchancement:frozen_player", "required": false }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "parzival.cataclysm.mixin.morph.client",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "parzival.cataclysm.compat.EtfMixinPlugin",
+  "client": [
+    "FormClipVertexConsumerEtfMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

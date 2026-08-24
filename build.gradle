@@ -142,3 +142,66 @@ loom {
         }
     }
 }
+
+jar {
+    // The ETF interface stubs exist only so the compatibility mixin compiles. Shipping them would put
+    // a second copy of ETF's own class on the classpath, and whichever loaded first would win.
+    exclude 'traben/**'
+}
+
+// ---------------------------------------------------------------------------
+// Deploying to the test profile
+// ---------------------------------------------------------------------------
+//
+// Every build lands in the Cataclysm Test profile automatically, because doing it by hand meant
+// occasionally not doing it — and a stale jar is invisible: neither the file name nor the version
+// string changes between builds, so nothing looks wrong and nothing warns. A session was spent
+// chasing "the two clients disagree" that turned out to be a profile two days behind.
+//
+// The path is `deploy_dir` in gradle.properties.
+
+tasks.register('deployToTest') {
+    group = 'cataclysm'
+    description = 'Copies the built jar into the test profile, unless the game has it open.'
+    dependsOn tasks.named('remapJar')
+
+    doLast {
+        def directory = new File(providers.gradleProperty('deploy_dir').get())
+        if (!directory.isDirectory()) {
+            logger.lifecycle("deploy: skipped, ${directory} does not exist")
+            return
+        }
+
+        def source = tasks.named('remapJar').get().archiveFile.get().asFile
+        def destination = new File(directory, source.name)
+
+        // NEVER overwrite a jar the game has open. The JVM has it mapped, and replacing it corrupts
+        // that process's view — the game then dies on whatever class it happens to load next with
+        // "ZipException: ZipFile invalid LOC header", which reads exactly like a mod bug and is not
+        // one. Windows refuses to rename a file that is held open, and that is the only reliable way
+        // to detect it from here.
+        if (destination.exists()) {
+            def probe = new File(directory, source.name + '.locktest')
+            if (!destination.renameTo(probe)) {
+                logger.warn("deploy: REFUSED — ${source.name} is in use. Close the game and build again.")
+                return
+            }
+            probe.renameTo(destination)
+        }
+
+        java.nio.file.Files.copy(source.toPath(), destination.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+
+        // Verify the copy rather than trusting it: a truncated jar fails at class-load time, a long
+        // way from here, and looks like anything but a bad copy.
+        try {
+            new java.util.zip.ZipFile(destination).close()
+        } catch (Exception broken) {
+            throw new GradleException("deploy: ${destination.name} is corrupt after copying — ${broken.message}")
+        }
+
+        logger.lifecycle("deploy: ${source.name} -> ${directory} (verified)")
+    }
+}
+
+tasks.named('build') { finalizedBy 'deployToTest' }

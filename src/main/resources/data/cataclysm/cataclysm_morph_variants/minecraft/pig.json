@@ -1,0 +1,20 @@
+{
+  "required_mod": "vanillabackport",
+  "variants": [
+    {
+      "key": "temperate",
+      "name": "Temperate",
+      "nbt": "{variant:\"minecraft:temperate\"}"
+    },
+    {
+      "key": "warm",
+      "name": "Warm",
+      "nbt": "{variant:\"minecraft:warm\"}"
+    },
+    {
+      "key": "cold",
+      "name": "Cold",
+      "nbt": "{variant:\"minecraft:cold\"}"
+    }
+  ]
+}
