@@ -1,10 +1,19 @@
 package parzival.cataclysm;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.api.ClientModInitializer;
+
+import parzival.cataclysm.morph.client.ClientMorphs;
+import parzival.cataclysm.morph.client.MorphDebugCommand;
+import parzival.cataclysm.morph.client.MorphKeybindHandler;
+import parzival.cataclysm.morph.client.render.MorphTransitionRenderer;
+import parzival.cataclysm.morph.client.screen.PlayerFormPreview;
+import parzival.cataclysm.character.power.client.ClientPowerSlots;
+import parzival.cataclysm.character.power.client.PowerKeybindHandler;
 
 import parzival.cataclysm.hurling.client.render.HurlingTrailManager;
 
@@ -17,7 +26,6 @@ import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCatacl
 import parzival.cataclysm.egghunt.EggHuntClient;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.hurling.client.render.HurledWeaponRenderer;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import parzival.cataclysm.client.fx.BloodsparkLightningRenderer;
 import parzival.cataclysm.client.fx.BloodsparkShockTracker;
 import parzival.cataclysm.client.fx.BlackSludgeParticle;
@@ -32,12 +40,20 @@ import parzival.cataclysm.client.render.*;
 import parzival.cataclysm.character.type.grand.client.render.GerolsteinHelmRenderer;
 import parzival.cataclysm.fix.ItemBordersConfigFix;
 
-
-
-
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        ClientMorphs.register();
+        MorphKeybindHandler.register();
+        MorphDebugCommand.register();
+
+        // The power keys, plus the menus the server opens through them.
+        PowerKeybindHandler.register();
+        // Feeds SpellContainerSlotPowerMixin, which puts the selected slot's spell on Spell
+        // Engine's hotbar in place of whatever the held item would have offered.
+        ClientPowerSlots.register();
+        // Answers "what does this username look like?" for the picker's Players tab.
+        PlayerFormPreview.register();
 
         // Ends ItemBorders' permanent config-rewrite loop (see the class javadoc).
         // No-op when ItemBorders is absent or its config is already sound.
@@ -52,6 +68,13 @@ public class CataclysmClient implements ClientModInitializer {
         WorldRenderEvents.LAST.register(context ->
                 HurlingTrailManager.renderQueued(context.matrixStack(), context.camera().getPos(), context.consumers()));
 
+        // The transformation band, drawn after the bodies it wraps so it lands over them while
+        // still depth-testing against terrain — it should be hidden by a wall, not by the player
+        // inside it. AFTER_ENTITIES rather than LAST for that reason: the trail had to beat
+        // translucent water and clouds, this does not.
+        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+                MorphTransitionRenderer.render(context.matrixStack(), context.camera(),
+                        context.consumers(), context.tickDelta()));
         // Royal Illagers
         EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.PRINCES_GUARD, VindicatorEntityRenderer::new);

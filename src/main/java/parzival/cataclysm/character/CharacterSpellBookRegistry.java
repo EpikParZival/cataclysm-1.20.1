@@ -25,7 +25,7 @@ public final class CharacterSpellBookRegistry {
     /*
     *  This is a mess right now because of character testing.
      */
-
+/*
     static {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Parzival");
         register(UUID.fromString("8638b93a-1f8a-4900-b7a8-0602315de950"), "Grand");
@@ -41,6 +41,26 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("2cfdcc91-9b88-42f3-bdd1-83bf7d0ab9e1"), "Yurehhh");
         register(UUID.fromString("3e4dffc1-e008-491a-8194-cd2d6e3a5c09"), "Wett");
         register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "Lavizrap");
+    } */
+
+
+    /** This static is uncommented in testing. Allowing me to easily test all characters in game. */
+
+    static {
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Parzival");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Grand");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Katya");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Mackenzie");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Kjenta");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Valtr");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Ace");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Rafiu");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Lucina");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Axel");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Scott");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Yurehhh");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Wett");
+        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Lavizrap");
     }
 
     private CharacterSpellBookRegistry() {
@@ -95,5 +115,38 @@ public final class CharacterSpellBookRegistry {
     public static boolean hasMultiple(UUID uuid) {
         List<String> books = UUID_TO_BOOKS.get(uuid);
         return books != null && books.size() > 1;
+    }
+
+    /**
+     * The player UUID that owns a character, matched case-insensitively on the name.
+     * Empty if nobody is registered to play it.
+     *
+     * <p>The reverse of {@link #getBookKeys(UUID)}. It exists so other systems — Pillager
+     * Plus in particular — can resolve a written character name without keeping their own
+     * duplicate copy of this table. Two characters on one account (Grand and Katya) both
+     * resolve to that shared UUID, which is correct: it is the same player.</p>
+     */
+    public static Optional<UUID> getUuidForCharacter(String bookKey) {
+        if (bookKey == null || bookKey.isBlank()) {
+            return Optional.empty();
+        }
+
+        String wanted = bookKey.trim();
+        for (Map.Entry<UUID, List<String>> entry : UUID_TO_BOOKS.entrySet()) {
+            for (String book : entry.getValue()) {
+                if (book.equalsIgnoreCase(wanted)) {
+                    return Optional.of(entry.getKey());
+                }
+            }
+        }
+
+        return Optional.empty();
+    }
+
+    /** Every registered character name, in registration order. Diagnostics only. */
+    public static List<String> allCharacterNames() {
+        List<String> names = new ArrayList<>();
+        UUID_TO_BOOKS.values().forEach(names::addAll);
+        return List.copyOf(names);
     }
 }

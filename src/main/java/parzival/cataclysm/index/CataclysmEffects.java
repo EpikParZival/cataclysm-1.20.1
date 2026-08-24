@@ -5,7 +5,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.type.parzival.cursed_phoeix.effect.CursedPhoenixEffect;
+import parzival.cataclysm.character.type.parzival.cursed_phoenix.effect.CursedPhoenixEffect;
 import parzival.cataclysm.character.type.rafiu.pillager_king.effect.KingsOmenEffect;
 
 public class CataclysmEffects {

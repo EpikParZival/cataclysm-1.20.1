@@ -19,6 +19,7 @@ import parzival.cataclysm.character.type.mackenzie.item.BloodsparkRodItem;
 import parzival.cataclysm.character.type.parzival.item.MaligoldScytheItem;
 import parzival.cataclysm.character.type.rafiu.item.PillagerRaidHornItem;
 import parzival.cataclysm.character.type.rafiu.pillager_king.raidhorn.RaidHornTier;
+import parzival.cataclysm.morph.illusion.FakeMilkBucketItem;
 
 public class CataclysmItems {
 
@@ -31,6 +32,12 @@ public class CataclysmItems {
     public static final Item NETHERITE_RAID_HORN = registerItem("netherite_raid_horn", new PillagerRaidHornItem(RaidHornTier.NETHERITE, new FabricItemSettings().maxCount(1).fireproof()));
 //    public static final Item MALIGOLD_INGOT = registerSimpleItem("maligold_ingot");
     public static final Item CURSED_AMETHYST_SHARD = registerSimpleItem("cursed_amethyst_shard");
+
+    // Milked out of a cow morph. Its own item rather than marked-up milk so that no recipe can
+    // accept it — vanilla recipes match on the item and ignore NBT. Named and modelled as a plain
+    // Milk Bucket on purpose; nothing about it should read as fake until you try to use it.
+    public static final Item FAKE_MILK_BUCKET = registerItem("fake_milk_bucket",
+            new FakeMilkBucketItem(new FabricItemSettings().maxCount(1)));
     public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings()));
     public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
     public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));

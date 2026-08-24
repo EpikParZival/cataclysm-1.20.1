@@ -7,13 +7,28 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.util.Identifier;
 
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.minecraft.server.network.ServerPlayerEntity;
+import parzival.cataclysm.morph.MorphManager;
+import parzival.cataclysm.morph.MorphNetworking;
+import parzival.cataclysm.morph.MorphRiding;
+import parzival.cataclysm.morph.MorphTraits;
+import parzival.cataclysm.morph.MorphVariantDefinitions;
+import parzival.cataclysm.morph.block.BlockMorphHandler;
+import parzival.cataclysm.morph.command.MorphCommand;
+import parzival.cataclysm.morph.illusion.MorphIllusions;
+import parzival.cataclysm.morph.illusion.MorphInteractions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import parzival.cataclysm.character.CharacterSelectionManager;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.ability.ShapeshiftSelection;
 import parzival.cataclysm.character.command.CharacterCommand;
+import parzival.cataclysm.character.power.PowerNetworking;
+import parzival.cataclysm.character.power.PowerSpellCasting;
+import parzival.cataclysm.character.power.PowerSync;
 import parzival.cataclysm.character.type.rafiu.pillager_king.commands.StartKingsRaidCommand;
 import parzival.cataclysm.egghunt.EggHunt;
 import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
@@ -38,7 +53,7 @@ public class Cataclysm implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info(">> Initializing Slavery...");
+        LOGGER.info(">> Initializing Cataclysm...");
 
         ServerTickEvents.END_WORLD_TICK.register(CataclysmExplosion::tickEntitySmokeTrail);
 
@@ -63,8 +78,36 @@ public class Cataclysm implements ModInitializer {
         HurlingDeathHandler.register();
         LoyaltyDeathHandler.register();
 
+        MorphManager.register();
+        BlockMorphHandler.register();
+        MorphTraits.register();
+        // Datapack-defined mob variants, for mobs whose variants cannot be derived.
+        MorphVariantDefinitions.register();
+        MorphIllusions.register();
+        // Before riding, so milking or shearing a rideable morph can't also mount it.
+        MorphInteractions.register();
+        MorphRiding.register();
+        MorphNetworking.registerServerReceiver();
+        MorphCommand.register();
+        EntityTrackingEvents.START_TRACKING.register((trackedEntity, viewer) -> {
+            if (trackedEntity instanceof ServerPlayerEntity subject) {
+                MorphManager.onStartTracking(subject, viewer);
+            }
+        });
+
         CharacterSpellBookAssigner.register();
         CharacterCommand.register();
+
+        // Hotbar-slot powers. The slot assignments themselves are declared by each character in
+        // its own register(), which CharacterSpellBookAssigner.register() above has already run.
+        PowerNetworking.registerServerReceiver();
+        // Casting a power's spell is what fires its primary action, and this is where ownership is
+        // actually checked — Spell Engine's own cast path never verifies it.
+        PowerSpellCasting.register();
+        // Tells each client which of their slots casts what, so the spell hotbar can be built from
+        // the selected slot instead of the held item.
+        PowerSync.register();
+        ShapeshiftSelection.register();
         ServerLifecycleEvents.SERVER_STARTED.register(CharacterSelectionManager::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(CharacterSelectionManager::save);
 

@@ -65,8 +65,14 @@ public final class PillagerAura {
     /** Radius searched when looking for an Iron Golem to re-target a redirected mob. */
     private static final double RETARGET_RADIUS = 48.0D;
 
-    /** How long (in ticks) golems stay angry at a protected player. Re-applied each tick. */
+    /** How long (in ticks) golems stay angry at a protected player. */
     private static final int GOLEM_ANGER_TICKS = 600;
+
+    /**
+     * Anger is only topped up once it drops below this. Refreshing a golem that is already
+     * mid-chase is what made them twitch, so leave it alone until the timer nearly runs out.
+     */
+    private static final int GOLEM_ANGER_REFRESH_THRESHOLD = 100;
 
     /** Extra price penalty added to villager trades when a protected player is the customer. */
     private static final int TRADE_SURCHARGE = 64;
@@ -343,19 +349,37 @@ public final class PillagerAura {
      * Enrages Iron Golems within range against any protected player —
      * Rafiu herself and every current Pillager Plus member alike.
      */
+    /**
+     * Marks the player as someone this golem is angry at, and lets the golem's own
+     * {@code ActiveTargetGoal} do the acquiring.
+     *
+     * <p>The previous version called {@code setTarget(player)} directly and re-asserted the
+     * anger on every pass. Both fought the AI. {@code setTarget} bypasses the goal that owns
+     * the target, so the goal re-evaluated on its next tick and frequently dropped it — then
+     * the next pass forced it back. That start/stop cycle is the twitching: the golem kept
+     * restarting its approach instead of committing to one.</p>
+     *
+     * <p>Iron Golems already have {@code ActiveTargetGoal<PlayerEntity>} gated on
+     * {@code shouldAngerAt}, so setting anger alone is enough — the goal picks the player up
+     * on its own schedule and holds it properly. Anger is only refreshed when it is actually
+     * close to lapsing, so a golem chasing a protected player is left alone in between.</p>
+     */
     private static void enrageNearbyGolems(ServerPlayerEntity player) {
         Box searchBox = player.getBoundingBox().expand(GOLEM_ANGER_RADIUS);
 
         for (IronGolemEntity golem : player.getServerWorld()
                 .getEntitiesByClass(IronGolemEntity.class, searchBox, IronGolemEntity::isAlive)) {
-            // setTarget re-runs the golem's goal selection. Re-asserting a target it
-            // already has kept the AI restarting instead of settling on its approach.
-            if (golem.getTarget() != player) {
-                golem.setTarget(player);
-            }
-            golem.setAngryAt(player.getUuid());
+            boolean alreadyAngryAtPlayer = player.getUuid().equals(golem.getAngryAt());
 
-            if (golem.getAngerTime() < GOLEM_ANGER_TICKS) {
+            if (!alreadyAngryAtPlayer) {
+                golem.setAngryAt(player.getUuid());
+                golem.setAngerTime(GOLEM_ANGER_TICKS);
+                continue;
+            }
+
+            // Already ours — only top the timer up when it is nearly out, so the goal is
+            // never disturbed mid-chase.
+            if (golem.getAngerTime() < GOLEM_ANGER_REFRESH_THRESHOLD) {
                 golem.setAngerTime(GOLEM_ANGER_TICKS);
             }
         }
@@ -390,11 +414,22 @@ public final class PillagerAura {
      * of fleeing blindly — covering the "runs home when Rafiu enters the village"
      * case. A villager with no known home just runs directly away.
      */
+    /**
+     * Fear needs line of sight. Without it the 24-block radius reached straight through
+     * terrain, so villagers sealed in trading halls and breeders — the ones with no way to
+     * see anybody — bolted for their beds whenever a protected player walked past outside
+     * or underneath. That is what was breaking farms: the villagers were never in danger,
+     * they just permanently believed they were.
+     *
+     * <p>{@code canSee} raycasts eye-to-eye against block collision, so a wall, floor or
+     * closed door stops the fear and an open doorway or window gap does not.</p>
+     */
     private static void frightenNearbyVillagers(ServerPlayerEntity player) {
         Box searchBox = player.getBoundingBox().expand(VILLAGER_FEAR_RADIUS);
 
         for (VillagerEntity villager : player.getServerWorld()
                 .getEntitiesByClass(VillagerEntity.class, searchBox, VillagerEntity::isAlive)) {
+            if (!villager.canSee(player)) continue;
             fleeFromProtectedPlayer(villager, player);
         }
     }
@@ -442,6 +477,38 @@ public final class PillagerAura {
 
     private static boolean isProtected(ServerPlayerEntity player) {
         return protectedCheck.test(player);
+    }
+
+    // -------------------------------------------------------------------------
+    // Root-level hooks (called from mixins)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Called from {@code LivingEntityPillagerTargetMixin}: true when {@code attacker} must
+     * never select {@code target} because it is a raid ally and {@code target} is protected.
+     *
+     * <p>This is what stops the aiming-but-never-firing behaviour. Clearing
+     * {@code getTarget()} after the fact leaves the mob free to re-acquire on its next AI
+     * pass, so a pillager would raise its crossbow, get pulled off a tick or two later, and
+     * start over — a permanent charge/cancel loop that never produces a shot. Blocking at
+     * {@code canTarget} means the target is never selected in the first place, so no goal
+     * ever starts and there is nothing to visibly cancel.</p>
+     */
+    public static boolean blocksTargeting(LivingEntity attacker, LivingEntity target) {
+        return target instanceof ServerPlayerEntity player
+                && isProtected(player)
+                && isRaidAlly(attacker);
+    }
+
+    /**
+     * Called from {@code LivingEntityBadOmenMixin}: true for any player the aura protects.
+     *
+     * <p>Used to refuse Bad Omen — a Pillager Plus member killing a raid captain should not
+     * be able to trigger a raid on themselves, and Rafiu commanding the pillagers least of
+     * all.</p>
+     */
+    public static boolean isPillagerAlly(ServerPlayerEntity player) {
+        return isProtected(player);
     }
 
     // -------------------------------------------------------------------------

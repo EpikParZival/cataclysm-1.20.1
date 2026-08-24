@@ -1,0 +1,115 @@
+package parzival.cataclysm.character.power.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+import parzival.cataclysm.character.ability.ShapeshiftAbility;
+import parzival.cataclysm.character.power.PowerNetworking;
+import parzival.cataclysm.morph.client.screen.FormCatalog;
+import parzival.cataclysm.morph.client.screen.FormPickerScreen;
+
+/**
+ * The power keys, and the menus the server opens through them.
+ *
+ * <h2>Both keys are ours, and the spell is a second door onto the first</h2>
+ * <p>Spell Engine hands the first spell on the bar to the <b>use key</b> and advertises that on the
+ * icon. On a power slot that is the wrong key twice over: it takes right-click away from whatever
+ * item is in the slot, and it only exists while the spell bar is up. So {@code X} drives the
+ * primary directly, through our own packet, and works whether or not Spell Engine is showing
+ * anything. Casting the spell reaches the same {@code onPrimary}, so the icon stays honest.</p>
+ *
+ * <p>{@code Z} drives the secondary — the action Spell Engine has no concept of, because it is not
+ * a cast. Choosing a form is opening a menu; giving it a spell would give it a cooldown.</p>
+ *
+ * <p>Both default to keys vanilla leaves free and both are rebindable. {@code X} used to be the
+ * morph-trait key; that moved to {@code V} rather than being shared, because what {@code X} does
+ * must not depend on whether you are currently wearing a costume.</p>
+ *
+ * <p>The keys fire regardless of what is in the selected slot — a power is not an item, and holding
+ * a sword should not silence one.</p>
+ */
+public final class PowerKeybindHandler {
+
+    private static final String CATEGORY = "key.categories.cataclysm";
+
+    private static KeyBinding primaryKey;
+    private static KeyBinding secondaryKey;
+
+    private PowerKeybindHandler() {}
+
+    public static void register() {
+        primaryKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.cataclysm.power_primary",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_X,
+                CATEGORY));
+
+        secondaryKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.cataclysm.power_secondary",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_Z,
+                CATEGORY));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null) return;
+
+            // Drained in a loop rather than read once: wasPressed() reports queued presses, so a
+            // press that landed between ticks would otherwise be swallowed.
+            // Always ours. Rebinding the spell's hotbar slot away from right-click succeeds in
+            // freeing that button, but Spell Engine then never fires the slot either — its input
+            // pipeline groups slots by the key category they came from, and a slot carrying a
+            // foreign keybinding falls outside every group it handles. So the binding change is
+            // used for what it reliably does (stop right-click owning the power) and the firing
+            // stays here, where it has always worked. The cast's sound and cooldown are reproduced
+            // server-side in ShapeshiftAbility instead of being inherited from Spell Engine.
+            while (primaryKey.wasPressed()) {
+                send(PowerNetworking.BUTTON_PRIMARY);
+            }
+
+            while (secondaryKey.wasPressed()) {
+                send(PowerNetworking.BUTTON_SECONDARY);
+            }
+        });
+
+        PowerMenus.register(ShapeshiftAbility.FORM_PICKER, FormPickerScreen::fromPayload);
+
+        ClientPlayNetworking.registerGlobalReceiver(PowerNetworking.POWER_MENU,
+                (client, handler, buf, responseSender) -> {
+                    // Read on the network thread, in full: the buffer is released the moment this
+                    // returns, so the payload cannot be carried into client.execute unparsed.
+                    Identifier menu = buf.readIdentifier();
+                    Screen screen = PowerMenus.build(menu, buf);
+                    if (screen == null) return;
+
+                    client.execute(() -> client.setScreen(screen));
+                });
+
+        // Preview entities belong to the world they were made in; a cached one pointing at an
+        // unloaded ClientWorld lights and shadows itself against a world that is gone.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FormCatalog.clear());
+    }
+
+    /** The key that fires a power's primary action. Read by the spell-hotbar key hint. */
+    public static KeyBinding primary() {
+        return primaryKey;
+    }
+
+    /** The key that fires a power's secondary action. */
+    public static KeyBinding secondary() {
+        return secondaryKey;
+    }
+
+    private static void send(byte button) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeByte(button);
+        ClientPlayNetworking.send(PowerNetworking.POWER_USE, buf);
+    }
+}
