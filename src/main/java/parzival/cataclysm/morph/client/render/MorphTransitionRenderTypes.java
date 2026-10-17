@@ -188,12 +188,20 @@ public final class MorphTransitionRenderTypes {
      * The texture coordinates only need to land somewhere on a white texture; they follow the position
      * so no triangle has all three the same, which a pack's tangent maths would divide by.</p>
      */
+    /** The seam light's colour for the change being drawn; see {@link #seamVertex}. */
+    private static float[] seamColour = {1.0F, 1.0F, 1.0F};
+
+    public static void seamColour(float[] rgb) {
+        seamColour = rgb;
+    }
+
     public static void seamVertex(net.minecraft.client.render.VertexConsumer out,
                                   float x, float y, float z, float alpha) {
-        // The rays and the plate take their own colour — lightRayColor in the sway config. Read here
-        // rather than passed down: every vertex of both goes through this one call, so the whole soft
-        // half of the effect is tinted without any of it having to know about colour.
-        float[] colour = parzival.cataclysm.morph.config.MorphSwayConfig.get().lightRayRgb();
+        // The rays and the plate take their own colour: the lightRayColor of the change's look, which
+        // MorphSeamLight sets before it draws. Read here rather than passed down: every vertex of both
+        // goes through this one call, so the whole soft half of the effect is tinted without any of it
+        // having to know about colour.
+        float[] colour = seamColour;
 
         out.vertex(x, y, z,
                 colour[0], colour[1], colour[2], alpha,

@@ -427,6 +427,9 @@ public final class BandVertexConsumer implements VertexConsumer {
                     float ms = (s0 + s1) * 0.5F;
                     float mt = (t0 + t1) * 0.5F;
                     prepare(bilinear(ex, ms, mt), bilinear(ez, ms, mt));
+                    // A scattering look's pixel flips at its own height; the light sits on it as it does.
+                    cellOffset += sway.scatterAt(bilinear(ex, ms, mt), bilinear(ey, ms, mt),
+                            bilinear(ez, ms, mt), shape);
 
                     float lit = cellSpan * LIT_HALF_V;
                     if (cellLow - cellOffset - rim > lit || cellHigh - cellOffset - rim < -lit) continue;

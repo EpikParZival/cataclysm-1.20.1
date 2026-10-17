@@ -200,7 +200,8 @@ public final class MorphSeamLight {
                               MorphTransition transition, double x, double y, double z, float tickDelta,
                               float[] rims, MorphSway.Rim[] shapes, MorphSway sway, float intensity,
                               UUID wearer, MorphPoseFrame.Frame frame, float crossing) {
-        MorphSwayConfig config = MorphSwayConfig.get();
+        MorphSwayConfig.Style config = MorphSwayConfig.style(transition.style());
+        MorphTransitionRenderTypes.seamColour(config.lightRayRgb());
         boolean plate = config.seamPlate && config.plateOpacity > 0.0F && config.plateReach > 0.0F;
         boolean rays = config.lightRays && config.lightRayCount > 0
                 && config.lightRayOpacity > 0.0F && config.lightRayLength > 0.0F;
@@ -290,7 +291,8 @@ public final class MorphSeamLight {
     public static void renderArm(VertexConsumerProvider consumers, Matrix4f toArmSpace, Object key,
                                  MorphTransition transition, float tickDelta, float[] rims,
                                  float intensity, float crossing, float bottom, float top) {
-        MorphSwayConfig config = MorphSwayConfig.get();
+        MorphSwayConfig.Style config = MorphSwayConfig.style(transition.style());
+        MorphTransitionRenderTypes.seamColour(config.lightRayRgb());
         boolean plate = config.seamPlate && config.plateOpacity > 0.0F && config.plateReach > 0.0F;
         boolean rays = config.lightRays && config.lightRayCount > 0
                 && config.lightRayOpacity > 0.0F && config.lightRayLength > 0.0F;
@@ -325,7 +327,7 @@ public final class MorphSeamLight {
     private static void draw(VertexConsumer buffer, Matrix4f pose, float camX, float camY, float camZ,
                              MorphTransition transition, float tickDelta, float[] rims,
                              MorphRimProfile.Settled profile, float bottom, float top, boolean upright,
-                             float intensity, Look look, MorphSwayConfig config) {
+                             float intensity, Look look, MorphSwayConfig.Style config) {
         float time = transition.ticks() + tickDelta;
 
         // The rims open from one height and move apart, so their midpoint is where they started and
@@ -349,9 +351,9 @@ public final class MorphSeamLight {
             float stretch = index == 0 ? start - bottom : top - start;
             float travel = MathHelper.clamp(span / Math.max(0.05F, stretch), 0.0F, 1.0F);
 
-            Slant slant = new Slant(transition.seed(), index, direction * config.plateSlant, travel, time);
+            Slant slant = new Slant(MorphSway.seedAt(transition), index, direction * config.plateSlant, travel, time);
 
-            buildMap(transition.seed(), index, look.count(), look.length(), look.width(), time, profile);
+            buildMap(MorphSway.seedAt(transition), index, look.count(), look.length(), look.width(), time, profile);
 
             // The light does not paint the floor the body stands on: an additive sheet at ground level
             // reads as a bright ring across the entity's shadow, and the rays beside it as streaks on the

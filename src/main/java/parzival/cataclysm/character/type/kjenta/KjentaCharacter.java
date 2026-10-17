@@ -4,14 +4,16 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.ability.GodAbility;
+import parzival.cataclysm.character.ability.ShapeshiftAbility;
 import parzival.cataclysm.character.power.PowerSlots;
 
 /**
  * Entry point for all Kjenta-specific character logic.
  *
- * <p>Kjenta is a plain god: the full {@link GodAbility} set (permanent hidden
- * Resistance I + Strength I, half magic damage, kinetic death protection) and
- * nothing character-specific on top.</p>
+ * <p>Kjenta, the goddess of chaos: the full {@link GodAbility} set (permanent hidden
+ * Resistance I + Strength I, half magic damage, kinetic death protection), and shapeshifting, as
+ * Parzival has it, with a transformation of her own: chaos, where his is mischief
+ * ({@code MorphSwayConfig}).</p>
  */
 public final class KjentaCharacter {
 
@@ -25,7 +27,10 @@ public final class KjentaCharacter {
 
     public static void register() {
         GodAbility.register(KjentaCharacter::isOwner);
-        // Chaos is purple. Nothing to tint yet; this is waiting for Kjenta's first power.
+        // Shapeshifting, on the last hotbar slot as Parzival has it: the two power keys there pick a
+        // form and wear it. Her changes are drawn as chaos (MorphSwayConfig's character map).
+        PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
+        // Chaos is purple, as her transformation's edge is.
         PowerSlots.colour(BOOK_KEY, 0xC878FF);
     }
 

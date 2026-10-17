@@ -1,6 +1,7 @@
 package parzival.cataclysm.morph.client.render;
 
 import net.minecraft.util.math.MathHelper;
+import parzival.cataclysm.morph.MorphTransition;
 import parzival.cataclysm.morph.config.MorphSwayConfig;
 
 /**
@@ -75,7 +76,8 @@ import parzival.cataclysm.morph.config.MorphSwayConfig;
  */
 public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
                         float speedVariation, float thicknessVariation,
-                        float texel, float thickness, boolean rim, int smoothness) {
+                        float texel, float thickness, boolean rim, int smoothness,
+                        float jagged, float scatter, MorphSwayConfig.Style style) {
 
     /**
      * One rim's own character, with its shape already sampled around the body.
@@ -119,11 +121,55 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
 
     /** Read once per frame by the renderer and handed to every pass — see the note on agreement. */
     public static MorphSway current() {
-        MorphSwayConfig config = MorphSwayConfig.get();
+        return of(MorphSwayConfig.style(MorphSwayConfig.MISCHIEF));
+    }
+
+    /** The sway of the look {@code transition} is drawn as: mischief, chaos, or whatever was sent. */
+    public static MorphSway of(MorphTransition transition) {
+        return of(MorphSwayConfig.style(transition.style()));
+    }
+
+    public static MorphSway of(MorphSwayConfig.Style config) {
         float texel = 1.0F / config.pixelRatio;
         return new MorphSway(config.amplitude, config.waves, config.detail, config.pixel,
                 config.speedVariation, config.thicknessVariation,
-                texel, config.lineThickness * texel, config.rim, config.smoothness);
+                texel, config.lineThickness * texel, config.rim, config.smoothness, config.jagged,
+                config.scatter, config);
+    }
+
+    /**
+     * The seed a change's shape is drawn from right now. A look that re-rolls ({@code rerollTicks})
+     * mixes in which roll this is, so the edge lurches into a new shape on the same ticks for every
+     * viewer; any other look keeps the change's own seed throughout.
+     */
+    public static int seedAt(MorphTransition transition) {
+        int every = MorphSwayConfig.style(transition.style()).rerollTicks;
+        return every <= 0 ? transition.seed() : hash(transition.seed(), transition.ticks() / every);
+    }
+
+    /**
+     * How much of the glow a stuttering look lets through this tick, between one minus its
+     * {@code flicker} and 1; always 1 for a steady look. Per tick and from the seed, so the body, the
+     * arm, the rays and the light all stutter together, and every viewer sees the same stutter.
+     */
+    public static float flicker(MorphTransition transition) {
+        float flicker = MorphSwayConfig.style(transition.style()).flicker;
+        if (flicker <= 0.0F) return 1.0F;
+        return 1.0F - flicker * unit(hash(transition.seed() ^ 0x5F3759DF, transition.ticks()));
+    }
+
+    private static int hash(int a, int b) {
+        int h = a * 0x9E3779B9 + b * 0x85EBCA6B;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        h *= 0x297A2D39;
+        h ^= h >>> 15;
+        return h;
+    }
+
+    private static float unit(int hash) {
+        return (hash & 0xFFFFFF) / (float) 0xFFFFFF;
     }
 
     /**
@@ -137,7 +183,8 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
      */
     public MorphSway scaled(float factor) {
         return new MorphSway(amplitude * factor, waves, detail, pixel,
-                speedVariation, thicknessVariation, texel, thickness * factor, rim, smoothness);
+                speedVariation, thicknessVariation, texel, thickness * factor, rim, smoothness, jagged,
+                scatter * factor, style);
     }
 
     /** Whether there is any curve at all. The guard every sway-only path sits behind. */
@@ -229,6 +276,9 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
             float secondary = MathHelper.sin(a * waves * 2.0F + 1.7F + variant) * detail;
             float tertiary = MathHelper.sin(a * waves * 3.0F + 0.6F + variant * 1.7F) * detail * 0.35F;
             shape[i] = norm * (primary + secondary + tertiary);
+            if (jagged > 0.0F) {
+                shape[i] = shape[i] * (1.0F - jagged) + amplitude * jagged * spike(a, variant);
+            }
 
             leadWave[i] = MathHelper.sin(2.0F * a + 0.4F);
 
@@ -260,6 +310,30 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
      * shape repeats — and spreading the seed over the range that actually varies is what stops half
      * the possible values looking identical to the other half.</p>
      */
+    /**
+     * A torn edge, -1 to 1: points round the body at uneven heights, alternately up and down, joined by
+     * straight lines, so it comes out as spikes rather than swells. From the variant, so every change,
+     * and every re-roll of one, tears differently.
+     */
+    private float spike(float angle, float variant) {
+        // Even, so up and down alternate the whole way round and meet themselves where the angle wraps.
+        int points = Math.max(6, waves * 4);
+        float around = angle / TWO_PI;
+        around -= (float) Math.floor(around);
+        float at = around * points;
+        int k = (int) at;
+        float along = at - k;
+        int seed = Float.floatToIntBits(variant);
+        float from = peak(seed, k % points);
+        float to = peak(seed, (k + 1) % points);
+        return from + (to - from) * along;
+    }
+
+    private static float peak(int seed, int point) {
+        float height = 0.25F + 0.75F * unit(hash(seed, point));
+        return (point & 1) == 0 ? height : -height;
+    }
+
     private float rotation(int seed) {
         return (seed & 0xFFFF) / 65535.0F * (TWO_PI / waves);
     }
@@ -281,7 +355,27 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
      */
     public float maxOffset(Rim rim) {
         if (amplitude <= 0.0F) return 0.0F;
-        return amplitude + Math.abs(rim.lead()) + texel;
+        return amplitude + Math.abs(rim.lead()) + texel + pixelScatter();
+    }
+
+    /** How far a pixel may flip early or late: the look's scatter, when it is pixelated. */
+    private float pixelScatter() {
+        return pixel ? scatter : 0.0F;
+    }
+
+    /**
+     * Where one pixel of the body flips, as an extra offset on the rim: a random height within the
+     * look's scatter, from which pixel this is (its cell's centre, on the rim's own pixel grid) and the
+     * rim's variant. The clipper and the band both ask with the cell's centre, so they agree pixel for
+     * pixel; the departing and the arriving form ask about the same spot of the body, so its pixels
+     * swap rather than leaving a hole; and a re-roll, a new variant, shuffles them all.
+     */
+    public float scatterAt(float x, float y, float z, Rim rim) {
+        float scatter = pixelScatter();
+        if (scatter <= 0.0F) return 0.0F;
+        int cell = hash(hash(hash(Float.floatToIntBits(rim.variant()),
+                MathHelper.floor(x / texel)), MathHelper.floor(y / texel)), MathHelper.floor(z / texel));
+        return (unit(cell) * 2.0F - 1.0F) * scatter;
     }
 
     /** Angle around the body of a point, the argument every shape takes. */
@@ -314,8 +408,8 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
         float[] low = rim.shapeLow();
 
         if (low == null) {
-            out[0] = 0.0F;
-            out[1] = 0.0F;
+            out[0] = -pixelScatter();
+            out[1] = pixelScatter();
             return;
         }
 
@@ -348,9 +442,10 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
         }
 
         if (pixel) {
-            // Snapping can carry a vertex half a pixel further than the samples say.
-            min -= texel * 0.5F;
-            max += texel * 0.5F;
+            // Snapping can carry a vertex half a pixel further than the samples say, and a scattering
+            // look's pixels flip anywhere within its scatter of the rim.
+            min -= texel * 0.5F + scatter;
+            max += texel * 0.5F + scatter;
         }
 
         out[0] = min;
@@ -399,7 +494,10 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
         span -= TWO_PI * Math.round(span / TWO_PI);
 
         if (pixel) {
-            if (Math.abs(span) < 0.02F) return 1;
+            // An edge running straight up the body has one angle all along it, so one offset, and
+            // needs no cutting. Unless the look scatters: then every pixel up it flips at its own
+            // height, and each row has to be a cell of its own.
+            if (Math.abs(span) < 0.02F && pixelScatter() <= 0.0F) return 1;
 
             float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
             float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);

@@ -86,19 +86,14 @@ public final class MorphDynamicLights implements DynamicLightsInitializer {
             return;
         }
 
-        // The light is the rim's glow reaching the world, so switching the rim off switches it off too.
-        MorphSwayConfig config = MorphSwayConfig.get();
-        int peak = config.rim ? config.lightLuminance : 0;
-        if (peak <= 0) {
-            clear();
-            return;
-        }
-
         for (PlayerEntity player : client.world.getPlayers()) {
             if (!(player instanceof MorphHolder holder)) continue;
 
             MorphTransition transition = holder.cataclysm$getTransition();
-            if (transition.isRunning()) {
+            // The light is the rim's glow reaching the world, so a look with its rim off casts none.
+            MorphSwayConfig.Style look = MorphSwayConfig.style(transition.style());
+            int peak = look.rim ? look.lightLuminance : 0;
+            if (transition.isRunning() && peak > 0) {
                 update(player, transition, peak);
             } else {
                 remove(player.getUuid());
@@ -131,7 +126,8 @@ public final class MorphDynamicLights implements DynamicLightsInitializer {
         org.joml.Vector3f upper = frame.bodyToEntity().transformPosition(0.0F, waist + span, 0.0F,
                 new org.joml.Vector3f());
 
-        float strength = envelope(transition.progress(1.0F)) * peak;
+        float strength = envelope(transition.progress(1.0F)) * peak
+                * parzival.cataclysm.morph.client.render.MorphSway.flicker(transition);
 
         // Each rim dims as it runs off the end of the body, because that is when its band stops being
         // drawn: the glow is only ever on geometry, and past the head or below the feet there is none.

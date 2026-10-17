@@ -3,6 +3,7 @@ package parzival.cataclysm.morph;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.math.MathHelper;
+import parzival.cataclysm.morph.config.MorphSwayConfig;
 
 /**
  * A form changing into another form, over time.
@@ -151,6 +152,13 @@ public final class MorphTransition {
      * would give the same curl every time somebody put the same face on.</p>
      */
     private final int seed;
+
+    /**
+     * Which look this change is drawn as: a name from {@code MorphSwayConfig}'s styles, mischief
+     * (Parzival's) or chaos (Kjenta's). Chosen once, on the server, from who is changing, and sent with
+     * the rest, so every viewer draws the same one.
+     */
+    private String style = MorphSwayConfig.MISCHIEF;
 
     /** Distance to clear the old body, and to clear both. Derived once; the forms cannot change. */
     private final float consumeReach;
@@ -354,6 +362,31 @@ public final class MorphTransition {
     /** The tick the form changes on — when the body being left has been fully consumed. */
     public int seed() {
         return seed;
+    }
+
+    public String style() {
+        return style;
+    }
+
+    /**
+     * This change run at {@code pace} times its length's speed, both phases kept in proportion and the
+     * seed and look kept. {@link #NONE}, and a pace of one, come back as they are.
+     */
+    public MorphTransition paced(float pace) {
+        if (this == NONE || pace <= 0.0F || pace == 1.0F) return this;
+        int length = Math.max(2, Math.round(duration / pace));
+        int swap = MathHelper.clamp(Math.round(swapTick / pace), 1, length);
+        MorphTransition paced = of(from, to, length, swap, seed);
+        paced.style = style;
+        return paced;
+    }
+
+    /** This change, drawn as the look called {@code style}. {@link #NONE} stays as it is. */
+    public MorphTransition styled(String style) {
+        if (this != NONE && style != null && !style.isBlank()) {
+            this.style = style;
+        }
+        return this;
     }
 
     public int swapTick() {
@@ -572,6 +605,7 @@ public final class MorphTransition {
         // The shape has to be the same for everybody watching, so it travels rather than being
         // re-rolled per client.
         buf.writeInt(seed);
+        buf.writeString(style, 64);
     }
 
     public static MorphTransition read(PacketByteBuf buf) {
@@ -581,10 +615,12 @@ public final class MorphTransition {
         int swapTick = buf.readVarInt();
         int ticks = buf.readVarInt();
         int seed = buf.readInt();
+        String style = buf.readString(64);
 
         MorphTransition transition = of(from, to, duration, swapTick, seed);
         if (transition != NONE) {
             transition.ticks = MathHelper.clamp(ticks, 0, duration);
+            transition.styled(style);
         }
         return transition;
     }

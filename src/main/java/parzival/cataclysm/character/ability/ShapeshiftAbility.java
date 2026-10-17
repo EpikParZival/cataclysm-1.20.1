@@ -24,8 +24,9 @@ import parzival.cataclysm.morph.MorphState;
 /**
  * Shapeshifting, as a god power on a hotbar slot.
  *
- * <p>Parzival is the god of mischief and the morph system is his; this is the adapter that puts it
- * in a player's hands instead of an operator's console. It is deliberately <b>thin</b>: everything
+ * <p>Parzival, the god of mischief, and Kjenta, the goddess of chaos, carry it; each one's changes
+ * are drawn as their own transformation (mischief and chaos, {@code MorphSwayConfig}). This is the
+ * adapter that puts the morph system in a player's hands instead of an operator's console. It is deliberately <b>thin</b>: everything
  * below it is {@code parzival.cataclysm.morph}'s public surface, and nothing here reaches past it.
  * If this class ever needs something the morph package doesn't expose, the fix is to widen that
  * package's API — not to read its internals from here.</p>

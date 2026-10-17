@@ -118,11 +118,11 @@ public final class MorphTransitionRenderer {
                                               float[] rims, float window, float intensity,
                                               MorphSway sway, MorphSway.Rim[] shapes,
                                               @Nullable MorphRimProfile.Frame profile) {
-        parzival.cataclysm.morph.config.MorphSwayConfig config =
-                parzival.cataclysm.morph.config.MorphSwayConfig.get();
+        // The edge's colour is the change's own look's, carried by its sway.
+        parzival.cataclysm.morph.config.MorphSwayConfig.Style look = sway.style();
 
         return new BandVertexConsumer(buffer, toEntitySpace, rims, window, sway, shapes,
-                intensity, config.rimRgb(), config.rimColorStrength, profile);
+                intensity, look.rimRgb(), look.rimColorStrength, profile);
     }
 
     /**
@@ -201,9 +201,9 @@ public final class MorphTransitionRenderer {
         // half times as strong here — which is what made the first-person edge look like a different
         // effect from the one everybody else was watching. The band's window was already scaled this
         // way; the shape was not.
-        MorphSway sway = MorphSway.current().scaled(ARM_LENGTH / MorphTransition.PLAYER_HEIGHT);
-        MorphSway.Rim lowerShape = sway.lower(span, transition.seed());
-        MorphSway.Rim upperShape = sway.upper(span, transition.seed());
+        MorphSway sway = MorphSway.of(transition).scaled(ARM_LENGTH / MorphTransition.PLAYER_HEIGHT);
+        MorphSway.Rim lowerShape = sway.lower(span, MorphSway.seedAt(transition));
+        MorphSway.Rim upperShape = sway.upper(span, MorphSway.seedAt(transition));
 
         // Moved onto the arm's own long axis, and this is what made the first-person edge a
         // straight line while the body's was a curve.
@@ -229,7 +229,7 @@ public final class MorphTransitionRenderer {
         // Built before the passes so the arriving one can carry it, exactly as the body does.
         BandProvider armBand = null;
         BandProvider armDepartingBand = null;
-        float armIntensity = transition.rimEnvelope(tickDelta) * PEAK_INTENSITY;
+        float armIntensity = transition.rimEnvelope(tickDelta) * PEAK_INTENSITY * MorphSway.flicker(transition);
 
         if (armIntensity > 0.02F && sway.rim()) {
             // The sway was scaled to the arm above, thickness included, so the line keeps the weight
@@ -416,7 +416,7 @@ public final class MorphTransitionRenderer {
 
         // Sized to the form: the line's thickness and the waves' height grow with whatever is wearing
         // them, while the pixel grid they step on does not. See formScale.
-        MorphSway sway = MorphSway.current().scaled(formScale(transition));
+        MorphSway sway = MorphSway.of(transition).scaled(formScale(transition));
 
         // The travel is continuous. It used to snap to the rim's pixel grid so the edge descended a
         // whole row at a time, and that reads fine at the pace a derived change runs at — but a change
@@ -446,8 +446,8 @@ public final class MorphTransitionRenderer {
         float lower = waist - span;
         float upper = waist + span;
 
-        MorphSway.Rim lowerShape = sway.lower(span, transition.seed());
-        MorphSway.Rim upperShape = sway.upper(span, transition.seed());
+        MorphSway.Rim lowerShape = sway.lower(span, MorphSway.seedAt(transition));
+        MorphSway.Rim upperShape = sway.upper(span, MorphSway.seedAt(transition));
 
         // Three bodies, one label. Cleared here rather than per pass so the first pass that can draw a
         // label wins, whichever of them that turns out to be.
@@ -456,7 +456,7 @@ public final class MorphTransitionRenderer {
         // The band rides on the crossfade's own walk of the body. It used to be a third full render —
         // model, every feature renderer, another set of layer switches — to draw a line two pixels
         // tall, and that was about as expensive as drawing the entire player once more.
-        float intensity = transition.rimEnvelope(tickDelta) * PEAK_INTENSITY;
+        float intensity = transition.rimEnvelope(tickDelta) * PEAK_INTENSITY * MorphSway.flicker(transition);
         BandProvider band = null;
         BandProvider departingBand = null;
 

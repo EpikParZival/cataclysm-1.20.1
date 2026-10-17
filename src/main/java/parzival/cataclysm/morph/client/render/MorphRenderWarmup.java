@@ -68,7 +68,9 @@ public final class MorphRenderWarmup {
     private static void warm(boolean pixel) {
         // A shape with real amplitude, so the curved paths compile too rather than only the level cut.
         MorphSway sway = new MorphSway(0.2F, 3, 0.5F, pixel, 0.2F, 0.25F,
-                1.0F / 16.0F, 1.0F / 8.0F, true, 8);
+                1.0F / 16.0F, 1.0F / 8.0F, true, 8, 0.0F, 0.0F,
+                parzival.cataclysm.morph.config.MorphSwayConfig.style(
+                        parzival.cataclysm.morph.config.MorphSwayConfig.MISCHIEF));
 
         MorphSway.Rim lowerShape = sway.lower(0.4F, 0x5EED);
         MorphSway.Rim upperShape = sway.upper(0.4F, 0x5EED);

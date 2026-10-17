@@ -17,8 +17,9 @@ public final class  ParzivalCharacter {
     public static void register() {
         GodAbility.register(ParzivalCharacter::isOwner);
 
-        // The god of mischief owns morphing. On the last hotbar slot: the two power keys there
-        // pick a form and wear it, and the slot stays usable for whatever item is sitting in it.
+        // The god of mischief shapeshifts (and Kjenta, with chaos for a transformation). On the last
+        // hotbar slot: the two power keys there pick a form and wear it, and the slot stays usable for
+        // whatever item is sitting in it. His changes are drawn as mischief (MorphSwayConfig).
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
         // Mischief is lime: green with a dash of yellow.
         PowerSlots.colour(BOOK_KEY, 0xC4EE3A);

@@ -80,7 +80,7 @@ public final class FormClipVertexConsumer implements VertexConsumer {
          * centre of its cell when pixelated, so every corner of a cell agrees and the cut across it is
          * one flat step.
          */
-        float ox, oz;
+        float ox, oy, oz;
         /** Scratch: this vertex's height as the plane currently being tested sees it. */
         float height;
         float r, g, b, a;
@@ -91,7 +91,7 @@ public final class FormClipVertexConsumer implements VertexConsumer {
         void set(Vertex other) {
             x = other.x; y = other.y; z = other.z;
             ex = other.ex; ey = other.ey; ez = other.ez;
-            ox = other.ox; oz = other.oz;
+            ox = other.ox; oy = other.oy; oz = other.oz;
             height = other.height;
             r = other.r; g = other.g; b = other.b; a = other.a;
             u = other.u; v = other.v;
@@ -109,6 +109,7 @@ public final class FormClipVertexConsumer implements VertexConsumer {
             // Interpolated as a point, never as an angle: an angle wraps, and the midpoint of two
             // angles either side of the wrap is on the far side of the body.
             ox = from.ox + (to.ox - from.ox) * t;
+            oy = from.oy + (to.oy - from.oy) * t;
             oz = from.oz + (to.oz - from.oz) * t;
             height = from.height + (to.height - from.height) * t;
             r = from.r + (to.r - from.r) * t;
@@ -300,15 +301,21 @@ public final class FormClipVertexConsumer implements VertexConsumer {
         vertex.ey = m01 * x + m11 * y + m21 * z + m31;
         vertex.ez = m02 * x + m12 * y + m22 * z + m32;
         vertex.ox = vertex.ex;
+        vertex.oy = vertex.ey;
         vertex.oz = vertex.ez;
     }
 
-    /** One angle for a whole face, taken at its centre — the mean of a parallelogram's corners. */
+    /**
+     * One angle for a whole face, taken at its centre — the mean of a parallelogram's corners. The
+     * centre is also which pixel this is, for a look that flips its pixels one by one.
+     */
     private static void centreOrigin(Vertex[] face) {
         float cx = (face[0].ex + face[1].ex + face[2].ex + face[3].ex) * 0.25F;
+        float cy = (face[0].ey + face[1].ey + face[2].ey + face[3].ey) * 0.25F;
         float cz = (face[0].ez + face[1].ez + face[2].ez + face[3].ez) * 0.25F;
         for (Vertex v : face) {
             v.ox = cx;
+            v.oy = cy;
             v.oz = cz;
         }
     }
@@ -462,7 +469,8 @@ public final class FormClipVertexConsumer implements VertexConsumer {
             boolean whole = true;
 
             for (Plane plane : group) {
-                float limit = plane.limit() + sway.offsetAt(angle, plane.rim());
+                float limit = plane.limit() + sway.offsetAt(angle, plane.rim())
+                        + sway.scatterAt(source[0].ox, source[0].oy, source[0].oz, plane.rim());
                 if (plane.keepAbove()) {
                     if (maxY < limit) return;
                     if (minY < limit) whole = false;
@@ -504,7 +512,8 @@ public final class FormClipVertexConsumer implements VertexConsumer {
         // plane's own — a different rim shape on the next plane will see different heights.
         if (sway.pixel()) {
             // One angle per cell, so one offset per plane, looked up once rather than per corner.
-            float offset = sway.offsetAt(MorphSway.angleOf(polygon[0].ox, polygon[0].oz), plane.rim());
+            float offset = sway.offsetAt(MorphSway.angleOf(polygon[0].ox, polygon[0].oz), plane.rim())
+                    + sway.scatterAt(polygon[0].ox, polygon[0].oy, polygon[0].oz, plane.rim());
             for (int i = 0; i < count; i++) {
                 polygon[i].height = polygon[i].ey - offset;
             }
