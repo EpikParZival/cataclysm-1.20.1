@@ -231,6 +231,10 @@ public final class HurlingTrailManager {
             return;
         }
 
+        // Under Fabulous the depth buffer has been overwritten by the time LAST runs, and the trail is
+        // depth-tested; the scene's depth goes back first. See LateWorldDraw.
+        parzival.cataclysm.client.render.LateWorldDraw.prepareDepth();
+
         boolean submittedAny = false;
         for (State state : STATES.values()) {
             // Staged points when the weapon rendered this frame (they carry the live
@@ -259,7 +263,7 @@ public final class HurlingTrailManager {
         if (submittedAny && consumers instanceof VertexConsumerProvider.Immediate immediate) {
             float[] prev = RenderSystem.getShaderColor().clone();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            immediate.draw(HurlingTrailRenderTypes.TRAIL);
+            immediate.draw(HurlingTrailRenderTypes.trail());
             RenderSystem.setShaderColor(prev[0], prev[1], prev[2], prev[3]);
         }
     }
@@ -314,7 +318,7 @@ public final class HurlingTrailManager {
         matrices.push();
         matrices.translate(world.x - cameraPos.x, world.y - cameraPos.y, world.z - cameraPos.z);
         VFXBuilders.createWorld()
-                .setVertexConsumer(consumers.getBuffer(HurlingTrailRenderTypes.TRAIL))
+                .setVertexConsumer(HurlingTrailRenderTypes.buffer(consumers, HurlingTrailRenderTypes.trail()))
                 .setFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT)
                 .setColorRaw(1.0F, 0.15F, 0.15F)
                 .setAlpha(1.0F)
@@ -347,7 +351,7 @@ public final class HurlingTrailManager {
         // overridden to the world's immediate buffer so the draw lands in the
         // WorldRenderEvents.LAST pass rather than Lodestone's deferred VFX buffer.
         VFXBuilders.createWorld()
-                .setVertexConsumer(consumers.getBuffer(HurlingTrailRenderTypes.TRAIL))
+                .setVertexConsumer(HurlingTrailRenderTypes.buffer(consumers, HurlingTrailRenderTypes.trail()))
                 .setFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT)
                 .setColorRaw(TRAIL_RED, TRAIL_GREEN, TRAIL_BLUE)
                 .setAlpha(TRAIL_ALPHA)

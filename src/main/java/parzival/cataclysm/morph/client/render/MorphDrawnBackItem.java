@@ -39,7 +39,7 @@ public final class MorphDrawnBackItem {
         if (!ArsenalBackSlotCompat.isHoldingBackWeapon(player)) return held;
         if (!(player instanceof MorphHolder holder)) return held;
 
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
         if (state.kind() != MorphState.Kind.PLAYER || state.profile() == null) return held;
 

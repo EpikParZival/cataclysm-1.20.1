@@ -35,12 +35,15 @@ import parzival.cataclysm.Cataclysm;
  */
 public final class PowerSync {
 
-    /** S2C: {@code slot -> spell id} for the receiving player. */
+    /** S2C: {@code slot -> spell id} for the receiving player, then their icon colour. */
     public static final Identifier POWER_SLOTS = Cataclysm.id("power_slots");
 
     private static final int RESYNC_INTERVAL_TICKS = 20;
 
-    private static final Map<UUID, Map<Integer, Identifier>> LAST_SENT = new HashMap<>();
+    /** Everything one packet says, compared whole so a colour change alone still gets sent. */
+    private record Sent(Map<Integer, Identifier> slots, int colour) {}
+
+    private static final Map<UUID, Sent> LAST_SENT = new HashMap<>();
 
     private PowerSync() {}
 
@@ -61,21 +64,25 @@ public final class PowerSync {
 
     /** Recomputes this player's slots and sends them if anything changed. */
     public static void sync(ServerPlayerEntity player) {
-        Map<Integer, Identifier> current = PowerSlots.spellSlotsFor(player);
+        Map<Integer, Identifier> slots = PowerSlots.spellSlotsFor(player);
+        // No powers, no colour: a character whose book is off should not leave a tint behind.
+        int colour = slots.isEmpty() ? PowerSlots.NO_COLOUR : PowerSlots.colourFor(player);
+        Sent current = new Sent(slots, colour);
 
-        // equals() on an empty map against a null previous is false, so a player who has never
-        // been told anything gets one packet even when the answer is "no powers" — which the
-        // client needs, or a stale cache from a previous character would survive the switch.
+        // equals() against a null previous is false, so a player who has never been told anything
+        // gets one packet even when the answer is "no powers" — which the client needs, or a stale
+        // cache from a previous character would survive the switch.
         if (current.equals(LAST_SENT.get(player.getUuid()))) return;
 
         LAST_SENT.put(player.getUuid(), current);
 
         PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeVarInt(current.size());
-        current.forEach((slot, spellId) -> {
+        buf.writeVarInt(slots.size());
+        slots.forEach((slot, spellId) -> {
             buf.writeByte(slot);
             buf.writeIdentifier(spellId);
         });
+        buf.writeInt(colour);
 
         ServerPlayNetworking.send(player, POWER_SLOTS, buf);
     }

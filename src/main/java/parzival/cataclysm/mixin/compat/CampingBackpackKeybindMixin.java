@@ -106,7 +106,7 @@ public class CampingBackpackKeybindMixin {
                     .getMethod("handle", ServerPlayerEntity.class);
         } catch (ReflectiveOperationException e) {
             Cataclysm.LOGGER.warn(
-                    "Could not find {}#handle — leaving Camping's backpack keybind as-is. "
+                    "Could not find {}#handle, leaving Camping's backpack keybind as-is. "
                             + "If the backpack key works on its own now, this compat fix can be dropped.",
                     CATACLYSM$HANDLER);
         }

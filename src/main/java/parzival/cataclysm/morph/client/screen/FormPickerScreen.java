@@ -19,15 +19,18 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import parzival.cataclysm.morph.client.MorphFavourites;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.option.KeyBinding;
 import org.lwjgl.glfw.GLFW;
+import parzival.cataclysm.character.power.client.PowerKeybindHandler;
 import parzival.cataclysm.character.ability.ShapeshiftSelection;
 import parzival.cataclysm.morph.MorphPlayerRoster;
 import parzival.cataclysm.morph.client.MorphSkins;
 import parzival.cataclysm.morph.MorphState;
-import parzival.cataclysm.morph.MorphVariants;
+import parzival.cataclysm.morph.client.render.BlockFormRenderer;
 
 /**
  * The form picker — what the first shapeshift key opens.
@@ -44,7 +47,8 @@ import parzival.cataclysm.morph.MorphVariants;
  */
 public final class FormPickerScreen extends Screen {
 
-    private enum Tab { MOBS, BLOCKS, PLAYERS }
+    /** Favourites first, because a shortcut that is not the first thing you see is not a shortcut. */
+    private enum Tab { FAVOURITES, MOBS, BLOCKS, PLAYERS }
 
     private static final int COLUMNS = 9;
     private static final int ROWS = 5;
@@ -96,7 +100,25 @@ public final class FormPickerScreen extends Screen {
      */
     private final java.util.List<MorphPlayerRoster.Entry> roster;
 
-    private Tab tab = Tab.MOBS;
+    /**
+     * The characters, sent with the menu beside the roster.
+     *
+     * <p>Listed before the accounts, and the account behind each is left out of the roster below: a
+     * character <em>is</em> how that account is offered, so listing both would offer the same person
+     * twice under two names.</p>
+     */
+    private final java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters;
+
+    /**
+     * The tab the picker was last left on, so it opens where it was closed.
+     *
+     * <p>Static because the screen is built fresh every time it is opened — there is no instance to
+     * remember anything. Held for the session rather than written to disk: the file beside this one
+     * is for favourites, and a tab is not worth widening it into a settings store.</p>
+     */
+    private static Tab lastTab;
+
+    private Tab tab = openingTab();
     private TextFieldWidget search;
 
     private final List<FormCatalog.Entry> visible = new ArrayList<>();
@@ -115,9 +137,41 @@ public final class FormPickerScreen extends Screen {
     /** True while the scrollbar thumb is being dragged, so motion keeps steering the grid. */
     private boolean draggingScrollbar = false;
 
+    /** The open right-click menu, or null when there is none. See {@link #openContext}. */
+    private ContextMenu context;
+
+    /**
+     * A one-item menu, because there is exactly one thing to say about a form you have right-clicked.
+     *
+     * <p>Written as a menu rather than as a plain toggle on right-click, which would have been fewer
+     * moving parts, for one reason: a right-click that silently changes state gives you nothing to
+     * read. The menu names the action before it happens and names it in the tense it will happen in —
+     * "Favourite" on something unstarred, "Unfavourite" on something starred — so a misclick is a
+     * thing you see coming rather than a thing you undo.</p>
+     *
+     * @param favourite what would be starred or unstarred
+     * @param label     what the one row says
+     * @param x         left edge, in screen pixels
+     * @param y         top edge
+     * @param width     wide enough for the label and its padding
+     */
+    private record ContextMenu(MorphFavourites.Favourite favourite, Text label,
+                               int x, int y, int width) {
+
+        static final int ROW_H = 14;
+        static final int PAD = 6;
+
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= this.x && mouseX < this.x + this.width
+                    && mouseY >= this.y && mouseY < this.y + ROW_H;
+        }
+    }
+
     /** The cell whose variants are on show, or null when no popup is open. */
     private FormCatalog.Entry variantSource;
-    private List<MorphVariants.Variant> variants = List.of();
+    private List<FormCatalog.Entry> variants = List.of();
+    /** The scroll offset the open popup was laid out at; see updateVariantPopup. */
+    private double popupScroll;
     private int popupX;
     private int popupY;
     private int popupW;
@@ -129,10 +183,12 @@ public final class FormPickerScreen extends Screen {
     private int gridX;
     private int gridY;
 
-    public FormPickerScreen(MorphState alreadySelected, java.util.List<MorphPlayerRoster.Entry> roster) {
+    public FormPickerScreen(MorphState alreadySelected, java.util.List<MorphPlayerRoster.Entry> roster,
+                            java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters) {
         super(Text.translatable("screen.cataclysm.form_picker.title"));
         this.alreadySelected = alreadySelected;
         this.roster = roster;
+        this.characters = characters;
     }
 
     /**
@@ -140,7 +196,17 @@ public final class FormPickerScreen extends Screen {
      * the catalogue is built in {@link #init()}, which the client runs on its own thread.
      */
     public static Screen fromPayload(PacketByteBuf payload) {
-        return new FormPickerScreen(MorphState.read(payload), MorphPlayerRoster.read(payload));
+        MorphState selected = MorphState.read(payload);
+        java.util.List<MorphPlayerRoster.Entry> roster = MorphPlayerRoster.read(payload);
+
+        int count = payload.readVarInt();
+        java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters =
+                new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            characters.add(parzival.cataclysm.character.CharacterFaces.Listing.read(payload));
+        }
+
+        return new FormPickerScreen(selected, roster, characters);
     }
 
     @Override
@@ -164,11 +230,28 @@ public final class FormPickerScreen extends Screen {
             refilter();
         });
 
-        // The search box takes typing immediately: the player pressed a key to get here and the
-        // next thing they want is to name a mob, not to click a box first.
-        this.setInitialFocus(this.search);
+        // The search box does **not** take typing immediately, and that was a deliberate reversal.
+        // The reasoning for autofocus was that somebody who pressed a key to get here wants to name a
+        // mob next — true for a search, and wrong for everything else the menu does. With the box
+        // holding the keyboard, every key is a letter: the grid cannot be walked, the tab cannot be
+        // cycled, and a menu opened to click two things costs a click to escape the box first.
+        applySearchVisibility();
+        lastTab = this.tab;
 
         refilter();
+    }
+
+    /**
+     * Where the picker opens.
+     *
+     * <p>Where it was left, and on the first open of a session the favourites if there are any —
+     * somebody who has starred a form has already said which ones they reach for. Falls back to the
+     * mobs, because an empty tab is a poor first impression of a menu.</p>
+     */
+    private static Tab openingTab() {
+        if (lastTab != null) return lastTab;
+
+        return MorphFavourites.all().isEmpty() ? Tab.MOBS : Tab.FAVOURITES;
     }
 
     private static final int TAB_GAP = 2;
@@ -214,13 +297,41 @@ public final class FormPickerScreen extends Screen {
     private void switchTab(Tab to) {
         if (this.tab == to) return;
         this.tab = to;
+        lastTab = to;
         this.scrollPx = 0.0D;
         this.cursor = -1;
+        this.context = null;
+        applySearchVisibility();
         refilter();
+    }
+
+    /**
+     * The favourites tab has no search box, as asked — and the box is hidden rather than emptied.
+     *
+     * <p>Emptying it would work and would be wrong in one specific way: the text you typed on the Mobs
+     * tab is still what you want when you come back to it, and a tab that quietly wipes your query is
+     * a tab you stop trusting. What is typed stays typed; the favourites tab simply does not consult
+     * it, and {@link #matches} is given an empty query there rather than the box being cleared.</p>
+     */
+    private void applySearchVisibility() {
+        if (this.search == null) return;
+
+        boolean wanted = this.tab != Tab.FAVOURITES;
+        this.search.visible = wanted;
+
+        // Focus is dropped when the box goes away and never granted here. The menu deliberately does
+        // not open in typing mode — see init — so a tab switch must not quietly put it there either.
+        if (!wanted) this.setFocused(null);
+    }
+
+    /** What the grid should filter by: nothing at all on the tab with no box to type in. */
+    private String activeQuery() {
+        return this.tab == Tab.FAVOURITES ? "" : this.query;
     }
 
     private static Text tabLabel(Tab tab) {
         return switch (tab) {
+            case FAVOURITES -> Text.translatable("screen.cataclysm.form_picker.favourites");
             case MOBS -> Text.translatable("screen.cataclysm.form_picker.mobs");
             case BLOCKS -> Text.translatable("screen.cataclysm.form_picker.blocks");
             case PLAYERS -> Text.translatable("screen.cataclysm.form_picker.players");
@@ -262,13 +373,16 @@ public final class FormPickerScreen extends Screen {
         this.visible.clear();
 
         List<FormCatalog.Entry> source = switch (this.tab) {
+            case FAVOURITES -> FormCatalog.favourites(this.client == null ? null : this.client.world);
             case MOBS -> FormCatalog.mobs();
             case BLOCKS -> FormCatalog.blocks();
-            case PLAYERS -> FormCatalog.knownPlayers(this.roster);
+            case PLAYERS -> FormCatalog.knownPlayers(this.roster, this.characters);
         };
 
+        String query = activeQuery();
+
         for (FormCatalog.Entry entry : source) {
-            if (entry.matches(this.query)) {
+            if (entry.matches(query)) {
                 this.visible.add(entry);
             }
         }
@@ -276,9 +390,9 @@ public final class FormPickerScreen extends Screen {
         // Ranked, not just filtered. A plain substring match buries the thing you typed: searching
         // "cow" listed it below anything alphabetically earlier that merely contained the letters.
         // Exact name first, then names starting with it, then a word inside the name, then the rest.
-        if (!this.query.isEmpty()) {
+        if (!query.isEmpty()) {
             this.visible.sort(Comparator
-                    .comparingInt((FormCatalog.Entry entry) -> rank(entry, this.query))
+                    .comparingInt((FormCatalog.Entry entry) -> rank(entry, query))
                     .thenComparing(entry -> entry.name().getString(), String.CASE_INSENSITIVE_ORDER));
         }
 
@@ -362,6 +476,10 @@ public final class FormPickerScreen extends Screen {
         renderVariantPopup(context, mouseX, mouseY);
 
         renderHoverTooltip(context, mouseX, mouseY);
+
+        // Last of all, so it covers the variant popup as well as the grid — it was opened on top of
+        // whichever of them was clicked, and a menu underneath the thing it belongs to is no menu.
+        renderContext(context, mouseX, mouseY);
     }
 
     private void renderGrid(DrawContext context, int mouseX, int mouseY) {
@@ -392,7 +510,8 @@ public final class FormPickerScreen extends Screen {
         boolean hovered = isInGrid(mouseX, mouseY)
                 && mouseX >= cellX && mouseX < cellX + CELL
                 && mouseY >= cellY && mouseY < cellY + CELL;
-        boolean selected = entry.form().equals(this.alreadySelected);
+        boolean selected = entry.form().equals(this.alreadySelected)
+                || FormCatalog.isVariantOf(entry, this.alreadySelected);
 
         boolean underCursor = this.cursor >= 0 && this.cursor < this.visible.size()
                 && this.visible.get(this.cursor) == entry;
@@ -554,6 +673,24 @@ public final class FormPickerScreen extends Screen {
     private void updateVariantPopup(int mouseX, int mouseY) {
         if (this.client == null || this.client.world == null) return;
 
+        // Not on the favourites tab. A starred form is already the exact one that was starred —
+        // offering its siblings there would be offering to change the thing you just chose, and a
+        // starred snowy wolf sprouting a menu of other wolves reads as the star not having taken.
+        if (this.tab == Tab.FAVOURITES) {
+            this.variantSource = null;
+            this.variants = List.of();
+            return;
+        }
+
+        // A popup belongs to its cell. Scrolling moves the cell out from under it, so any scroll —
+        // wheel, scrollbar, keys, a search narrowing the list — closes it, and the next frame opens
+        // the right one for whatever the pointer is over now, laid out against the new scroll.
+        // Checked here rather than in each of those paths so none of them can be missed.
+        if (this.variantSource != null && this.scrollPx != this.popupScroll) {
+            this.variantSource = null;
+            this.variants = List.of();
+        }
+
         // While the pointer is over the popup, the grid underneath is none of its business. Without
         // this, hovering a variant asks the cell hidden behind it what its variants are — and if
         // that mob happens to have some, the popup swaps to a mob you cannot even see.
@@ -561,15 +698,19 @@ public final class FormPickerScreen extends Screen {
 
         FormCatalog.Entry hovered = entryAt(mouseX, mouseY);
 
-        if (hovered != null && hovered.form().kind() == MorphState.Kind.ENTITY) {
-            List<MorphVariants.Variant> options =
-                    MorphVariants.of(hovered.form().entityType(), this.client.world);
+        if (hovered != null) {
+            // Asked once per cell, not per frame: a mob's variants are built as entries, previews
+            // and all, and the answer cannot change while the pointer stays on the same cell.
+            List<FormCatalog.Entry> options = hovered == this.variantSource
+                    ? this.variants
+                    : FormCatalog.variantsOf(hovered, this.client.world);
 
             if (!options.isEmpty()) {
                 if (hovered != this.variantSource) {
                     this.variantSource = hovered;
                     this.popupColumns = columnsFor(options.size());
                     this.variants = centreDefault(options, this.popupColumns);
+                    this.popupScroll = this.scrollPx;
                     layOutPopup(hovered);
                 }
                 return;
@@ -590,11 +731,11 @@ public final class FormPickerScreen extends Screen {
      * out around it. The alternative — first variant top-left — makes the mob you were pointing at
      * jump to a corner the instant the popup appears.</p>
      */
-    private List<MorphVariants.Variant> centreDefault(List<MorphVariants.Variant> options, int columns) {
+    private List<FormCatalog.Entry> centreDefault(List<FormCatalog.Entry> options, int columns) {
         int rows = rowsFor(options.size(), columns);
         int middle = Math.min(centreIndex(columns, rows), options.size() - 1);
 
-        List<MorphVariants.Variant> ordered = new ArrayList<>(options);
+        List<FormCatalog.Entry> ordered = new ArrayList<>(options);
         ordered.set(0, options.get(middle));
         ordered.set(middle, options.get(0));
         return ordered;
@@ -683,7 +824,7 @@ public final class FormPickerScreen extends Screen {
     }
 
     /** The variant under the pointer, or null. */
-    private MorphVariants.Variant variantAt(int mouseX, int mouseY) {
+    private FormCatalog.Entry variantAt(int mouseX, int mouseY) {
         if (!inPopup(mouseX, mouseY)) return null;
 
         // Walked rather than computed, because rows are individually centred — a short last row
@@ -711,7 +852,7 @@ public final class FormPickerScreen extends Screen {
         this.theme.raised(context, this.popupX, this.popupY, this.popupW, this.popupH);
 
         for (int i = 0; i < this.variants.size(); i++) {
-            MorphVariants.Variant variant = this.variants.get(i);
+            FormCatalog.Entry variant = this.variants.get(i);
 
             int[] cell = variantCell(i);
             int cellX = cell[0];
@@ -719,11 +860,9 @@ public final class FormPickerScreen extends Screen {
 
             boolean hovered = mouseX >= cellX && mouseX < cellX + CELL
                     && mouseY >= cellY && mouseY < cellY + CELL;
-            // Highlighted only when the standing selection is this exact mob in this exact
-            // variant — the mob alone matching would light up all sixteen sheep.
-            boolean chosen = this.alreadySelected.kind() == MorphState.Kind.ENTITY
-                    && this.alreadySelected.entityType() == this.variantSource.form().entityType()
-                    && variant.key().equals(this.alreadySelected.variant());
+            // Highlighted only when the standing selection is exactly this one — the mob alone
+            // matching would light up all sixteen sheep.
+            boolean chosen = variant.form().equals(this.alreadySelected);
 
             this.theme.inset(context, cellX + 1, cellY + 1, CELL - 2, CELL - 2,
                     hovered ? this.theme.socketHover() : this.theme.socket());
@@ -731,10 +870,15 @@ public final class FormPickerScreen extends Screen {
                 this.theme.mark(context, cellX, cellY, CELL, CELL);
             }
 
-            LivingEntity preview = FormCatalog.variantPreview(
-                    this.variantSource.form().entityType(), variant, this.client.world);
-            if (preview != null) {
-                drawMobPreview(context, preview, cellX, cellY, mouseX, mouseY);
+            if (variant.preview() != null) {
+                drawMobPreview(context, variant.preview(), cellX, cellY, mouseX, mouseY);
+            } else if (variant.form().kind() == MorphState.Kind.BLOCK) {
+                // Drawn as the block itself, not its item: an item icon cannot tell a top slab from
+                // a bottom one, or a wall sign from a standing one.
+                // Clipped to its cell: a banner or a tall form must not spill over its neighbours.
+                context.enableScissor(cellX + 1, cellY + 1, cellX + CELL - 1, cellY + CELL - 1);
+                BlockFormRenderer.renderInGui(context, variant.form().blockState(), cellX, cellY, CELL);
+                context.disableScissor();
             }
         }
 
@@ -781,8 +925,12 @@ public final class FormPickerScreen extends Screen {
     }
 
     private void renderFooter(DrawContext context) {
+        // An empty favourites tab is not a failed search, it is a tab nobody has filled in yet — so it
+        // says how to fill it rather than reporting that nothing matched a query there is no box for.
         Text hint = this.visible.isEmpty()
-                ? Text.translatable("screen.cataclysm.form_picker.empty")
+                ? Text.translatable(this.tab == Tab.FAVOURITES
+                        ? "screen.cataclysm.form_picker.no_favourites"
+                        : "screen.cataclysm.form_picker.empty")
                 : Text.translatable("screen.cataclysm.form_picker.hint", this.visible.size());
 
         context.drawCenteredTextWithShadow(this.textRenderer, hint,
@@ -790,10 +938,10 @@ public final class FormPickerScreen extends Screen {
     }
 
     private void renderHoverTooltip(DrawContext context, int mouseX, int mouseY) {
-        // Inside the popup the useful label is the variant's, not the mob's.
-        MorphVariants.Variant variant = variantAt(mouseX, mouseY);
+        // Inside the popup the useful label is the variant's, not the row's.
+        FormCatalog.Entry variant = variantAt(mouseX, mouseY);
         if (variant != null) {
-            context.drawTooltip(this.textRenderer, List.of(Text.literal(variant.name())), mouseX, mouseY);
+            context.drawTooltip(this.textRenderer, List.of(variant.name()), mouseX, mouseY);
             return;
         }
 
@@ -813,6 +961,41 @@ public final class FormPickerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // An open menu owns the next click wherever it lands: on it, act; anywhere else, dismiss and
+        // let nothing else happen. Dismissing and picking in one click is how you pick by accident.
+        if (this.context != null) {
+            if (button == 0 && this.context.contains(mouseX, mouseY)) {
+                MorphFavourites.toggle(this.context.favourite());
+                this.context = null;
+
+                if (this.client != null) {
+                    this.client.getSoundManager().play(
+                            PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                }
+
+                // The tab it changes is the one that shows it, so rebuild while it is open.
+                if (this.tab == Tab.FAVOURITES) refilter();
+                return true;
+            }
+
+            this.context = null;
+            return true;
+        }
+
+        if (button == 1) {
+            FormCatalog.Entry variant = variantAt((int) mouseX, (int) mouseY);
+            if (variant != null && this.variantSource != null) {
+                openContext((int) mouseX, (int) mouseY, MorphFavourites.Favourite.of(variant.form()));
+                return true;
+            }
+
+            FormCatalog.Entry rightClicked = entryAt((int) mouseX, (int) mouseY);
+            if (rightClicked != null) {
+                openContext((int) mouseX, (int) mouseY, favouriteOf(rightClicked));
+                return true;
+            }
+        }
+
         if (button == 0) {
             Tab clickedTab = tabAt((int) mouseX, (int) mouseY);
             if (clickedTab != null) {
@@ -821,10 +1004,9 @@ public final class FormPickerScreen extends Screen {
             }
 
             // The popup is drawn over the grid, so it gets first refusal on the click.
-            MorphVariants.Variant variant = variantAt((int) mouseX, (int) mouseY);
+            FormCatalog.Entry variant = variantAt((int) mouseX, (int) mouseY);
             if (variant != null && this.variantSource != null) {
-                pickForm(MorphState.ofEntity(this.variantSource.form().entityType(), variant.key()),
-                        Text.literal(variant.name() + " " + this.variantSource.name().getString()));
+                pickForm(variant.form(), variant.name());
                 return true;
             }
 
@@ -853,6 +1035,37 @@ public final class FormPickerScreen extends Screen {
      */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // A menu is the innermost thing on screen, so it is the first thing Escape should close.
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && this.context != null) {
+            this.context = null;
+            return true;
+        }
+
+        // The key that opened this closes it, and so does the one that opens the inventory — both
+        // are "put this menu away" in every other context, and a picker you can only dismiss with
+        // Escape makes you learn a third answer to a question you already know.
+        //
+        // Suppressed while the search box has the caret, or the letters bound to those keys could
+        // not be typed into it. The box does not take focus on open, so this costs nothing until
+        // somebody clicks into it, and then it does exactly what they expect.
+        boolean typing = this.search != null && this.search.visible && this.search.isFocused();
+
+        if (!typing && this.client != null) {
+            KeyBinding secondary = PowerKeybindHandler.secondary();
+
+            if ((secondary != null && secondary.matchesKey(keyCode, scanCode))
+                    || this.client.options.inventoryKey.matchesKey(keyCode, scanCode)) {
+                // A context menu is the innermost thing on screen; put that away first, the way
+                // Escape does above, rather than closing the whole picker out from under it.
+                if (this.context != null) {
+                    this.context = null;
+                } else {
+                    this.close();
+                }
+                return true;
+            }
+        }
+
         if (keyCode == GLFW.GLFW_KEY_TAB) {
             Tab[] tabs = Tab.values();
             switchTab(tabs[(this.tab.ordinal() + 1) % tabs.length]);
@@ -945,10 +1158,60 @@ public final class FormPickerScreen extends Screen {
                 && mouseY >= this.gridY && mouseY < this.gridY + GRID_H;
     }
 
+    /**
+     * Opens the menu over whatever was right-clicked.
+     *
+     * <p>Nudged back inside the screen when it would hang off the right or bottom edge, which is what
+     * every other menu in the game does and what everybody expects a right-click menu to do.</p>
+     */
+    private void openContext(int mouseX, int mouseY, MorphFavourites.Favourite favourite) {
+        boolean starred = MorphFavourites.isStarred(favourite);
+        Text label = Text.translatable(starred
+                ? "screen.cataclysm.form_picker.unfavourite"
+                : "screen.cataclysm.form_picker.favourite");
+
+        int width = this.textRenderer.getWidth(label) + ContextMenu.PAD * 2;
+        int x = Math.min(mouseX, this.width - width - 1);
+        int y = Math.min(mouseY, this.height - ContextMenu.ROW_H - 1);
+
+        this.context = new ContextMenu(favourite, label, x, y, width);
+    }
+
+    /** What starring this row would remember. A player is remembered by name; see MorphFavourites. */
+    private static MorphFavourites.Favourite favouriteOf(FormCatalog.Entry entry) {
+        return entry.playerName() != null
+                ? MorphFavourites.Favourite.ofPlayer(entry.playerName(), entry.playerId())
+                : MorphFavourites.Favourite.of(entry.form());
+    }
+
+    private void renderContext(DrawContext context, int mouseX, int mouseY) {
+        if (this.context == null) return;
+
+        int x = this.context.x();
+        int y = this.context.y();
+        int w = this.context.width();
+
+        context.getMatrices().push();
+        context.getMatrices().translate(0.0F, 0.0F, POPUP_Z);
+
+        this.theme.raised(context, x, y, w, ContextMenu.ROW_H);
+
+        boolean hovered = this.context.contains(mouseX, mouseY);
+        context.drawTextWithShadow(this.textRenderer, this.context.label(),
+                x + ContextMenu.PAD, y + 3,
+                hovered ? this.theme.title() : this.theme.label());
+
+        context.getMatrices().pop();
+    }
+
     private void pick(FormCatalog.Entry entry) {
         PacketByteBuf buf = PacketByteBufs.create();
 
         if (entry.playerName() != null) {
+            // Start the skin downloading now, on the way out of the menu, instead of when the change
+            // begins. See PlayerFormPreview#preload for why browsing did not already do this.
+            PlayerFormPreview.preload(entry.playerId(), entry.playerName());
+
             // A name, not a form: the server resolves it to a profile. See that packet's javadoc
             // for why the client is not allowed to decide the name-to-uuid pairing.
             buf.writeString(entry.playerName());

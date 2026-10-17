@@ -53,10 +53,36 @@ public interface CharacterPower {
     }
 
     /**
+     * The texture for the secondary action's own container on the spell hotbar, or null.
+     *
+     * <p>With one, the power's slot is drawn as <b>two</b> containers side by side: this icon on the
+     * secondary key, then the spell's own icon on the primary. A power that is really two actions
+     * then looks like two. It is only a drawing. The secondary is still a keypress, nothing is cast
+     * and nothing gets a cooldown. Without one, the spell's icon carries both key hints, which suits
+     * a power whose secondary does little or nothing.</p>
+     */
+    @Nullable
+    default Identifier secondaryIcon() {
+        return null;
+    }
+
+    /**
      * The power's main action — fired by casting {@link #spellId()}, and by the primary power key
      * for powers that declare no spell.
      */
     void onPrimary(ServerPlayerEntity player);
+
+    /**
+     * The primary button, with how long it was held before being let go.
+     *
+     * <p>Defaulted so a power that does not care about the hold does not have to say so. The hold is
+     * measured client-side and is not to be trusted: whoever uses it clamps it.</p>
+     *
+     * @param heldTicks ticks the key was down, zero for a press too short to span a tick
+     */
+    default void onPrimary(ServerPlayerEntity player, int heldTicks) {
+        onPrimary(player);
+    }
 
     /**
      * The second power key. Empty by default: a power with nothing to put here is the common case,

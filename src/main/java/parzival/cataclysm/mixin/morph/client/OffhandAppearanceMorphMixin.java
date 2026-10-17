@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphLoadout;
 import parzival.cataclysm.morph.MorphState;
-import parzival.cataclysm.morph.client.render.MorphFormOverride;
-import parzival.cataclysm.morph.client.render.MorphRenderContext;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 
 /**
  * The borrowed off-hand item, for appearance and nothing else.
@@ -23,7 +22,7 @@ import parzival.cataclysm.morph.client.render.MorphRenderContext;
  * item made one press of F overwrite the real one and duplicate the borrowed one into the main hand.
  * <b>A slot that is written as well as read cannot be lied to.</b></p>
  *
- * <p>So this is client-only and bracketed by {@link MorphRenderContext}: it answers only while a body is
+ * <p>So this is client-only and bracketed by {@code MorphRenderScopes}: it answers only while a body is
  * actually being drawn, which is the one moment nothing is going to write the result back. Outside that
  * — the hotbar widget, the inventory screen, Spell Engine asking what is equipped, and every hand swap —
  * the wearer's own item is returned, because it is genuinely still theirs.</p>
@@ -35,10 +34,10 @@ public abstract class OffhandAppearanceMorphMixin {
     private void cataclysm$borrowedOffhandAppearance(EquipmentSlot slot,
                                                      CallbackInfoReturnable<ItemStack> cir) {
         if (slot != EquipmentSlot.OFFHAND) return;
-        if (!MorphRenderContext.isRendering()) return;
+        if (!MorphRenderScopes.isRendering()) return;
         if (!(this instanceof MorphHolder holder)) return;
 
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
 
         if (state.kind() != MorphState.Kind.PLAYER || state.profile() == null) return;

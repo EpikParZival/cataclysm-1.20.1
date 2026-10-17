@@ -13,7 +13,7 @@ import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphLoadout;
 import parzival.cataclysm.morph.MorphState;
 import parzival.cataclysm.morph.client.render.BorrowedTrinketComponent;
-import parzival.cataclysm.morph.client.render.MorphFormOverride;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 
 /**
  * Draws the imitated player's trinkets — and their artifacts — on a disguise.
@@ -55,7 +55,7 @@ public class TrinketFeatureRendererMorphMixin {
             net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light,
             LivingEntity entity, float f, float g, float h, float j, float k, float l,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        parzival.cataclysm.morph.client.render.MorphGearContext.pushTrinket();
+        parzival.cataclysm.morph.client.render.MorphRenderScopes.pushTrinket();
     }
 
     @org.spongepowered.asm.mixin.injection.Inject(method = "render", at = @At("RETURN"))
@@ -64,7 +64,7 @@ public class TrinketFeatureRendererMorphMixin {
             net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light,
             LivingEntity entity, float f, float g, float h, float j, float k, float l,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        parzival.cataclysm.morph.client.render.MorphGearContext.popTrinket();
+        parzival.cataclysm.morph.client.render.MorphRenderScopes.popTrinket();
     }
 
     @Redirect(
@@ -78,7 +78,7 @@ public class TrinketFeatureRendererMorphMixin {
 
         if (!(entity instanceof PlayerEntity player) || !(player instanceof MorphHolder holder)) return own;
 
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
         if (state.kind() != MorphState.Kind.PLAYER || state.profile() == null) return own;
 

@@ -16,6 +16,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.resource.Resource;
 import net.minecraft.resource.ResourceManager;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
@@ -78,11 +80,71 @@ public final class MorphVariantDefinitions {
                         load(manager);
                     }
                 });
+
+        // A reload changes what every connected client should be offering, and nothing else will
+        // tell them. Also covers the server's own first load, harmlessly: nobody is connected yet.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(
+                (server, resourceManager, success) -> MorphNetworking.broadcastVariants(server));
     }
 
     /** The pack-defined variants for this mob, or null to fall back to derivation. */
     public static List<MorphVariants.Variant> forEntity(Identifier entityId) {
         return DEFINED.get(entityId);
+    }
+
+    /**
+     * Everything loaded, for sending to a client.
+     *
+     * <p><b>Why this has to be sent at all.</b> These are datapack files, so they load through
+     * {@code ResourceType.SERVER_DATA} — and on a dedicated server that resource manager exists only
+     * on the server. The client ran the same reload listener against its own resources, found nothing,
+     * and drew a picker with no variants on it. In single-player the two halves share a JVM and the
+     * map is simply already full, which is exactly why this worked everywhere it was tested and
+     * nowhere it was played.</p>
+     *
+     * <p>Only pack-defined variants travel. The derived ones — a sheep's colours, a villager's
+     * professions — are computed from a probe, which both sides can do for themselves.</p>
+     */
+    public static PacketByteBuf write() {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeVarInt(DEFINED.size());
+
+        DEFINED.forEach((mob, variants) -> {
+            buf.writeIdentifier(mob);
+            buf.writeVarInt(variants.size());
+
+            for (MorphVariants.Variant variant : variants) {
+                buf.writeString(variant.key());
+                buf.writeString(variant.name());
+                buf.writeNbt(variant.value() instanceof NbtCompound nbt ? nbt : new NbtCompound());
+            }
+        });
+
+        return buf;
+    }
+
+    /** The server's definitions, replacing whatever this client had. */
+    public static void read(PacketByteBuf buf) {
+        Map<Identifier, List<MorphVariants.Variant>> received = new HashMap<>();
+
+        int mobs = buf.readVarInt();
+        for (int i = 0; i < mobs; i++) {
+            Identifier mob = buf.readIdentifier();
+            int count = buf.readVarInt();
+
+            List<MorphVariants.Variant> variants = new ArrayList<>(count);
+            for (int v = 0; v < count; v++) {
+                String key = buf.readString();
+                String name = buf.readString();
+                variants.add(new MorphVariants.Variant(key, name, buf.readNbt()));
+            }
+
+            received.put(mob, variants);
+        }
+
+        DEFINED.clear();
+        DEFINED.putAll(received);
+        MorphVariants.invalidate();
     }
 
     private static void load(ResourceManager manager) {

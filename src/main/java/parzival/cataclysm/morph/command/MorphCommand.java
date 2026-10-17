@@ -88,6 +88,15 @@ public final class MorphCommand {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) return 0;
 
+        // A character before an online player, so `/morph player Grand` puts on the character rather than
+        // failing for want of an account by that name. See CharacterFaces.
+        java.util.Optional<String> character =
+                parzival.cataclysm.character.CharacterFaces.canonicalKey(name);
+        if (character.isPresent()) {
+            return applyAndReport(source, player, MorphState.ofPlayer(
+                    parzival.cataclysm.character.CharacterFaces.profile(character.get())));
+        }
+
         ServerPlayerEntity target = source.getServer().getPlayerManager().getPlayer(name);
         if (target == null) {
             source.sendError(Text.literal("No online player named '" + name + "'."));
@@ -101,6 +110,13 @@ public final class MorphCommand {
     private static int morphBlock(ServerCommandSource source, Block block) {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) return 0;
+
+        // Same rule as the menu, operators included: an invisible block is not a disguise.
+        if (!MorphTargets.isAllowed(block.getDefaultState())) {
+            source.sendError(Text.literal(block.getName().getString()
+                    + " can't be worn: nothing would be drawn, so you would just be invisible."));
+            return 0;
+        }
 
         return applyAndReport(source, player, MorphState.ofBlock(block.getDefaultState()));
     }

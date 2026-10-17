@@ -16,8 +16,7 @@ import parzival.cataclysm.Cataclysm;
  * Everything else the server works out for itself: the selected slot off its own inventory copy,
  * the power off {@link PowerSlots}, the character off the equipped book. A client can therefore ask
  * for "primary" and only ever get the primary of a power it genuinely has, on the slot it genuinely
- * has selected. Same rule as {@code MorphNetworking.MORPH_TRAIT_ACTIVATE}, and for the same reason:
- * an id on the wire is an id somebody can forge.</p>
+ * has selected. An id on the wire is an id somebody can forge.</p>
  *
  * <p>Not tracked data, for the reason spelled out at length in {@code MorphNetworking} — positional
  * entity-data ids only agree when both sides load the same mods, and this client and server do
@@ -50,9 +49,13 @@ public final class PowerNetworking {
             // read into server.execute would be reading freed memory.
             byte button = buf.readByte();
 
+            // How long the key was held. Client-measured and therefore a request rather than a fact;
+            // whoever acts on it clamps it. See MorphTransition#ofHeld.
+            int heldTicks = buf.readVarInt();
+
             server.execute(() -> PowerSlots.resolve(player).ifPresent(power -> {
                 switch (button) {
-                    case BUTTON_PRIMARY -> power.onPrimary(player);
+                    case BUTTON_PRIMARY -> power.onPrimary(player, heldTicks);
                     case BUTTON_SECONDARY -> power.onSecondary(player);
                     default -> { }
                 }

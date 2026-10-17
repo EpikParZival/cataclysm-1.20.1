@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import parzival.cataclysm.hurling.HurlingBackSlotHelper;
 
-import parzival.cataclysm.morph.client.render.MorphGearContext;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 
 @Mixin(value = BackWeaponFeatureRenderer.class, remap = false)
 public abstract class DisabledArsenalBackWeaponFeatureRendererMixin {
@@ -37,7 +37,7 @@ public abstract class DisabledArsenalBackWeaponFeatureRendererMixin {
         // tell it from a held item: both are item models on the block atlas. They move for
         // different reasons — a held weapon follows the arm, this one is nudged clear of a cape —
         // so the rim has to fire on different conditions for each.
-        MorphGearContext.pushBackMounted();
+        MorphRenderScopes.pushBackMounted();
     }
 
     @Inject(method = "render", at = @At("RETURN"), require = 0)
@@ -54,6 +54,6 @@ public abstract class DisabledArsenalBackWeaponFeatureRendererMixin {
             float headPitch,
             CallbackInfo ci
     ) {
-        MorphGearContext.popBackMounted();
+        MorphRenderScopes.popBackMounted();
     }
 }

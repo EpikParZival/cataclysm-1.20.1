@@ -4,9 +4,6 @@ import java.util.Optional;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
 import net.minecraft.util.Identifier;
-import parzival.cataclysm.mixin.morph.client.MultiPhaseAccessor;
-import parzival.cataclysm.mixin.morph.client.MultiPhaseParametersAccessor;
-import parzival.cataclysm.mixin.morph.client.TextureBaseAccessor;
 
 /**
  * Answers which texture a {@link RenderLayer} draws with, and whether that texture is an atlas.
@@ -28,13 +25,9 @@ public final class RenderLayerTextures {
     public static Optional<Identifier> of(RenderLayer layer) {
         if (!(layer instanceof RenderLayer.MultiPhase multiPhase)) return Optional.empty();
 
-        RenderLayer.MultiPhaseParameters phases =
-                ((MultiPhaseAccessor) (Object) multiPhase).cataclysm$getPhases();
-
-        RenderPhase.TextureBase texture =
-                ((MultiPhaseParametersAccessor) (Object) phases).cataclysm$getTexture();
-
-        return ((TextureBaseAccessor) texture).cataclysm$getId();
+        RenderLayer.MultiPhaseParameters phases = multiPhase.phases;
+        RenderPhase.TextureBase texture = phases.texture;
+        return texture.getId();
     }
 
     /**
@@ -57,6 +50,30 @@ public final class RenderLayerTextures {
      * Arsenal's back-slot weapon is. Unlike that weapon they carry textures of their own, so they
      * need no context flag to be recognised.</p>
      */
+    /**
+     * Whether this layer draws a cape.
+     *
+     * <p>Separate from {@link #isBackMounted} even though a cape is back-mounted, because the two
+     * answer different questions. Back-mounted asks "is this displaced when a cape appears", which is
+     * about the <em>weapon</em>. This asks "is this the cape", which is about whether the cape itself
+     * changed — and it changed whenever the two forms wear different ones, which has nothing to do
+     * with what is slung behind it.</p>
+     *
+     * <p>Vanilla registers a downloaded cape under {@code capes/<hash>}, which is what this matches.
+     * A cape supplied by a cosmetics mod carries that mod's own path and is not recognised here.</p>
+     */
+    /**
+     * The entity shadow's own layer. It shares the body's vertex format, which is why it needs naming:
+     * anything that wraps every entity-format layer wraps this one too, and clips or lights the ground.
+     */
+    public static boolean isShadow(RenderLayer layer) {
+        return of(layer).map(id -> id.getPath().equals("textures/misc/shadow.png")).orElse(false);
+    }
+
+    public static boolean isCape(RenderLayer layer) {
+        return of(layer).map(id -> id.getPath().startsWith("capes/")).orElse(false);
+    }
+
     public static boolean isBackMounted(RenderLayer layer) {
         return of(layer).map(id -> {
             String path = id.getPath();

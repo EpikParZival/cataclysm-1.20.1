@@ -9,38 +9,40 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.CrossbowUser;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.entity.mob.GhastEntity;
 import net.minecraft.entity.mob.IllagerEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.RavagerEntity;
+import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.passive.SnifferEntity;
+import net.minecraft.entity.passive.StriderEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.math.MathHelper;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.mixin.morph.client.CreeperFuseAccessor;
-import parzival.cataclysm.mixin.morph.client.LimbAnimatorAccessor;
-import parzival.cataclysm.mixin.morph.client.LivingEntityLeanAccessor;
-import parzival.cataclysm.mixin.morph.client.LivingEntityUseAccessor;
-import parzival.cataclysm.mixin.morph.client.RavagerAttackAccessor;
 import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphLoadout;
 import parzival.cataclysm.morph.MorphNetworking;
 import parzival.cataclysm.morph.MorphState;
 import parzival.cataclysm.morph.MorphTransition;
 import parzival.cataclysm.morph.MorphVariants;
-import parzival.cataclysm.morph.client.render.MorphFormOverride;
-import parzival.cataclysm.morph.illusion.MorphIllusions;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 
 /**
  * Client half of the morph system: receives sync packets and owns the proxy entities the renderer
@@ -51,23 +53,38 @@ import parzival.cataclysm.morph.illusion.MorphIllusions;
  */
 public final class ClientMorphs {
 
-    /** Proxy entity per morphed player, rebuilt only when their form actually changes. */
-    private static final Map<UUID, Entity> PROXIES = new HashMap<>();
+    /**
+     * Proxy entity per player <em>and form</em>, rebuilt only when that form is first asked for.
+     *
+     * <p><b>Per form, and it has to be.</b> There was one slot per player, on the reasoning that a
+     * player wears one form — which is true right up until they change from one mob into another. A
+     * crossfade draws both ends in the same frame, so the single slot was asked for a wolf, rebuilt as
+     * a cat, asked for the wolf again, rebuilt again: two fresh entities every frame, each with no
+     * animation state, which is what the violent flickering was. Changing between a mob and a player
+     * never showed it, because a player form needs no proxy and so only ever asked once.</p>
+     */
+    private static final Map<ProxyKey, Entity> PROXIES = new HashMap<>();
 
-    /** What each proxy was built for, so a form change can be detected. */
-    private static final Map<UUID, MorphState> PROXY_FORMS = new HashMap<>();
+    /** Which body belongs to whom. See {@link #PROXIES}. */
+    private record ProxyKey(UUID player, MorphState form) {}
 
-    /** Entity id → world tick the creeper fuse was lit, so the swell can be driven from elapsed time. */
-    private static final Map<Integer, Long> FUSE_START_TICK = new HashMap<>();
+    /** Entity ids of chest forms somebody is looking into, so their lid is up. */
+    private static final Set<Integer> LID_OPEN = new HashSet<>();
 
-    /** Entity ids of sheep morphs currently shorn. */
-    private static final Set<Integer> SHEARED = new HashSet<>();
+    /** Entity id → world tick a TNT form's fuse was lit, so its flashing can be counted down. */
+    private static final Map<Integer, Long> PRIMED_SINCE = new HashMap<>();
 
-    /** Entity ids of ghast morphs mid-wind-up, which swaps them to the shooting face. */
-    private static final Set<Integer> SHOOTING = new HashSet<>();
+    /**
+     * When each lying morph lay down, by world tick. See {@code MorphResting}.
+     *
+     * <p>A moment rather than a flag, because settling is an animation: vanilla eases a cat into its
+     * curl over about seven ticks and a proxy ticks nothing, so the progress is recomputed from the
+     * clock.</p>
+     */
+    private static final Map<Integer, Long> LYING_SINCE = new HashMap<>();
 
-    /** Entity id → world tick a sniffer started searching, so its animation can be walked through. */
-    private static final Map<Integer, Long> SNIFF_START_TICK = new HashMap<>();
+    /** Vanilla's own step per tick, from {@code CatEntity#updateSleepAnimation}. */
+    private static final float SETTLE_PER_TICK = 0.15F;
 
     /** Entity id → the age its dragon trail was last advanced at, so it advances once per tick. */
     private static final Map<Integer, Integer> DRAGON_LAST_AGE = new HashMap<>();
@@ -92,11 +109,32 @@ public final class ClientMorphs {
     private ClientMorphs() {}
 
     public static void register() {
+        // Every face in use on the server, for the tab list's heads.
+        ClientDisguises.register();
+
+        // The characters and the skins to draw them with — the one kind of face this client cannot
+        // look up for itself, because its uuid is not one Mojang ever issued.
+        ClientCharacterFaces.register();
+
+        // A face somebody has chosen but is not wearing yet. It changes nothing on this client
+        // and is allowed to be missed — its whole purpose is to start the download early, so it does
+        // not even wait for the entity to exist.
+        ClientPlayNetworking.registerGlobalReceiver(MorphNetworking.MORPH_PRELOAD, (client, handler, buf, sender) -> {
+            buf.readVarInt();
+            MorphState chosen = MorphState.read(buf);
+            client.execute(() -> MorphSkins.becoming(chosen));
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(MorphNetworking.MORPH_SYNC, (client, handler, buf, sender) -> {
             int entityId = buf.readVarInt();
             MorphState state = MorphState.read(buf);
 
             client.execute(() -> {
+                // Before anything else, and whether or not the entity is here yet: this is the
+                // earliest moment this client knows the face exists, and the download wants every
+                // millisecond it can get.
+                MorphSkins.becoming(state);
+
                 PlayerEntity player = resolve(entityId);
                 if (player == null) {
                     // The entity isn't here yet — hold the form and try again shortly.
@@ -129,7 +167,7 @@ public final class ClientMorphs {
                 if (entry.getValue().ticksLeft() <= 0) {
                     // Says out loud what used to happen in silence: this client will show a plain
                     // player where everyone else sees a mob, and nothing will correct it.
-                    Cataclysm.LOGGER.warn("[Morph] Gave up applying {} to entity {} — it never appeared",
+                    Cataclysm.LOGGER.warn("[Morph] Gave up applying {} to entity {}, it never appeared",
                             entry.getValue().state(), entry.getKey());
                     return true;
                 }
@@ -147,9 +185,17 @@ public final class ClientMorphs {
             MorphTransition transition = MorphTransition.read(buf);
 
             client.execute(() -> {
+                // Both ends, because a transformation draws both and either may be a face this
+                // client has never seen — but only the destination is read afresh. The form being
+                // left keeps the face it was already wearing, or it changes skin halfway through
+                // dissolving. See MorphSkins#becoming.
+                MorphSkins.warm(transition.from());
+                MorphSkins.becoming(transition.to());
+
                 PlayerEntity player = resolve(entityId);
                 if (player instanceof MorphHolder holder) {
                     holder.cataclysm$setTransition(transition);
+
                 }
             });
         });
@@ -165,8 +211,14 @@ public final class ClientMorphs {
                 if (!transition.isRunning()) continue;
 
                 transition.advance();
+                // The box is blended across the change and is only rebuilt when asked for. The
+                // server does the same in tickTransitions; both sides have to, because both draw
+                // and collide against their own copy.
+                parzival.cataclysm.morph.MorphManager.resize(player);
+
                 if (!transition.isRunning()) {
                     holder.cataclysm$setTransition(MorphTransition.NONE);
+                    parzival.cataclysm.morph.MorphManager.resize(player);
                 }
             }
         });
@@ -193,36 +245,41 @@ public final class ClientMorphs {
                     });
                 });
 
+        ClientPlayNetworking.registerGlobalReceiver(MorphNetworking.MORPH_VARIANTS,
+                (client, handler, buf, sender) -> {
+                    // Read on the network thread: a PacketByteBuf is not valid once this returns.
+                    net.minecraft.network.PacketByteBuf copy =
+                            new net.minecraft.network.PacketByteBuf(buf.copy());
+                    client.execute(() -> parzival.cataclysm.morph.MorphVariantDefinitions.read(copy));
+                });
+
         ClientPlayNetworking.registerGlobalReceiver(MorphNetworking.MORPH_ILLUSION, (client, handler, buf, sender) -> {
             int entityId = buf.readVarInt();
             byte illusion = buf.readByte();
             boolean active = buf.readBoolean();
 
             client.execute(() -> {
-                if (illusion == MorphNetworking.ILLUSION_FUSE) {
+                if (illusion == MorphNetworking.ILLUSION_LYING) {
                     if (active) {
-                        FUSE_START_TICK.put(entityId, client.world == null ? 0L : client.world.getTime());
+                        LYING_SINCE.putIfAbsent(entityId,
+                                client.world == null ? 0L : client.world.getTime());
                     } else {
-                        FUSE_START_TICK.remove(entityId);
+                        LYING_SINCE.remove(entityId);
                     }
-                } else if (illusion == MorphNetworking.ILLUSION_SHEARED) {
+                } else if (illusion == MorphNetworking.ILLUSION_LID_OPEN) {
                     if (active) {
-                        SHEARED.add(entityId);
+                        LID_OPEN.add(entityId);
                     } else {
-                        SHEARED.remove(entityId);
+                        LID_OPEN.remove(entityId);
                     }
-                } else if (illusion == MorphNetworking.ILLUSION_SHOOTING) {
+                } else if (illusion == MorphNetworking.ILLUSION_PRIMED) {
                     if (active) {
-                        SHOOTING.add(entityId);
+                        PRIMED_SINCE.put(entityId, client.world == null ? 0L : client.world.getTime());
                     } else {
-                        SHOOTING.remove(entityId);
+                        PRIMED_SINCE.remove(entityId);
                     }
-                } else if (illusion == MorphNetworking.ILLUSION_SNIFFING) {
-                    if (active) {
-                        SNIFF_START_TICK.put(entityId, client.world == null ? 0L : client.world.getTime());
-                    } else {
-                        SNIFF_START_TICK.remove(entityId);
-                    }
+                } else if (illusion == MorphNetworking.ILLUSION_RUNG) {
+                    parzival.cataclysm.morph.client.render.BlockFormRenderer.ring(entityId);
                 }
             });
         });
@@ -230,6 +287,17 @@ public final class ClientMorphs {
         // Proxies hold a reference to the ClientWorld they were built in. Leaving a world without
         // dropping them would hand the renderer entities belonging to a world that no longer exists.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+    }
+
+    /** Whether somebody is looking inside this player's chest form, so its lid is up. */
+    public static boolean isLidOpen(int entityId) {
+        return LID_OPEN.contains(entityId);
+    }
+
+    /** How many ticks ago this player's TNT form was lit, or -1 if it is not. */
+    public static long primedFor(int entityId, net.minecraft.world.World world) {
+        Long since = PRIMED_SINCE.get(entityId);
+        return since == null ? -1L : Math.max(0L, world.getTime() - since);
     }
 
     private static PlayerEntity resolve(int entityId) {
@@ -255,7 +323,7 @@ public final class ClientMorphs {
             }
             // Same reason as the server side: without this the client keeps colliding with the old
             // box until something else forces a pose change.
-            player.calculateDimensions();
+            parzival.cataclysm.morph.MorphManager.resize(player);
         }
 
         discardProxy(player.getUuid());
@@ -277,13 +345,17 @@ public final class ClientMorphs {
 
     public static void clear() {
         MorphSkins.clear();
+        ClientDisguises.clear();
+        ClientCharacterFaces.clear();
+        parzival.cataclysm.morph.client.render.MorphTransitionRenderer.forget();
         LOADOUTS.clear();
         PROXIES.clear();
-        PROXY_FORMS.clear();
-        FUSE_START_TICK.clear();
-        SHEARED.clear();
-        SHOOTING.clear();
-        SNIFF_START_TICK.clear();
+        LID_OPEN.clear();
+        PRIMED_SINCE.clear();
+        LYING_SINCE.clear();
+        // Traits are cached per entity type and two of them now come from tags, which belong to the
+        // server that was just left. The next one may answer differently.
+        parzival.cataclysm.morph.MorphTraits.invalidate();
         DRAGON_LAST_AGE.clear();
         PENDING.clear();
         // Measured off models, which a resource reload can replace.
@@ -291,8 +363,7 @@ public final class ClientMorphs {
     }
 
     private static void discardProxy(UUID playerId) {
-        PROXIES.remove(playerId);
-        PROXY_FORMS.remove(playerId);
+        PROXIES.keySet().removeIf(key -> key.player().equals(playerId));
     }
 
     /**
@@ -312,24 +383,43 @@ public final class ClientMorphs {
             return null;
         }
 
-        Entity cached = PROXIES.get(id);
+        ProxyKey key = new ProxyKey(id, state);
+
+        Entity cached = PROXIES.get(key);
         // The world check catches a dimension change, which replaces the ClientWorld without ever
         // changing the form — a proxy still pointing at the old world would light and shadow itself
         // from terrain that is no longer loaded.
-        if (cached != null
-                && state.equals(PROXY_FORMS.get(id))
-                && cached.getWorld() == MinecraftClient.getInstance().world) {
+        if (cached != null && cached.getWorld() == MinecraftClient.getInstance().world) {
             return cached;
         }
 
-        Entity built = build(state);
+        // Building is rare — once per form — so this is where the old bodies are swept up rather than
+        // in the frame loop. A player needs the form they are wearing and, mid-change, the one they
+        // are leaving; anything else is a body nobody will ask for again.
+        PROXIES.keySet().removeIf(other -> other.player().equals(id) && !wanted(player, other.form()));
+
+        Entity built = build(id, state);
         if (built == null) {
             return null;
         }
 
-        PROXIES.put(id, built);
-        PROXY_FORMS.put(id, state);
+        PROXIES.put(key, built);
         return built;
+    }
+
+    /**
+     * Whether this player still has any use for a body of this form.
+     *
+     * <p>The one they are wearing, and the one they are leaving while a change is running — a
+     * crossfade needs both at once, which is the whole reason the cache is keyed by form.</p>
+     */
+    private static boolean wanted(PlayerEntity player, MorphState form) {
+        if (!(player instanceof MorphHolder holder)) return false;
+        if (form.equals(holder.cataclysm$getMorph())) return true;
+
+        MorphTransition transition = holder.cataclysm$getTransition();
+        return transition.isRunning()
+                && (form.equals(transition.from()) || form.equals(transition.to()));
     }
 
     /**
@@ -342,13 +432,13 @@ public final class ClientMorphs {
     public static PlayerEntity ownerOfProxy(Entity candidate) {
         if (candidate == null) return null;
 
-        for (Map.Entry<UUID, Entity> entry : PROXIES.entrySet()) {
+        for (Map.Entry<ProxyKey, Entity> entry : PROXIES.entrySet()) {
             if (entry.getValue() == candidate) {
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client.world == null) return null;
 
                 for (PlayerEntity player : client.world.getPlayers()) {
-                    if (player.getUuid().equals(entry.getKey())) {
+                    if (player.getUuid().equals(entry.getKey().player())) {
                         return player;
                     }
                 }
@@ -359,14 +449,43 @@ public final class ClientMorphs {
         return null;
     }
 
-    private static Entity build(MorphState state) {
+    private static Entity build(UUID wearer, MorphState state) {
         ClientWorld world = MinecraftClient.getInstance().world;
         if (world == null) return null;
 
-        return switch (state.kind()) {
+        Entity proxy = switch (state.kind()) {
             case ENTITY -> withVariant(state.entityType().create(world), state, world);
             case PLAYER, BLOCK, NONE -> null;
         };
+
+        if (proxy != null) {
+            proxy.setUuid(proxyUuid(wearer, state));
+        }
+
+        return proxy;
+    }
+
+    /**
+     * A proxy's identity, derived rather than rolled.
+     *
+     * <p>A fresh entity is given a random UUID, and a surprising amount of what a mob <em>looks
+     * like</em> is decided from that number by other mods. Entity Texture Features picks a random
+     * skin from it; Effective renders half of all allays gold on {@code getUuid().hashCode() % 2}.
+     * A proxy is rebuilt whenever the form changes, the dimension changes or the client restarts, so
+     * with a random UUID your allay was gold on Tuesday and white on Wednesday, and your ETF-skinned
+     * cow was a different cow every time — which is not a variant system misbehaving, it is us
+     * handing those mods a new coin to flip.</p>
+     *
+     * <p>Hashing the wearer and the form instead makes it stable: the same player in the same form
+     * gets the same body every session, two players in that form get different ones, and none of it
+     * requires knowing which mods are installed or what they read. Nothing is claimed to be a
+     * variant — there is no such allay on the server and the picker rightly does not offer one — it
+     * simply stops changing its mind.</p>
+     */
+    private static UUID proxyUuid(UUID wearer, MorphState state) {
+        return UUID.nameUUIDFromBytes(
+                ("cataclysm:morph-proxy/" + wearer + "/" + state)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**
@@ -414,7 +533,7 @@ public final class ClientMorphs {
         // Mid-transformation the same player is drawn twice, once as each form, and the wearer's
         // own state is a single value — so without this both passes borrowed the same face and a
         // player-to-player change read as an instant swap with no crossfade at all.
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
 
         return state.kind() == MorphState.Kind.PLAYER ? state.profile() : null;
@@ -450,6 +569,15 @@ public final class ClientMorphs {
         proxy.setVelocity(player.getVelocity());
         proxy.setOnGround(player.isOnGround());
         proxy.age = player.age;
+        // Flames are drawn by the dispatcher from the entity it was handed, and the entity it was
+        // handed is the proxy — so a burning zombie morph was alight in every way except the one
+        // anybody could see. The damage was always real.
+        //
+        // The FLAG, not the fire ticks. Copying the ticks was the first attempt and did nothing,
+        // because a client keeps no fire ticks: burning is a tracked flag on this side and the
+        // counter behind it only exists on the server. So the player's own ticks read zero and the
+        // proxy was handed a zero.
+        proxy.setOnFire(player.isOnFire());
 
         if (proxy instanceof LivingEntity living) {
             // A form with no head part is turned entirely by its body — a ghast, a slime, a shulker
@@ -460,22 +588,29 @@ public final class ClientMorphs {
             // player morph used to fall in here and get its body pinned to its head yaw — which
             // is why one moved like a mannequin: a real player's body lags the head and swings
             // round to catch up, and that lag is most of what makes walking read as a person.
-            boolean turnsWithBody = mobForm && !MorphEyes.hasHead(player);
-
-            living.bodyYaw = turnsWithBody ? player.headYaw : player.bodyYaw;
-            living.prevBodyYaw = turnsWithBody ? player.prevHeadYaw : player.prevBodyYaw;
+            // The body is the player's own, for every form.
+            //
+            // Vanilla already gives a player exactly the behaviour a mob has: turnHead keeps the body
+            // within 75 degrees of the head and only swings it round when you walk or when you look
+            // further than a neck allows. Copying that is the whole job.
+            //
+            // A headless form — a slime, a ghast — used to have its body pointed at the look direction
+            // instead, so that it faced where its wearer looked. That is what the stiffness was: the body
+            // tracking the mouse, with no neck to move first. A real slime turns its whole body when it
+            // travels and stares straight ahead otherwise, which is what it now does.
+            living.bodyYaw = player.bodyYaw;
+            living.prevBodyYaw = player.prevBodyYaw;
             living.headYaw = player.headYaw;
             living.prevHeadYaw = player.prevHeadYaw;
 
-            // All three limb fields are copied raw rather than through setSpeed, which shifts
-            // prevSpeed on every call and made the legs twitch once per tick. See
-            // LimbAnimatorAccessor — the whole of this method has to be idempotent, because it runs
-            // per frame against values that only change per tick.
-            LimbAnimatorAccessor target = (LimbAnimatorAccessor) (Object) living.limbAnimator;
-            LimbAnimatorAccessor source = (LimbAnimatorAccessor) (Object) player.limbAnimator;
-            target.cataclysm$setPos(source.cataclysm$getPos());
-            target.cataclysm$setSpeed(source.cataclysm$getSpeed());
-            target.cataclysm$setPrevSpeed(source.cataclysm$getPrevSpeed());
+            // All three limb fields are copied raw (opened in cataclysm.accesswidener). `pos` is what
+            // the limb angle comes from and has no setter, and setSpeed shifts prevSpeed on every
+            // call: run per frame against values that change per tick, that collapsed the swing part
+            // way through each tick and made the legs twitch. The whole of this method has to be
+            // idempotent, because it runs per frame against values that only change per tick.
+            living.limbAnimator.pos = player.limbAnimator.pos;
+            living.limbAnimator.speed = player.limbAnimator.speed;
+            living.limbAnimator.prevSpeed = player.limbAnimator.prevSpeed;
 
             living.handSwinging = player.handSwinging;
             living.handSwingTicks = player.handSwingTicks;
@@ -491,11 +626,10 @@ public final class ClientMorphs {
             // updateLeaningPitch() advances that from tickMovement, which a proxy never runs, so
             // every form swam bolt upright. Copied for all living forms, since a dolphin morph
             // wants the lean as much as a player one does.
-            LivingEntityLeanAccessor targetLean = (LivingEntityLeanAccessor) living;
-            LivingEntityLeanAccessor sourceLean = (LivingEntityLeanAccessor) player;
-            targetLean.cataclysm$setLeaningPitch(sourceLean.cataclysm$getLeaningPitch());
-            targetLean.cataclysm$setLastLeaningPitch(sourceLean.cataclysm$getLastLeaningPitch());
-            targetLean.cataclysm$setRoll(sourceLean.cataclysm$getRoll());
+            // roll is the elytra's lean, copied for the same reason.
+            living.leaningPitch = player.leaningPitch;
+            living.lastLeaningPitch = player.lastLeaningPitch;
+            living.roll = player.roll;
 
             // The flags the models actually branch on. isInSwimmingPose() is the pose, but plenty
             // of vanilla and modded model code asks isSwimming()/isSprinting() instead, and those
@@ -503,27 +637,17 @@ public final class ClientMorphs {
             living.setSwimming(player.isSwimming());
             living.setSprinting(player.isSprinting());
 
-            // A player form is drawn from its POSE, not from that flag: PlayerEntityModel reads
-            // isInSneakingPose(), which is getPose() == CROUCHING. Vanilla sets the pose in
-            // updatePose() during the entity tick and a proxy never ticks, so a sneaking player
-            // morph stood bolt upright while its wearer was visibly crouched. Copying the pose
-            // wholesale carries swimming, crawling, elytra and sleeping along with it.
+            // A form is drawn from its POSE as much as from any flag, and the proxy was never given
+            // one — the comment saying it was had outlived the line that did it. Copying the pose
+            // wholesale carries crouching, swimming, crawling, elytra and sleeping in one go, which
+            // is what makes a morph lie down when its wearer does: the Incapacitated mod, and every
+            // crawl mod, put the player into the swimming pose, and the flat body falls out of that
+            // for nothing. Vanilla sets the pose in updatePose() during the entity tick, which a
+            // proxy never runs.
+            living.setPose(player.getPose());
 
             syncEquipment(living, player);
             syncUsePose(living, player);
-        }
-
-        if (proxy instanceof CreeperEntity creeper) {
-            syncFuse(creeper, player);
-        }
-
-        if (proxy instanceof SheepEntity sheep) {
-            sheep.setSheared(SHEARED.contains(player.getId()));
-        }
-
-        // GhastEntityRenderer picks its texture off this, so the angry face is one flag.
-        if (proxy instanceof GhastEntity ghast) {
-            ghast.setShooting(SHOOTING.contains(player.getId()));
         }
 
         if (proxy instanceof EnderDragonEntity dragon) {
@@ -535,8 +659,73 @@ public final class ClientMorphs {
             return;
         }
 
+        if (proxy instanceof EndermanEntity enderman) {
+            enderman.setCarriedBlock(carriedBlock(player));
+        }
+
+        if (proxy instanceof IronGolemEntity golem) {
+            syncGolemSlam(golem, player);
+        }
+
+        // A strider out of the lava shivers and goes purple, and a strider in it does not. Vanilla
+        // sets this from its own tick, which a proxy never runs — so a strider morph walked out onto
+        // the shore and stayed cheerfully warm.
+        if (proxy instanceof StriderEntity strider) {
+            strider.setCold(!player.isInLava());
+        }
+
+        // An armour stand's base plate is drawn at (180 - bodyYaw) + yaw, so its own yaw is a
+        // *correction* applied on top of the body rather than a rotation of its own. Vanilla sets it
+        // to the stand's yaw, which cancels the body exactly and leaves the plate square to the world
+        // — right for a stand somebody placed, wrong for one that walks about.
+        //
+        // Three values, three results, all seen: the head yaw (what it used to get) turned the plate
+        // under a body that had not moved; the body yaw cancelled it into a plate that never turned at
+        // all; and zero leaves the plate with the body, which is the one that reads as a costume.
+        if (proxy instanceof ArmorStandEntity stand) {
+            stand.setYaw(0.0F);
+            stand.prevYaw = 0.0F;
+        }
+
         // Sneak settles the form — sitting, lying, puffing, whatever this mob does at rest.
-        MorphPoses.apply(proxy, player);
+        MorphPoses.apply(proxy, player, settling(player, tickDelta));
+    }
+
+    /**
+     * The block this player is holding, or null if they are not holding one.
+     *
+     * <p>The default state rather than anything cleverer: an item knows which block it places and
+     * nothing more, so a block placed from a hand loses its facing on the way in too.</p>
+     */
+    private static BlockState carriedBlock(PlayerEntity player) {
+        ItemStack held = player.getMainHandStack();
+        return held.getItem() instanceof BlockItem item ? item.getBlock().getDefaultState() : null;
+    }
+
+    // A taller form used to be lowered as it arrived, so that a bat turning back into a player hung
+    // from its head instead of sprouting from its feet. Removed on 2026-09-27 after three attempts,
+    // and the reasons are worth keeping so it is not tried a fourth time:
+    //
+    //   1. A server teleport at the swap was visible as a correction — the body grew upward and then
+    //      snapped down against the floor.
+    //   2. Spreading the move across the change turned the snap into a slow visible sink.
+    //   3. Doing it all on the first tick could only take the room that was free *then*, so a partial
+    //      drop left the rest owing and it tried again every tick for the length of the change. That
+    //      is what the twitching was. It also fired for every form that grew, not just the small
+    //      flying ones it was for.
+    //
+    // Whatever replaces it has to answer all three: the move must be complete before anything is
+    // drawn, it must be attempted once, and it must be scoped to the case it was asked for — a flying
+    // form of about two blocks or less, which should stay at the eye level it was hovering at rather
+    // than reach for the floor. It is a nicety, not a fix, which is why it is out rather than pending.
+
+    /** How far into lying down this morph is, 0 to 1. See {@code MorphPoses}. */
+    private static float settling(PlayerEntity player, float tickDelta) {
+        Long since = LYING_SINCE.get(player.getId());
+        if (since == null) return 0.0F;
+
+        float elapsed = player.getWorld().getTime() - since + tickDelta;
+        return MathHelper.clamp(elapsed * SETTLE_PER_TICK, 0.0F, 1.0F);
     }
 
     /**
@@ -583,31 +772,8 @@ public final class ClientMorphs {
         }
     }
 
-    /**
-     * Walks a sniffer proxy through its real search animation.
-     *
-     * <p>{@code startState} is public and drives the whole thing — the model's animation states are
-     * wired to it, so nothing needs animating by hand. Progress is recomputed from the world clock
-     * because a proxy never ticks, the same as the creeper's fuse.</p>
-     *
-     * <p>Handled here rather than in {@code MorphPoses} because a sniffer's rest pose and its dig
-     * are the same field: whichever was set last wins, so the dig has to take precedence and return
-     * before the pose code can overwrite it.</p>
-     */
+    /** A sniffer's rest: nose to the ground when settled, which is as close as one comes to lying down. */
     private static void syncSniffer(SnifferEntity proxy, PlayerEntity player) {
-        Long startedAt = SNIFF_START_TICK.get(player.getId());
-
-        if (startedAt != null) {
-            long elapsed = player.getWorld().getTime() - startedAt;
-            proxy.startState(
-                    elapsed < MorphIllusions.SNIFF_SEARCH_AT ? SnifferEntity.State.SNIFFING
-                    : elapsed < MorphIllusions.SNIFF_DIG_AT ? SnifferEntity.State.SEARCHING
-                    : elapsed < MorphIllusions.SNIFF_RISE_AT ? SnifferEntity.State.DIGGING
-                    : SnifferEntity.State.RISING);
-            return;
-        }
-
-        // Nose to the ground when settled, which is as close as a sniffer comes to lying down.
         proxy.startState(player.isSneaking() ? SnifferEntity.State.SCENTING : SnifferEntity.State.IDLING);
     }
 
@@ -623,9 +789,25 @@ public final class ClientMorphs {
      * <p>Armour goes across too. Renderers that have no armour layer — a creeper, a squid — simply
      * ignore it, so there is nothing to special-case.</p>
      */
+    /**
+     * Hands the form what the wearer is holding — and, for one form only, what they are wearing.
+     *
+     * <p><b>Armour is the tell.</b> Every biped mob in the game has an armour layer, so a zombie morph
+     * turned up in the wearer's own netherite and anybody who had seen them that morning knew exactly
+     * who it was. Hands are different: an item is a thing you are carrying rather than a thing you are,
+     * a mob can plausibly be holding anything, and hiding them would take the sword out of a skeleton's
+     * grip as well.</p>
+     *
+     * <p>The armour stand is the exception, and it is the whole reason the slot is passed at all: a
+     * stand's entire purpose is displaying a set of armour, so a stand that shows nothing is a stand
+     * with the joke taken out.</p>
+     */
     private static void syncEquipment(LivingEntity proxy, PlayerEntity player) {
+        boolean showsArmour = proxy instanceof ArmorStandEntity;
+
         for (EquipmentSlot slot : EQUIPMENT_SLOTS) {
-            proxy.equipStack(slot, player.getEquippedStack(slot));
+            boolean worn = slot.getType() == EquipmentSlot.Type.ARMOR;
+            proxy.equipStack(slot, worn && !showsArmour ? ItemStack.EMPTY : player.getEquippedStack(slot));
         }
     }
 
@@ -651,12 +833,14 @@ public final class ClientMorphs {
      * </ul>
      */
     private static void syncUsePose(LivingEntity proxy, PlayerEntity player) {
-        LivingEntityUseAccessor use = (LivingEntityUseAccessor) proxy;
-        TrackedData<Byte> flags = LivingEntityUseAccessor.cataclysm$livingFlags();
+        // Written directly: setCurrentHand skips the flags on the client, which is where a proxy
+        // lives. LIVING_FLAGS goes across whole, so using-item, off-hand-active and spin-attack cross
+        // in one assignment and a future flag needs no change here.
+        TrackedData<Byte> flags = LivingEntity.LIVING_FLAGS;
 
         proxy.getDataTracker().set(flags, player.getDataTracker().get(flags));
-        use.cataclysm$setActiveItemStack(player.getActiveItem());
-        use.cataclysm$setItemUseTimeLeft(player.getItemUseTimeLeft());
+        proxy.activeItemStack = player.getActiveItem();
+        proxy.itemUseTimeLeft = player.getItemUseTimeLeft();
 
         boolean usingItem = player.isUsingItem();
 
@@ -700,41 +884,39 @@ public final class ClientMorphs {
      * is reconstructed from the swing the player is actually playing: full at the start of the
      * swing, zero at the end.</p>
      */
+    /**
+     * Raises an iron golem morph's arms over its head and brings them down.
+     *
+     * <p>The ravager's problem exactly — see {@code syncRavagerCharge}. A golem's attack is both arms
+     * rather than one, driven from a countdown vanilla sets on a hit and decrements each tick, and a
+     * proxy runs neither. Rebuilt from the swing the player is actually playing.</p>
+     */
+    private static void syncGolemSlam(IronGolemEntity proxy, PlayerEntity player) {
+        int attackTicks = player.handSwinging
+                ? Math.round((1.0F - player.handSwingProgress) * GOLEM_ATTACK_TICKS)
+                : 0;
+
+        // The model slams from this countdown, which vanilla sets in tryAttack and ticks down; a proxy
+        // runs neither, so it is written from the player's swing.
+        proxy.attackTicksLeft = attackTicks;
+    }
+
     private static void syncRavagerCharge(RavagerEntity proxy, PlayerEntity player) {
         int attackTick = player.handSwinging
                 ? Math.round((1.0F - player.handSwingProgress) * RAVAGER_ATTACK_TICKS)
                 : 0;
 
-        ((RavagerAttackAccessor) proxy).cataclysm$setAttackTick(attackTick);
-    }
-
-    /**
-     * Drives a fusing creeper morph's swell and white flash.
-     *
-     * <p>The proxy is a real {@code CreeperEntity}, so vanilla's own fuse animation is already
-     * sitting there wired to two private fields — writing them is the entire illusion, and it looks
-     * exactly right because it is the same code path a real creeper uses. Nothing ticks a proxy, so
-     * the progress is recomputed from the world clock instead of being counted up.</p>
-     */
-    private static void syncFuse(CreeperEntity proxy, PlayerEntity player) {
-        Long litAt = FUSE_START_TICK.get(player.getId());
-        CreeperFuseAccessor fuse = (CreeperFuseAccessor) proxy;
-
-        if (litAt == null) {
-            fuse.cataclysm$setLastFuseTime(0);
-            fuse.cataclysm$setCurrentFuseTime(0);
-            return;
-        }
-
-        int elapsed = (int) Math.min(player.getWorld().getTime() - litAt, MorphIllusions.FUSE_TICKS);
-        fuse.cataclysm$setLastFuseTime(Math.max(elapsed - 1, 0));
-        fuse.cataclysm$setCurrentFuseTime(elapsed);
+        // The model's whole lunge runs from this countdown; see the golem's above.
+        proxy.attackTick = attackTick;
     }
 
     private static final EquipmentSlot[] EQUIPMENT_SLOTS = EquipmentSlot.values();
 
     /** What vanilla's {@code RavagerEntity#tryAttack} sets its attack countdown to. */
     private static final int RAVAGER_ATTACK_TICKS = 10;
+
+    /** What IronGolemEntity#tryAttack sets, and what its model counts down from. */
+    private static final int GOLEM_ATTACK_TICKS = 10;
 
     /**
      * How far a morph will tilt its head, in degrees.

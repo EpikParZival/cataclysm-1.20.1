@@ -25,8 +25,6 @@ import net.minecraft.village.VillagerProfession;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.mixin.morph.EntityVariantNbtInvoker;
-import parzival.cataclysm.mixin.morph.RegistriesRootAccessor;
 import parzival.cataclysm.mixin.morph.TropicalFishVariantInvoker;
 
 /**
@@ -155,7 +153,7 @@ public final class MorphVariants {
         }
 
         if (variant.value() instanceof NbtCompound nbt) {
-            ((EntityVariantNbtInvoker) entity).cataclysm$readCustomData(nbt);
+            entity.readCustomDataFromNbt(nbt);
             return;
         }
 
@@ -239,7 +237,7 @@ public final class MorphVariants {
      */
     @SuppressWarnings("unchecked")
     private static List<Variant> fromOwningRegistry(Object value) {
-        for (MutableRegistry<?> candidate : RegistriesRootAccessor.cataclysm$root()) {
+        for (MutableRegistry<?> candidate : net.minecraft.registry.Registries.ROOT) {
             Registry<Object> registry = (Registry<Object>) candidate;
 
             try {

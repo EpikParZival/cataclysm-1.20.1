@@ -899,7 +899,7 @@ public class FallingSpinningBlockEntity extends Entity {
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
+    public void readCustomDataFromNbt(NbtCompound nbt) {
         age = nbt.getInt("Age");
         noClipTicks = nbt.getInt("NoClipTicks");
 

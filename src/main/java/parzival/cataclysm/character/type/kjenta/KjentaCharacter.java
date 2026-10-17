@@ -4,6 +4,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.ability.GodAbility;
+import parzival.cataclysm.character.power.PowerSlots;
 
 /**
  * Entry point for all Kjenta-specific character logic.
@@ -24,6 +25,8 @@ public final class KjentaCharacter {
 
     public static void register() {
         GodAbility.register(KjentaCharacter::isOwner);
+        // Chaos is purple. Nothing to tint yet; this is waiting for Kjenta's first power.
+        PowerSlots.colour(BOOK_KEY, 0xC878FF);
     }
 
     // -------------------------------------------------------------------------

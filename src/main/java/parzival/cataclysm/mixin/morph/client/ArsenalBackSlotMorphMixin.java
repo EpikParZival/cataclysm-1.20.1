@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import parzival.cataclysm.morph.MorphLoadout;
 import parzival.cataclysm.morph.MorphState;
 import parzival.cataclysm.morph.client.ClientMorphs;
-import parzival.cataclysm.morph.client.render.MorphFormOverride;
-import parzival.cataclysm.morph.client.render.MorphRenderContext;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 import parzival.cataclysm.morph.MorphHolder;
 
 /**
@@ -25,7 +24,7 @@ import parzival.cataclysm.morph.MorphHolder;
  *
  * <h2>Illusion, on the same terms as the rest</h2>
  * <p>Client-side only, so the server never runs it and nothing this returns can reach what is actually
- * carried, drawn or dropped. Scoped to {@link MorphRenderContext} as well, so it answers only while a
+ * carried, drawn or dropped. Scoped to {@code MorphRenderScopes} as well, so it answers only while a
  * body is being drawn — without that the borrowed weapon would leak into Arsenal's own keybind and HUD,
  * and the wearer would find themselves reaching for somebody else's scythe.</p>
  *
@@ -71,15 +70,15 @@ public class ArsenalBackSlotMorphMixin {
     /**
      * The disguise this draw belongs to, or null when there is none to apply.
      *
-     * <p>{@link MorphFormOverride} is consulted first because a transformation draws two bodies at once
+     * <p>{@code MorphRenderScopes} is consulted first because a transformation draws two bodies at once
      * and each is wearing a different loadout — without it both passes would hang the same weapon on
      * both backs and a change between two players would have nothing to cross over.</p>
      */
     private static MorphLoadout cataclysm$loadoutFor(PlayerEntity player) {
-        if (!MorphRenderContext.isRendering()) return null;
+        if (!MorphRenderScopes.isRendering()) return null;
         if (!(player instanceof MorphHolder holder)) return null;
 
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
 
         if (state.kind() != MorphState.Kind.PLAYER || state.profile() == null) return null;

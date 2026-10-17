@@ -29,7 +29,8 @@ import parzival.cataclysm.character.type.grand.GrandCharacter;
 import parzival.cataclysm.character.type.katya.KatyaCharacter;
 import parzival.cataclysm.character.type.kjenta.KjentaCharacter;
 import parzival.cataclysm.character.type.parzival.ParzivalCharacter;
-import parzival.cataclysm.character.type.rafiu.RafiuCharacter;
+import parzival.cataclysm.character.type.illager.IllagerCharacter;
+import parzival.cataclysm.character.type.scott.ScottCharacter;
 import parzival.cataclysm.character.type.valtr.ValtrCharacter;
 
 import java.util.HashMap;
@@ -72,13 +73,14 @@ public final class CharacterSpellBookAssigner {
 
     public static void register() {
         ParzivalCharacter.register();
-        RafiuCharacter.register();
+        IllagerCharacter.register();
         AceCharacter.register();
         KatyaCharacter.register();
         KjentaCharacter.register();
         ValtrCharacter.register();
         AxelCharacter.register();
         GrandCharacter.register();
+        ScottCharacter.register();
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> queueAssignment(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> queueAssignment(newPlayer));
@@ -100,6 +102,25 @@ public final class CharacterSpellBookAssigner {
                 tickCharacterAbilities(player);
             }
         });
+    }
+
+    /**
+     * The character a stamped book belongs to, or null if this is not one of ours.
+     *
+     * <p>Read straight off the stack, so it answers on the client too — which is the point: a
+     * tooltip is drawn client-side and has nothing else to go on. It reports what the book
+     * <em>says</em> it is and checks no ownership; anything that grants a power must still go
+     * through {@link #hasEquippedAssignedBook}.</p>
+     */
+    @org.jetbrains.annotations.Nullable
+    public static String bookKeyOf(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
+
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains(BOOK_KEY_TAG)) return null;
+
+        String key = nbt.getString(BOOK_KEY_TAG);
+        return key.isEmpty() ? null : key;
     }
 
     public static boolean isInternalBookMutation() {
@@ -193,11 +214,24 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
+        // Copy the character being left while it is still the active one. From the next line on, this
+        // account's player file belongs to the new character, so this is the last moment the old one's
+        // look can be read for anybody who wears its face later. See CharacterAppearances.
+        CharacterAppearances.capture(player);
+        CharacterAppearances.save(player.getServer());
+
         // Purge while the OLD character is still the active one, then commit the
         // selection and place the new book.
         purgeAssignedBooks(player);
         CharacterSelectionManager.select(player.getServer(), player.getUuid(), newBookKey);
         ensureAssignedBook(player);
+
+        // The character just switched to is now the live one, and the one just left is now a saved copy;
+        // both faces changed meaning for every client at once.
+        parzival.cataclysm.morph.MorphNetworking.broadcastCharacters(player.getServer());
+
+        // And this player is now shown under the new character's name, in chat and in the tab list.
+        parzival.cataclysm.morph.MorphDisguise.refresh(player);
         return true;
     }
 
@@ -269,7 +303,7 @@ public final class CharacterSpellBookAssigner {
 
         // Case-insensitive so BOOK_KEY constants may be capitalised for display
         // (e.g. "Grand") without breaking dispatch — a switch can't fold case labels.
-        if (bookKey.equalsIgnoreCase(RafiuCharacter.BOOK_KEY)) RafiuCharacter.onUseEntity(serverPlayer, entity);
+        if (bookKey.equalsIgnoreCase(IllagerCharacter.BOOK_KEY)) IllagerCharacter.onUseEntity(serverPlayer, entity);
         else if (bookKey.equalsIgnoreCase(ParzivalCharacter.BOOK_KEY)) ParzivalCharacter.onUseEntity(serverPlayer, entity);
         else if (bookKey.equalsIgnoreCase(AceCharacter.BOOK_KEY)) AceCharacter.onUseEntity(serverPlayer, entity);
         else if (bookKey.equalsIgnoreCase(KatyaCharacter.BOOK_KEY)) KatyaCharacter.onUseEntity(serverPlayer, entity);
@@ -277,6 +311,7 @@ public final class CharacterSpellBookAssigner {
         else if (bookKey.equalsIgnoreCase(ValtrCharacter.BOOK_KEY)) ValtrCharacter.onUseEntity(serverPlayer, entity);
         else if (bookKey.equalsIgnoreCase(AxelCharacter.BOOK_KEY)) AxelCharacter.onUseEntity(serverPlayer, entity);
         else if (bookKey.equalsIgnoreCase(GrandCharacter.BOOK_KEY)) GrandCharacter.onUseEntity(serverPlayer, entity);
+        else if (bookKey.equalsIgnoreCase(ScottCharacter.BOOK_KEY)) ScottCharacter.onUseEntity(serverPlayer, entity);
 
         return ActionResult.PASS;
     }
@@ -296,13 +331,14 @@ public final class CharacterSpellBookAssigner {
 
         // Case-insensitive (see onUseEntity dispatch) so a capitalised BOOK_KEY works.
         if (bookKey.equalsIgnoreCase(ParzivalCharacter.BOOK_KEY)) ParzivalCharacter.tick(player);
-        else if (bookKey.equalsIgnoreCase(RafiuCharacter.BOOK_KEY)) RafiuCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(IllagerCharacter.BOOK_KEY)) IllagerCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(AceCharacter.BOOK_KEY)) AceCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(KatyaCharacter.BOOK_KEY)) KatyaCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(KjentaCharacter.BOOK_KEY)) KjentaCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(ValtrCharacter.BOOK_KEY)) ValtrCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(AxelCharacter.BOOK_KEY)) AxelCharacter.tick(player);
         else if (bookKey.equalsIgnoreCase(GrandCharacter.BOOK_KEY)) GrandCharacter.tick(player);
+        else if (bookKey.equalsIgnoreCase(ScottCharacter.BOOK_KEY)) ScottCharacter.tick(player);
     }
 
     private static boolean ensureAssignedBook(ServerPlayerEntity player) {

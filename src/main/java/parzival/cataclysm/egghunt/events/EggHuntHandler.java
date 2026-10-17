@@ -158,7 +158,7 @@ public class EggHuntHandler {
         Path dataPath = getDataPath(server);
         if (!Files.exists(dataPath)) {
             eventCompleted = false;
-            Cataclysm.LOGGER.info("[EggHunt] No egg hunt save found — starting fresh.");
+            Cataclysm.LOGGER.info("[EggHunt] No egg hunt save found, starting fresh.");
             return;
         }
 

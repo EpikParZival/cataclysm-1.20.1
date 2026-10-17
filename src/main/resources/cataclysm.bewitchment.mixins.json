@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "parzival.cataclysm.mixin.compat.bewitchment",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "parzival.cataclysm.compat.BewitchmentMixinPlugin",
+  "mixins": [
+    "BewitchmentBloodWardMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

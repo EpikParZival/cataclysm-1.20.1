@@ -32,12 +32,6 @@ public abstract class ItemRendererMixin {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "maligold_scythe_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.BLOODSPARK_ROD)) {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "bloodspark_rod_pawheld", "inventory");
-        } else if (stack.isOf(CataclysmItems.GOLDEN_RAID_HORN)) {
-            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "golden_raid_horn_pawheld", "inventory");
-        } else if (stack.isOf(CataclysmItems.DIAMOND_RAID_HORN)) {
-            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "diamond_raid_horn_pawheld", "inventory");
-        } else if (stack.isOf(CataclysmItems.NETHERITE_RAID_HORN)) {
-            modelId = new ModelIdentifier(Cataclysm.MOD_ID, "netherite_raid_horn_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.WOODEN_SCYTHE)) {
             modelId = new ModelIdentifier(Cataclysm.MOD_ID, "wooden_scythe_pawheld", "inventory");
         } else if (stack.isOf(CataclysmItems.STONE_SCYTHE)) {

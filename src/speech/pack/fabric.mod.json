@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm_speech",
+  "version": "${version}",
+  "name": "Cataclysm Speech",
+  "description": "Lets Scott ask at a door, and its owner answer, out loud over Simple Voice Chat, in English or Dutch. Only the server needs it. Vosk ${vosk} and the models ${modelNames}, all Apache 2.0.",
+  "authors": [
+    "ParZival"
+  ],
+  "license": "Apache-2.0",
+  "environment": "*",
+  "jars": [
+    {
+      "file": "META-INF/jars/vosk-${vosk}.jar"
+    }
+  ],
+  "depends": {
+    "cataclysm": "*"
+  },
+  "custom": {
+    "cataclysm:speech_models": {
+${models}
+    }
+  }
+}

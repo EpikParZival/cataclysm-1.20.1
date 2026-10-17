@@ -57,6 +57,27 @@ public final class CataclysmPowersConfig {
      */
     public double grandScorchedEarthCooldownHours = 48.0D;
 
+    // Scott's blood, as agreed with his player: healing is free and blood is a boost that runs out
+    // (see GrandVampireBlood). Every number here is read live, so balance can be tuned mid-session.
+
+    /** Free regeneration: one health point every this many seconds, blood or no blood. */
+    public double scottRegenSeconds = 2.0D;
+
+    /** Regeneration while the blood boost runs. */
+    public double scottBoostRegenSeconds = 1.0D;
+
+    /** Extra attack damage while the blood boost runs. */
+    public double scottBoostAttackDamage = 2.0D;
+
+    /** Extra movement speed while the blood boost runs, in percent. */
+    public double scottBoostSpeedPercent = 10.0D;
+
+    /** The boost burns one point of blood every this many seconds. 0 keeps it burning nothing. */
+    public double scottBoostBurnSeconds = 30.0D;
+
+    /** Bat form burns one point of blood every this many seconds. 0 makes flight free. */
+    public double scottBatFormBurnSeconds = 2.0D;
+
     private CataclysmPowersConfig() {
     }
 
@@ -167,6 +188,14 @@ public final class CataclysmPowersConfig {
         if (Double.isNaN(grandScorchedEarthCooldownHours) || grandScorchedEarthCooldownHours < 0.0D) {
             grandScorchedEarthCooldownHours = 48.0D;
         }
+        // An interval of zero would mean "every tick" for a heal, so the heals fall back to their
+        // defaults; for the burns zero is meaningful ("burns nothing") and is kept.
+        scottRegenSeconds = positiveOr(scottRegenSeconds, 2.0D);
+        scottBoostRegenSeconds = positiveOr(scottBoostRegenSeconds, 1.0D);
+        scottBoostAttackDamage = nonNegativeOr(scottBoostAttackDamage, 2.0D);
+        scottBoostSpeedPercent = nonNegativeOr(scottBoostSpeedPercent, 10.0D);
+        scottBoostBurnSeconds = nonNegativeOr(scottBoostBurnSeconds, 30.0D);
+        scottBatFormBurnSeconds = nonNegativeOr(scottBatFormBurnSeconds, 2.0D);
         // Drop null values a hand-edited file might contain rather than NPE later.
         powers.entrySet().removeIf(entry -> entry.getKey() == null || entry.getValue() == null);
 
@@ -179,6 +208,14 @@ public final class CataclysmPowersConfig {
         configVersion = 1;
     }
 
+    private static double positiveOr(double value, double fallback) {
+        return Double.isNaN(value) || value <= 0.0D ? fallback : value;
+    }
+
+    private static double nonNegativeOr(double value, double fallback) {
+        return Double.isNaN(value) || value < 0.0D ? fallback : value;
+    }
+
     /** Canonical power keys. Add here when adding a power so it seeds into the file. */
     public static final class Keys {
 
@@ -186,10 +223,26 @@ public final class CataclysmPowersConfig {
         public static final String GRAND_SWIFT_SWIMMING = "grand.swift_swimming";
         public static final String GRAND_CANCER_ATTACK = "grand.cancer_attack";
 
+        public static final String SCOTT_NYCTOPHILIA = "scott.nyctophilia";
+        public static final String SCOTT_UNDEAD_AURA = "scott.undead_aura";
+        public static final String SCOTT_THRESHOLD_CURSE = "scott.threshold_curse";
+        /**
+         * Off means voice at a door is only a knock again, even with the speech pack installed: nothing is
+         * recognised and the speech model is never loaded.
+         */
+        public static final String SCOTT_THRESHOLD_SPEECH = "scott.threshold_speech";
+        /** Off means Scott's blood is plain Bewitchment again: paid healing, hunger, the death ward. */
+        public static final String SCOTT_GRAND_VAMPIRE_BLOOD = "scott.grand_vampire_blood";
+
         static final String[] ALL = {
                 GRAND_SCORCHED_EARTH,
                 GRAND_SWIFT_SWIMMING,
                 GRAND_CANCER_ATTACK,
+                SCOTT_NYCTOPHILIA,
+                SCOTT_UNDEAD_AURA,
+                SCOTT_THRESHOLD_CURSE,
+                SCOTT_THRESHOLD_SPEECH,
+                SCOTT_GRAND_VAMPIRE_BLOOD,
         };
 
         private Keys() {

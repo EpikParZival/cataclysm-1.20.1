@@ -2,6 +2,7 @@ package parzival.cataclysm.mixin.character.power;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.Identifier;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget.KeyBindingViewModel;
 import net.spell_engine.client.gui.HudRenderHelper.SpellHotBarWidget.SpellViewModel;
@@ -34,6 +35,13 @@ import parzival.cataclysm.character.power.client.PowerKeybindHandler;
  * same slot keeps its own, correct, key hint. Matching is on the <b>icon texture</b>, because that
  * is what {@code SpellViewModel} stores — {@code iconId} is {@code SpellRender.iconTexture(spellId)}
  * and not the spell id, which is a difference that fails silently rather than loudly.</p>
+ *
+ * <h2>Two containers for a power that is two actions</h2>
+ * <p>A power that declares a {@code secondaryIcon} (shapeshift: pick a form, wear it) is drawn as
+ * two containers instead of one icon with two key caps, each carrying its own key. It is purely a
+ * drawing. This list only feeds {@code render}, the widget sizes its frame from the list's length,
+ * and Spell Engine's input still sees the one spell it built. The secondary container fires nothing
+ * through Spell Engine; its key is ours, as it always was.</p>
  */
 @Mixin(SpellHotBarWidget.class)
 public class SpellHotbarPowerKeysMixin {
@@ -51,25 +59,38 @@ public class SpellHotbarPowerKeysMixin {
         if (original == null || original.isEmpty()) return original;
 
         List<SpellViewModel> spells = original.spells();
-        List<SpellViewModel> swapped = null;
+        List<SpellViewModel> rebuilt = null;
 
         for (int i = 0; i < spells.size(); i++) {
             SpellViewModel spell = spells.get(i);
-            if (!ClientPowerSlots.isPowerSpellIcon(spell.iconId())) continue;
-
-            // Copied lazily: a bar with no power on it keeps the very list Spell Engine built.
-            if (swapped == null) {
-                swapped = new ArrayList<>(spells);
+            if (!ClientPowerSlots.isPowerSpellIcon(spell.iconId())) {
+                if (rebuilt != null) rebuilt.add(spell);
+                continue;
             }
 
-            swapped.set(i, new SpellViewModel(
-                    spell.iconId(),
-                    spell.itemStack(),
-                    spell.cooldown(),
-                    KeyBindingViewModel.from(PowerKeybindHandler.primary()),
-                    KeyBindingViewModel.from(PowerKeybindHandler.secondary())));
+            // Copied lazily: a bar with no power on it keeps the very list Spell Engine built.
+            if (rebuilt == null) {
+                rebuilt = new ArrayList<>(spells.subList(0, i));
+            }
+
+            KeyBindingViewModel primary = KeyBindingViewModel.from(PowerKeybindHandler.primary());
+            KeyBindingViewModel secondary = KeyBindingViewModel.from(PowerKeybindHandler.secondary());
+
+            Identifier secondaryIcon = ClientPowerSlots.secondaryIconFor(spell.iconId());
+            if (secondaryIcon == null) {
+                // One container carrying both keys.
+                rebuilt.add(new SpellViewModel(
+                        spell.iconId(), spell.itemStack(), spell.cooldown(), primary, secondary));
+                continue;
+            }
+
+            // Two containers. Choosing comes before wearing, so it reads left to right, and with the
+            // default keys Z sits left of X as well. The secondary gets no cooldown sweep: it is a
+            // menu, not a cast, and the sweep belongs to the power it was drawn next to.
+            rebuilt.add(new SpellViewModel(secondaryIcon, spell.itemStack(), 0.0F, secondary, null));
+            rebuilt.add(new SpellViewModel(spell.iconId(), spell.itemStack(), spell.cooldown(), primary, null));
         }
 
-        return swapped == null ? original : new ViewModel(swapped);
+        return rebuilt == null ? original : new ViewModel(rebuilt);
     }
 }

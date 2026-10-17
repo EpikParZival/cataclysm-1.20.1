@@ -1,6 +1,0 @@
-{
-  "parent": "item/generated",
-  "textures": {
-    "layer0": "cataclysm:item/netherite_raid_horn"
-  }
-}

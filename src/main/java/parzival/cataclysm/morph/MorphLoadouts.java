@@ -65,7 +65,7 @@ public final class MorphLoadouts {
      * <p><b>The off-hand is</b>, and it was not always. It came out once because both hands are read
      * constantly by things that are not drawing anything — the HUD's off-hand slot, Spell Engine
      * deciding what is equipped — and every one of those was a way for the illusion to reach somewhere
-     * it did not belong. {@code MorphRenderContext} closed that off by scoping the override to the
+     * it did not belong. {@code MorphRenderScopes} closed that off by scoping the override to the
      * moment a body is actually being drawn, which removes the whole reason it was dropped. It earns
      * its place: the off-hand is worn rather than wielded, it is the first place anybody looks, and a
      * totem showing there through a disguise is the tell that gives it away.</p>

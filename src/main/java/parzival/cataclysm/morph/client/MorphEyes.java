@@ -16,9 +16,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.joml.Vector4f;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.mixin.morph.client.AnimalModelHeadInvoker;
-import parzival.cataclysm.mixin.morph.client.LivingEntityRendererScaleInvoker;
-import parzival.cataclysm.mixin.morph.client.ModelPartAccessor;
 import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphState;
 
@@ -68,6 +65,14 @@ public final class MorphEyes {
 
     private static final Head NO_HEAD = new Head(false, -1.0F);
 
+    /**
+     * "Could not look yet" — as opposed to "looked, and there is no head".
+     *
+     * <p>Its own instance rather than a value, compared by identity: the two say the same thing about the
+     * form and opposite things about whether the answer is worth keeping.</p>
+     */
+    private static final Head UNKNOWN = new Head(false, -1.0F);
+
     private static final Map<EntityType<?>, Head> HEADS = new HashMap<>();
 
     private MorphEyes() {}
@@ -111,8 +116,16 @@ public final class MorphEyes {
         }
 
         Head measured = measure(player, state);
-        HEADS.put(state.entityType(), measured);
-        return measured;
+
+        // A form asked about before its proxy or its renderer existed used to answer "no head", and that
+        // answer was kept for the session — so the form turned whole for ever after, body pinned to the
+        // look direction, which is the "moves like a Roblox character" of it. A measurement that could not
+        // be taken is no longer an answer, and is asked again next frame.
+        if (measured != UNKNOWN) {
+            HEADS.put(state.entityType(), measured);
+        }
+
+        return measured == UNKNOWN ? NO_HEAD : measured;
     }
 
     /**
@@ -131,12 +144,12 @@ public final class MorphEyes {
     private static Head measure(PlayerEntity player, MorphState state) {
         Entity proxy = ClientMorphs.proxyFor(player, state);
         if (proxy == null) {
-            return NO_HEAD;
+            return UNKNOWN;
         }
 
         EntityRenderer<?> renderer = MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(proxy);
         if (!(renderer instanceof LivingEntityRenderer<?, ?> livingRenderer)) {
-            return NO_HEAD;
+            return UNKNOWN;
         }
 
         EntityModel<?> model = livingRenderer.getModel();
@@ -145,7 +158,7 @@ public final class MorphEyes {
         float highest = Float.MAX_VALUE;
 
         if (model instanceof AnimalModel<?> animal) {
-            for (ModelPart head : ((AnimalModelHeadInvoker) animal).cataclysm$getHeadParts()) {
+            for (ModelPart head : animal.getHeadParts()) {
                 highest = Math.min(highest, highestBoxCentre(head, 0.0F));
             }
         } else if (model instanceof SinglePartEntityModel<?> single) {
@@ -176,7 +189,9 @@ public final class MorphEyes {
         matrices.scale(-1.0F, -1.0F, 1.0F);
 
         try {
-            ((LivingEntityRendererScaleInvoker) renderer).cataclysm$scale(proxy, matrices, 1.0F);
+            @SuppressWarnings("unchecked")
+            LivingEntityRenderer<LivingEntity, ?> sized = (LivingEntityRenderer<LivingEntity, ?>) renderer;
+            sized.scale(proxy, matrices, 1.0F);
         } catch (Throwable awkwardRenderer) {
             // A renderer that won't size outside a real draw still gets measured, just unscaled.
             Cataclysm.LOGGER.debug("[Morph] Could not replay {}'s scale; measuring unscaled",
@@ -200,7 +215,7 @@ public final class MorphEyes {
      * @return the topmost box centre in model space, or {@code Float.MAX_VALUE} if there is no head
      */
     private static float findAndMeasureHead(ModelPart part, float inheritedPivotY) {
-        Map<String, ModelPart> children = ((ModelPartAccessor) (Object) part).cataclysm$getChildren();
+        Map<String, ModelPart> children = part.children;
         float pivot = inheritedPivotY + part.pivotY;
 
         ModelPart head = children.get(HEAD_PART);
@@ -223,11 +238,11 @@ public final class MorphEyes {
         float pivot = inheritedPivotY + part.pivotY;
         float highest = Float.MAX_VALUE;
 
-        for (ModelPart.Cuboid cuboid : ((ModelPartAccessor) (Object) part).cataclysm$getCuboids()) {
+        for (ModelPart.Cuboid cuboid : part.cuboids) {
             highest = Math.min(highest, pivot + (cuboid.minY + cuboid.maxY) * 0.5F);
         }
 
-        for (ModelPart child : ((ModelPartAccessor) (Object) part).cataclysm$getChildren().values()) {
+        for (ModelPart child : part.children.values()) {
             highest = Math.min(highest, highestBoxCentre(child, pivot));
         }
 

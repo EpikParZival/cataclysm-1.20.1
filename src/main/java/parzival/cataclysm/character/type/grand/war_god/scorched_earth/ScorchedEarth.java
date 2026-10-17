@@ -14,6 +14,7 @@ import net.spell_engine.internals.SpellContainerHelper;
 import net.spell_engine.internals.casting.SpellCast;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.power.CharacterPower;
 import parzival.cataclysm.character.type.grand.GrandCharacter;
 import parzival.cataclysm.config.CataclysmPowersConfig;
 
@@ -52,7 +53,10 @@ import java.util.List;
  * <p>The cast event carries no cancellation, so a cast made while on cooldown still spends
  * its channel — we decline to queue anything and say so.</p>
  */
-public final class ScorchedEarth {
+public final class ScorchedEarth implements CharacterPower {
+
+    /** One instance; every gate it applies is read from the player it is handed. */
+    public static final ScorchedEarth INSTANCE = new ScorchedEarth();
 
     public static final Identifier SPELL_ID = Cataclysm.id("scorched_earth");
 
@@ -67,71 +71,39 @@ public final class ScorchedEarth {
     }
 
     public static void register() {
-        CombatEvents.SPELL_CAST.register(ScorchedEarth::onSpellCast);
+        // No CombatEvents listener of its own any more: PowerSpellCasting already listens once for
+        // every power and dispatches by spell id through PowerSlots, which is also where the
+        // "is this yours" check lives. Keeping a second listener here would fire the wave twice.
         ScorchedEarthWave.register();
     }
 
-    /**
-     * Makes sure Grand's equipped book actually carries the spell, writing it into the
-     * stack's NBT container if it's missing — the same place the Spell Binding Table puts
-     * bound spells.
-     *
-     * <p>This cannot be done with a {@code spell_assignments} data file.
-     * {@code SpellRegistry.loadContainers} ends with
-     * {@code containers.putAll(book_containers)}, so the programmatic container created by
-     * {@code SpellBooks.createAndRegister} — pool set, spell list empty — overwrites any
-     * data assignment for the same item on every reload. NBT on the individual stack is the
-     * only route that survives.</p>
-     *
-     * <p>Called from {@code GrandCharacter.tick}, and it no-ops as soon as the spell is
-     * present, so the cost after the first pass is one NBT read.</p>
-     */
-    public static void ensureGrantedOnBook(ServerPlayerEntity player) {
-        if (!CataclysmPowersConfig.isEnabled(CataclysmPowersConfig.Keys.GRAND_SCORCHED_EARTH)) return;
-
-        ItemStack book = CharacterSpellBookAssigner.getEquippedSpellBookStack(player).orElse(null);
-        if (book == null || book.isEmpty()) return;
-
-        SpellContainer container = SpellContainerHelper.containerFromItemStack(book);
-        if (container == null) return;
-
-        String id = SPELL_ID.toString();
-        List<String> ids = container.spell_ids == null
-                ? new ArrayList<>()
-                : new ArrayList<>(container.spell_ids);
-
-        // Drop the pre-rename id. It is written into the book's NBT, so it survives the
-        // rename and would sit there forever pointing at a spell that no longer exists.
-        boolean removedLegacy = ids.remove(LEGACY_SPELL_ID);
-
-        if (ids.contains(id) && !removedLegacy) return;
-        if (!ids.contains(id)) ids.add(id);
-
-        SpellContainerHelper.addContainerToItemStack(
-                new SpellContainer(container.content, container.is_proxy, container.pool,
-                        Math.max(container.max_spell_count, ids.size()), ids),
-                book);
-        CharacterSpellBookAssigner.markSpellBookSlotDirty(player);
-
-        Cataclysm.LOGGER.info("[ScorchedEarth] granted spell on {}'s book", player.getName().getString());
+    @Override
+    public Text name() {
+        return Text.literal("Scorched Earth");
     }
 
-    private static void onSpellCast(CombatEvents.SpellCast.Args args) {
-        if (args.spell() == null || !SPELL_ID.equals(args.spell().id())) return;
+    /** Declared, so Spell Engine draws the icon, the five-second cast bar and the cooldown sweep. */
+    @Override
+    public Identifier spellId() {
+        return SPELL_ID;
+    }
 
-        // Logged before the action filter so a cast that never reports RELEASE is visible
-        // rather than looking identical to "nothing happened".
-        Cataclysm.LOGGER.info("[ScorchedEarth] cast event: action={} progress={} caster={}",
-                args.action(), args.progress(), args.caster().getName().getString());
+    @Override
+    public void onSecondary(ServerPlayerEntity player) {
+        // Nothing to choose. See CharacterPower for why a power may leave this empty.
+    }
 
-        if (args.action() != SpellCast.Action.RELEASE) return;
-
-        PlayerEntity caster = args.caster();
-        if (!(caster instanceof ServerPlayerEntity player)) {
-            Cataclysm.LOGGER.info("[ScorchedEarth] blocked: caster is not a ServerPlayerEntity ({})",
-                    caster.getClass().getSimpleName());
-            return;
-        }
+    /**
+     * Fired by {@code PowerSpellCasting} when the cast of {@link #SPELL_ID} is released.
+     *
+     * <p>Reached through the hotbar slot this power is assigned to rather than through a sword.
+     * The proxy {@code spell_assignments} on diamond and netherite swords are gone, and with them
+     * the requirement to be holding one — a power bound to a slot needs <em>that slot</em> selected,
+     * so it could not also require a blade in the hand unless the blade lived in that exact slot.
+     * The two triggers were never compatible; this is the one that was asked for.</p>
+     */
+    @Override
+    public void onPrimary(ServerPlayerEntity player) {
         if (!(player.getWorld() instanceof ServerWorld world)) return;
 
         if (!CataclysmPowersConfig.isEnabled(CataclysmPowersConfig.Keys.GRAND_SCORCHED_EARTH)) {
@@ -153,15 +125,6 @@ public final class ScorchedEarth {
             return;
         }
 
-        // And only with the blade in hand, which is the other half of the fantasy.
-        if (!isChannellingSword(player.getMainHandStack())) {
-            Cataclysm.LOGGER.info("[ScorchedEarth] blocked: no diamond/netherite sword (holding {})",
-                    player.getMainHandStack());
-            player.sendMessage(Text.literal("Scorched Earth needs a diamond or netherite sword.")
-                    .formatted(Formatting.GRAY), true);
-            return;
-        }
-
         long remaining = ScorchedEarthCooldown.remainingMillis(player.getUuid());
         if (remaining > 0L) {
             // Logged as well as shown: this gate reads exactly like "the power is broken"
@@ -169,7 +132,7 @@ public final class ScorchedEarth {
             // plays the spell's own release sound regardless.
             Cataclysm.LOGGER.info("[ScorchedEarth] blocked: on cooldown, {} remaining",
                     ScorchedEarthCooldown.formatRemaining(remaining));
-            player.sendMessage(Text.literal("Scorched Earth — ready in "
+            player.sendMessage(Text.literal("Scorched Earth: ready in "
                             + ScorchedEarthCooldown.formatRemaining(remaining))
                     .formatted(Formatting.DARK_RED), true);
             return;
@@ -181,11 +144,5 @@ public final class ScorchedEarth {
         Cataclysm.LOGGER.info("[ScorchedEarth] wave started at {} in {}",
                 player.getPos(), world.getRegistryKey().getValue());
     }
-
-    /** The blades Grand can channel through. */
-    private static boolean isChannellingSword(ItemStack stack) {
-        return stack.isOf(Items.DIAMOND_SWORD) || stack.isOf(Items.NETHERITE_SWORD);
-    }
-
 
 }

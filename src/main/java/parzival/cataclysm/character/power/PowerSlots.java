@@ -1,6 +1,8 @@
 package parzival.cataclysm.character.power;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -25,9 +27,8 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
  * <p>{@link #resolve} takes the selected slot off the server's own copy of the inventory. Vanilla
  * already syncs it — {@code UpdateSelectedSlotC2SPacket} fires on every scroll — so the server
  * always knows which slot is live without being told, and a client that lies about its selection
- * gains nothing because nothing reads its claim. This is the same reasoning that keeps
- * {@code MORPH_TRAIT_ACTIVATE} payload-free: trusting a client-supplied ability id would let anyone
- * fire anyone's power.</p>
+ * gains nothing because nothing reads its claim: trusting a client-supplied ability id would let
+ * anyone fire anyone's power.</p>
  *
  * <h2>Book keys are normalised</h2>
  * <p>{@code CharacterSpellBookRegistry} may hold a capitalised {@code "Parzival"} for display in
@@ -43,9 +44,71 @@ public final class PowerSlots {
     /** The rightmost hotbar slot. Shapeshifting lives here. */
     public static final int LAST_SLOT = HOTBAR_SIZE - 1;
 
+    /** No tint: the power icons are drawn as the greyscale files they are. */
+    public static final int NO_COLOUR = -1;
+
     private static final Map<String, CharacterPower[]> BY_BOOK = new HashMap<>();
 
+    /** Each character's power colour, {@code 0xRRGGBB}. See {@link #colour}. */
+    private static final Map<String, Integer> COLOURS = new HashMap<>();
+
     private PowerSlots() {}
+
+    /**
+     * Tints this character's power icons on the spell hotbar. Call from the character's
+     * {@code register()}, next to its {@link #assign} calls.
+     *
+     * <p>The icons are greyscale so one file serves every character who shares a power: the same
+     * shapeshift icon is Parzival's lime and would be Kjenta's purple. They are coloured through a
+     * ramp, not multiplied: the file's mid-grey comes out as exactly this colour, its shadows as a
+     * deeper and slightly cooler shade, its highlights as a paler and slightly warmer one. See
+     * {@code PowerIconColour}.</p>
+     */
+    public static void colour(String bookKey, int rgb) {
+        COLOURS.put(normalise(bookKey), rgb & 0xFFFFFF);
+    }
+
+    /** The colour for this player's power icons, or {@link #NO_COLOUR}. */
+    public static int colourFor(ServerPlayerEntity player) {
+        return CharacterSelectionManager.getActiveBookKey(player.getUuid())
+                .map(PowerSlots::normalise)
+                .map(COLOURS::get)
+                .orElse(NO_COLOUR);
+    }
+
+    /**
+     * The power that casts {@code spellId}, whichever character it belongs to.
+     *
+     * <p>Static registration data, identical on both sides, so the client may ask it too. It is not
+     * an ownership check. It only says what the spell <em>is</em>.</p>
+     */
+    public static Optional<CharacterPower> forSpell(Identifier spellId) {
+        for (CharacterPower[] slots : BY_BOOK.values()) {
+            for (CharacterPower power : slots) {
+                if (power != null && spellId.equals(power.spellId())) return Optional.of(power);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Every power a character has, in slot order, for anything that wants to <em>list</em> them
+     * rather than fire one.
+     *
+     * <p>Safe on the client: the assignments are made from each character's {@code register()},
+     * which runs in the common initialiser on both sides, so this map is identical everywhere. It
+     * takes no player and checks no book — the caller decides what it is entitled to show.</p>
+     */
+    public static List<CharacterPower> forBook(String bookKey) {
+        CharacterPower[] slots = BY_BOOK.get(normalise(bookKey));
+        if (slots == null) return List.of();
+
+        List<CharacterPower> powers = new ArrayList<>(2);
+        for (CharacterPower power : slots) {
+            if (power != null) powers.add(power);
+        }
+        return powers;
+    }
 
     /** Puts {@code power} on one of {@code bookKey}'s hotbar slots. Call from the character's {@code register()}. */
     public static void assign(String bookKey, int slot, CharacterPower power) {

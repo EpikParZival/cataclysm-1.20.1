@@ -1,6 +1,8 @@
 package parzival.cataclysm;
 
 import net.fabricmc.api.ModInitializer;
+import parzival.cataclysm.morph.block.BlockFormPanelScreenHandler;
+import parzival.cataclysm.morph.block.BlockMorphHandler;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -14,10 +16,12 @@ import parzival.cataclysm.morph.MorphNetworking;
 import parzival.cataclysm.morph.MorphRiding;
 import parzival.cataclysm.morph.MorphTraits;
 import parzival.cataclysm.morph.MorphVariantDefinitions;
-import parzival.cataclysm.morph.block.BlockMorphHandler;
+import parzival.cataclysm.morph.block.BlockFormActions;
+import parzival.cataclysm.morph.block.BlockFormAnchors;
+import parzival.cataclysm.morph.block.BlockFormContents;
+import parzival.cataclysm.morph.block.BlockFormCrafting;
+import parzival.cataclysm.morph.block.BlockFormUse;
 import parzival.cataclysm.morph.command.MorphCommand;
-import parzival.cataclysm.morph.illusion.MorphIllusions;
-import parzival.cataclysm.morph.illusion.MorphInteractions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,14 +33,11 @@ import parzival.cataclysm.character.command.CharacterCommand;
 import parzival.cataclysm.character.power.PowerNetworking;
 import parzival.cataclysm.character.power.PowerSpellCasting;
 import parzival.cataclysm.character.power.PowerSync;
-import parzival.cataclysm.character.type.rafiu.pillager_king.commands.StartKingsRaidCommand;
 import parzival.cataclysm.egghunt.EggHunt;
 import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
 import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
-import parzival.cataclysm.character.type.rafiu.pillager_king.PillagerKingPower;
-import parzival.cataclysm.character.type.rafiu.pillager_king.RoyalRaidManager;
 import parzival.cataclysm.loyalty.LoyaltyDeathHandler;
 import parzival.cataclysm.quirks.SpinKnockbackHandler;
 import parzival.cataclysm.fix.villager.VillagerFoodSharing;
@@ -80,12 +81,19 @@ public class Cataclysm implements ModInitializer {
 
         MorphManager.register();
         BlockMorphHandler.register();
+        BlockFormActions.register();
+        BlockFormUse.register();
+        BlockFormContents.register();
+        BlockFormAnchors.register();
+        parzival.cataclysm.morph.block.BlockFormRedstone.register();
+        parzival.cataclysm.morph.block.BlockFormEnchanting.register();
+        parzival.cataclysm.morph.block.BlockMorphHandler.registerHands();
+        BlockFormCrafting.register();
+        BlockFormPanelScreenHandler.registerOpening();
         MorphTraits.register();
         // Datapack-defined mob variants, for mobs whose variants cannot be derived.
         MorphVariantDefinitions.register();
-        MorphIllusions.register();
         // Before riding, so milking or shearing a rideable morph can't also mount it.
-        MorphInteractions.register();
         MorphRiding.register();
         MorphNetworking.registerServerReceiver();
         MorphCommand.register();
@@ -110,10 +118,10 @@ public class Cataclysm implements ModInitializer {
         ShapeshiftSelection.register();
         ServerLifecycleEvents.SERVER_STARTED.register(CharacterSelectionManager::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(CharacterSelectionManager::save);
+        // Keeps the look of each character — what it wore, and the skin it wore it with — so the one an
+        // account is not playing can still be worn as a face. See CharacterAppearances.
+        parzival.cataclysm.character.CharacterAppearances.register();
 
-        RoyalRaidManager.register();
-        PillagerKingPower.register();
-        StartKingsRaidCommand.register();
 
 	/*	EggHuntHandler.register();
 		EggHuntCommand.register();

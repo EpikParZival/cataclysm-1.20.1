@@ -57,9 +57,14 @@ public final class CharacterSelectionManager {
         return CharacterSpellBookRegistry.getDefaultBookKey(uuid);
     }
 
-    /** Characters this UUID may switch between, default first. */
+    /** Characters this UUID may switch between, default first. Keys, for matching. */
     public static List<String> getSelectableBookKeys(UUID uuid) {
         return CharacterSpellBookRegistry.getBookKeys(uuid);
+    }
+
+    /** The same roster under the names people know it by, default first. For anything shown. */
+    public static List<String> getSelectableNames(UUID uuid) {
+        return CharacterSpellBookRegistry.getDisplayNames(uuid);
     }
 
     public static boolean canPlay(UUID uuid, String bookKey) {

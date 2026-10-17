@@ -1,12 +1,6 @@
 package parzival.cataclysm.mixin.morph;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
@@ -19,7 +13,8 @@ import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphState;
 import parzival.cataclysm.morph.MorphTransition;
 import parzival.cataclysm.morph.client.ClientMorphs;
-import parzival.cataclysm.morph.client.render.MorphFormOverride;
+import parzival.cataclysm.morph.client.render.BlockFormRenderer;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 import parzival.cataclysm.morph.client.render.MorphTransitionRenderer;
 
 /**
@@ -30,8 +25,8 @@ import parzival.cataclysm.morph.client.render.MorphTransitionRenderer;
  * layers a mod has swapped in underneath. This pack has Fresh Animations, Entity Model Features and
  * 3D Skin Layers all reaching into player rendering, and none of them can bypass this.</p>
  *
- * <p>Blocks are drawn with {@code BlockRenderManager#renderBlockAsEntity} rather than through
- * {@code ItemRenderer}. That is not a style choice — Enhanced Block Entities is installed and its
+ * <p>Blocks are drawn by {@link BlockFormRenderer}, never through {@code ItemRenderer}. That is not a
+ * style choice — Enhanced Block Entities is installed and its
  * {@code DynamicBakedModel.getTransformation()} returns null, which is exactly what silently broke
  * carried chests in Carry On (see {@code compat.CarryOnEnhancedBlockEntityModelMixin}).</p>
  */
@@ -56,14 +51,14 @@ public abstract class EntityRenderDispatcherMorphMixin {
         // override being set means we are already inside one of those two draws, and that draw must
         // render its own form rather than starting a third.
         MorphTransition transition = holder.cataclysm$getTransition();
-        if (transition.isRunning() && !MorphFormOverride.isActive()) {
+        if (transition.isRunning() && !MorphRenderScopes.isFormOverridden()) {
             MorphTransitionRenderer.renderCrossfade((EntityRenderDispatcher) (Object) this, player,
                     transition, x, y, z, yaw, tickDelta, matrices, vertexConsumers, light);
             ci.cancel();
             return;
         }
 
-        MorphState override = MorphFormOverride.get();
+        MorphState override = MorphRenderScopes.formOverride();
         MorphState state = override != null ? override : holder.cataclysm$getMorph();
         if (!state.isActive()) {
             // An unmorphed form is the player themselves, so vanilla draws them — which during a
@@ -82,7 +77,8 @@ public abstract class EntityRenderDispatcherMorphMixin {
         }
 
         if (state.kind() == MorphState.Kind.BLOCK) {
-            cataclysm$renderBlockForm(state, player, x, y, z, matrices, vertexConsumers, light);
+            BlockFormRenderer.render(state.blockState(), player, x, y, z, tickDelta, matrices,
+                    vertexConsumers, light);
             ci.cancel();
             return;
         }
@@ -98,53 +94,5 @@ public abstract class EntityRenderDispatcherMorphMixin {
         // Recursion guard is implicit: the proxy is never a MorphHolder with an active morph.
         self.render(proxy, x, y, z, yaw, tickDelta, matrices, vertexConsumers, light);
         ci.cancel();
-    }
-
-    /**
-     * Draws the block centred on the player's feet, tinted for the biome they are standing in.
-     *
-     * <p>The half-block offsets are what stop it hanging off to one side: a block model is drawn
-     * from its own origin corner, not its centre.</p>
-     *
-     * <p><b>Why this isn't just {@code renderBlockAsEntity}.</b> That method resolves the block's
-     * tint with {@code getColor(state, null, null, 0)} — a null world and a null position, because
-     * it is built for inventories and item frames where there is no biome to ask about. Grass and
-     * leaves therefore came out in their flat fallback colour and sat visibly wrong in every biome
-     * that isn't plains. Passing the player's own world and position instead is the whole fix; the
-     * draw underneath is the same call {@code renderBlockAsEntity} makes.</p>
-     */
-    private void cataclysm$renderBlockForm(MorphState state, PlayerEntity player,
-                                           double x, double y, double z,
-                                           MatrixStack matrices, VertexConsumerProvider vertexConsumers,
-                                           int light) {
-        BlockState blockState = state.blockState();
-
-        matrices.push();
-        matrices.translate(x - 0.5D, y, z - 0.5D);
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        BlockRenderManager blocks = client.getBlockRenderManager();
-
-        if (blockState.getRenderType() == BlockRenderType.MODEL) {
-            int tint = client.getBlockColors().getColor(blockState, player.getWorld(), player.getBlockPos(), 0);
-            float red = (tint >> 16 & 0xFF) / 255.0F;
-            float green = (tint >> 8 & 0xFF) / 255.0F;
-            float blue = (tint & 0xFF) / 255.0F;
-
-            blocks.getModelRenderer().render(
-                    matrices.peek(),
-                    vertexConsumers.getBuffer(RenderLayers.getEntityBlockLayer(blockState, false)),
-                    blockState,
-                    blocks.getModel(blockState),
-                    red, green, blue,
-                    light,
-                    OverlayTexture.DEFAULT_UV);
-        } else {
-            // Chests, beds, signs — drawn by a block-entity renderer, which takes no tint anyway.
-            blocks.renderBlockAsEntity(blockState, matrices, vertexConsumers, light,
-                    OverlayTexture.DEFAULT_UV);
-        }
-
-        matrices.pop();
     }
 }

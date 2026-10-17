@@ -20,6 +20,8 @@ public final class  ParzivalCharacter {
         // The god of mischief owns morphing. On the last hotbar slot: the two power keys there
         // pick a form and wear it, and the slot stays usable for whatever item is sitting in it.
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
+        // Mischief is lime: green with a dash of yellow.
+        PowerSlots.colour(BOOK_KEY, 0xC4EE3A);
     }
 
     public static void tick(ServerPlayerEntity player) {

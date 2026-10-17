@@ -52,9 +52,19 @@ public record BorrowedTrinketComponent(TrinketComponent delegate, MorphLoadout l
             String key = TrinketsCompat.key(reference.inventory().getSlotType(), reference.index());
             ItemStack borrowed = loadout.trinketIn(key);
 
-            // Empty is a real answer and is passed on rather than skipped: the renderer decides what to
-            // do with an empty slot, and it is not this class's place to guess that nothing means skip.
-            consumer.accept(reference, borrowed);
+            // The slot is claimed around the hand-off, because this is the only point in Trinkets'
+            // rendering where the slot and the draw are both in view: everything past here happens
+            // inside a lambda. MorphRenderScopes is what lets a transformation rim the one
+            // accessory that changed instead of all of them.
+            MorphRenderScopes.pushTrinketSlot(key);
+            try {
+                // Empty is a real answer and is passed on rather than skipped: the renderer decides
+                // what to do with an empty slot, and it is not this class's place to guess that
+                // nothing means skip.
+                consumer.accept(reference, borrowed);
+            } finally {
+                MorphRenderScopes.popTrinketSlot();
+            }
         });
     }
 

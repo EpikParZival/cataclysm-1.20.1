@@ -25,9 +25,6 @@ public final class MorphState {
 
     public static final MorphState NONE = new MorphState(Kind.NONE, null, null, null);
 
-    /** Blocks are rendered and collided as a full cube. */
-    private static final EntityDimensions BLOCK_DIMENSIONS = EntityDimensions.fixed(1.0F, 1.0F);
-
     /** Below this in either axis a form has no body worth standing in; see {@link #usable}. */
     private static final float MIN_USABLE_SIZE = 0.1F;
 
@@ -95,7 +92,9 @@ public final class MorphState {
     public EntityDimensions dimensions() {
         return switch (kind) {
             case ENTITY -> usable(entityType.getDimensions());
-            case BLOCK -> BLOCK_DIMENSIONS;
+            // As tall as it is drawn (a door or a tall flower is two), and as wide as its body is narrow.
+            case BLOCK -> EntityDimensions.fixed(parzival.cataclysm.morph.block.BlockFormShape.widthOf(blockState),
+                    parzival.cataclysm.morph.block.BlockFormShape.heightOf(blockState));
             case PLAYER, NONE -> null;
         };
     }
@@ -176,8 +175,9 @@ public final class MorphState {
                 buf.writeUuid(profile.getId());
                 buf.writeString(profile.getName() == null ? "" : profile.getName());
             }
-            // Block states are registry-synced ints, so this stays compact.
-            case BLOCK -> buf.writeVarInt(net.minecraft.block.Block.getRawIdFromState(blockState));
+            // By name, not by the raw state id: a form sent in the join event can reach a client before
+            // Fabric has told it the server's block numbering. See MorphLoadout.writeStack.
+            case BLOCK -> buf.writeNbt(NbtHelper.fromBlockState(blockState));
             case NONE -> { }
         }
     }
@@ -195,7 +195,10 @@ public final class MorphState {
                 UUID id = buf.readUuid();
                 yield ofPlayer(new GameProfile(id, buf.readString()));
             }
-            case BLOCK -> ofBlock(net.minecraft.block.Block.getStateFromRawId(buf.readVarInt()));
+            case BLOCK -> {
+                NbtCompound block = buf.readNbt();
+                yield block == null ? NONE : ofBlock(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), block));
+            }
             case NONE -> NONE;
         };
     }

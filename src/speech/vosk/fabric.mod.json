@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "vosk",
+  "version": "${vosk}",
+  "name": "Vosk",
+  "description": "Offline speech recognition, by Alpha Cephei. Packed for Cataclysm's speech pack.",
+  "license": "Apache-2.0",
+  "contact": {
+    "homepage": "https://alphacephei.com/vosk/"
+  },
+  "custom": {
+    "fabric-loom:generated": true
+  }
+}

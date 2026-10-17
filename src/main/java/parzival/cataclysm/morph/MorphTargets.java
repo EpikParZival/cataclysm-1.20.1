@@ -1,6 +1,9 @@
 package parzival.cataclysm.morph;
 
 import java.util.stream.Stream;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockRenderType;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
@@ -31,7 +34,32 @@ public final class MorphTargets {
     public static final TagKey<EntityType<?>> BLACKLISTED =
             TagKey.of(RegistryKeys.ENTITY_TYPE, Cataclysm.id("morph_blacklisted"));
 
+    /** The block counterpart: {@code data/cataclysm/tags/blocks/morph_blacklisted.json}. */
+    public static final TagKey<Block> BLACKLISTED_BLOCKS =
+            TagKey.of(RegistryKeys.BLOCK, Cataclysm.id("morph_blacklisted"));
+
     private MorphTargets() {}
+
+    /**
+     * Whether this block is a thing worth being.
+     *
+     * <p>A block form is only a disguise if something draws it. Barrier, light, structure void and
+     * the fluids all have a render type of {@code INVISIBLE} and nothing else to show, so wearing one
+     * made the player invisible behind a solid hitbox. That is a cheat, not a costume. The same
+     * render type is also the default for <em>every</em> block with a block entity, though: signs,
+     * heads, banners, decorated pots and the end portal are all "invisible" and are drawn entirely by
+     * their block entity renderer. So invisible is allowed when there is a block entity to draw it.</p>
+     *
+     * <p>That test cannot see a block entity whose renderer draws nothing on its own. The moving
+     * piston is the vanilla one, and the tag is for it and for anything similar a mod adds.</p>
+     *
+     * <p>Common code on purpose: the server refuses with it, and the picker filters with it, so the
+     * menu never offers a form the server would turn down.</p>
+     */
+    public static boolean isAllowed(BlockState state) {
+        if (state.isAir() || state.isIn(BLACKLISTED_BLOCKS)) return false;
+        return state.getRenderType() != BlockRenderType.INVISIBLE || state.hasBlockEntity();
+    }
 
     /**
      * Whether this is a thing worth being.

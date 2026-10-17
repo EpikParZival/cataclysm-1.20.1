@@ -30,7 +30,6 @@ public class CursedPhoenixEffect extends StatusEffect {
 
     @Override
     public void applyUpdateEffect(LivingEntity entity, int amplifier) {
-        // Add cool stuff here if you want — fire trails? Screaming souls? Banana peel physics?
     }
 
     @Override

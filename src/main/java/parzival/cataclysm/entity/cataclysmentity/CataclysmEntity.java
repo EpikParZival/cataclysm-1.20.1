@@ -508,7 +508,7 @@ public class CataclysmEntity extends Entity {
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
+    public void readCustomDataFromNbt(NbtCompound nbt) {
         if (nbt.contains("Power")) setPower(nbt.getInt("Power"));
 
         if (nbt.contains("BlastDir", 1)) {

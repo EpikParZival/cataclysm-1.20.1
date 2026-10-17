@@ -13,7 +13,7 @@ public final class CataclysmSpellBooks {
     public static void register() {
         var books = List.of(
                 "character/parzival",
-                "character/rafiu",
+                "character/illager",
                 "character/grand",
                 "character/mackenzie",
                 "character/valtr",
@@ -25,6 +25,7 @@ public final class CataclysmSpellBooks {
                 "character/scott",
                 "character/yurehhh",
                 "character/wett",
+        //        "character/crow",
                 "character/lavizrap"
         );
 

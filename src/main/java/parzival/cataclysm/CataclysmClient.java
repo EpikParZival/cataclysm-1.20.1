@@ -9,10 +9,12 @@ import net.fabricmc.api.ClientModInitializer;
 
 import parzival.cataclysm.morph.client.ClientMorphs;
 import parzival.cataclysm.morph.client.MorphDebugCommand;
-import parzival.cataclysm.morph.client.MorphKeybindHandler;
+import parzival.cataclysm.morph.client.MorphRestKeybind;
+import parzival.cataclysm.morph.client.MorphWings;
 import parzival.cataclysm.morph.client.render.MorphTransitionRenderer;
 import parzival.cataclysm.morph.client.screen.PlayerFormPreview;
 import parzival.cataclysm.character.power.client.ClientPowerSlots;
+import parzival.cataclysm.character.type.scott.threshold.client.ClientThresholds;
 import parzival.cataclysm.character.power.client.PowerKeybindHandler;
 
 import parzival.cataclysm.hurling.client.render.HurlingTrailManager;
@@ -44,16 +46,27 @@ public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientMorphs.register();
-        MorphKeybindHandler.register();
+        parzival.cataclysm.morph.client.render.BlockFormRenderer.register();
+        net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+                parzival.cataclysm.morph.block.BlockFormPanelScreenHandler.TYPE,
+                parzival.cataclysm.morph.client.screen.BlockFormPanelScreen::new);
+        MorphRestKeybind.register();
+        MorphWings.register();
+        MorphTransitionRenderer.installProfiler();
+        parzival.cataclysm.compat.EssentialCompat.report();
+        parzival.cataclysm.morph.client.render.MorphRenderWarmup.run();
         MorphDebugCommand.register();
 
         // The power keys, plus the menus the server opens through them.
         PowerKeybindHandler.register();
+        parzival.cataclysm.character.power.client.CharacterBookTooltip.register();
         // Feeds SpellContainerSlotPowerMixin, which puts the selected slot's spell on Spell
         // Engine's hotbar in place of whatever the held item would have offered.
         ClientPowerSlots.register();
         // Answers "what does this username look like?" for the picker's Players tab.
         PlayerFormPreview.register();
+        // Scott's client learns the homes that bar him, so it stops predicting ways into them.
+        ClientThresholds.register();
 
         // Ends ItemBorders' permanent config-rewrite loop (see the class javadoc).
         // No-op when ItemBorders is absent or its config is already sound.
@@ -65,27 +78,23 @@ public class CataclysmClient implements ClientModInitializer {
         // translucent water and clouds, so it renders in front of them instead of
         // behind. It's a plain vanilla RenderLayer through the world's immediate
         // buffer — no Lodestone deferred-buffer registration needed.
+        //
+        // Not the context's own buffer, though, which a shader pack swaps for one that ignores a draw of a
+        // single layer; and under Fabulous the depth has to be put back first. See LateWorldDraw.
+        parzival.cataclysm.client.render.LateWorldDraw.register();
         WorldRenderEvents.LAST.register(context ->
-                HurlingTrailManager.renderQueued(context.matrixStack(), context.camera().getPos(), context.consumers()));
+                HurlingTrailManager.renderQueued(context.matrixStack(), context.camera().getPos(),
+                        parzival.cataclysm.client.render.LateWorldDraw.consumers()));
 
-        // The transformation band, drawn after the bodies it wraps so it lands over them while
-        // still depth-testing against terrain — it should be hidden by a wall, not by the player
-        // inside it. AFTER_ENTITIES rather than LAST for that reason: the trail had to beat
-        // translucent water and clouds, this does not.
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
-                MorphTransitionRenderer.render(context.matrixStack(), context.camera(),
-                        context.consumers(), context.tickDelta()));
+        // The transformation band used to be drawn here, in a world-render pass of its own. It is
+        // now emitted by the crossfade's own walk of the body — see FormClipVertexConsumer#band —
+        // which removed a whole extra render of the player from every frame of every change.
+        //
+        // It is still DRAWN late, though, with the plate and rays: recorded during the entity pass and
+        // drawn at LAST, for the same reason as the trail above — clouds and water go down after
+        // entities and were painting over a glow that writes no depth.
+        parzival.cataclysm.morph.client.render.MorphLateGlow.register();
         // Royal Illagers
-        EntityRendererRegistry.register(CataclysmEntities.ROYAL_PILLAGER_GUARD, PillagerEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.PRINCES_GUARD, VindicatorEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.ROYAL_ALCHEMIST, WitchEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.BLACKPOWDER_BREACHER, VindicatorEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.ASHEN_TORCHBEARER, VindicatorEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.KINGS_ILLUSIONER, IllusionerEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.PILLAGER_PRINCE, PillagerEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.DEADGUARD, ZombieEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.BANNER_CAPTAIN, PillagerEntityRenderer::new);
-        EntityRendererRegistry.register(CataclysmEntities.ROYAL_VEX, VexEntityRenderer::new);
 
 
         // BlockRenderLayerMap.INSTANCE.putBlock(CataclysmBlocks.SMALL_CURSED_AMETHYST_BUD, RenderLayer.getCutout());

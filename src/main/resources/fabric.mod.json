@@ -26,14 +26,22 @@
     "fabric-datagen": [
       "parzival.cataclysm.CataclysmDatagen"
     ],
-    "cardinal-components": []
+    "cardinal-components": [],
+    "lambdynlights:initializer": [
+      "parzival.cataclysm.compat.MorphDynamicLights"
+    ],
+    "voicechat": [
+      "parzival.cataclysm.compat.ThresholdVoiceChatPlugin"
+    ]
   },
+  "accessWidener": "cataclysm.accesswidener",
   "mixins": [
     "cataclysm.mixins.json",
     {
       "config": "cataclysm.etf.mixins.json",
       "environment": "client"
-    }
+    },
+    "cataclysm.bewitchment.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.3",
@@ -42,6 +50,7 @@
     "fabric-api": "*",
     "ratatouille": "*",
     "arsenal": "*",
+    "pehkui": "*",
     "cardinal-components": "*",
     "porting_lib": "*",
     "malum": "*",

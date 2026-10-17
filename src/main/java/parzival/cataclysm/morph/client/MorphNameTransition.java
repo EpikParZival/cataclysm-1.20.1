@@ -39,14 +39,20 @@ public final class MorphNameTransition {
      *
      * <p>Run across the full duration the name crawled: the rim covers the body early and then spends
      * the rest of the transformation on the extremities, so a label pacing itself against the clock
-     * lagged visibly behind the edge it is supposed to belong to. Finishing seven tenths of the way
-     * through puts it back in step with what the eye is actually following.</p>
+     * lagged visibly behind the edge it is supposed to belong to. Seven tenths was the first step back
+     * from that and still trailed; a half puts the name finished by the middle of the change, which is
+     * about when the body reads as having become the other thing.</p>
+     *
+     * <p>Tuning, not derivation. Anchoring it to the swap tick was considered and rejected: that ratio
+     * is not fixed — a change with a long consume and a short reveal puts the swap past two thirds —
+     * so tying the label to it would have made some transformations slower rather than all of them
+     * faster.</p>
      *
      * <p>It is a fraction of the duration rather than a speed, so it holds for a two-second change into
      * another player and a much longer one into something enormous — a fixed speed would finish the
      * first before it started and still be crawling through the second.</p>
      */
-    private static final float WIPE_FRACTION = 0.7F;
+    private static final float WIPE_FRACTION = 0.5F;
 
     private MorphNameTransition() {
     }
@@ -120,6 +126,20 @@ public final class MorphNameTransition {
     }
 
     /**
+     * What this player is called wearing no face at all: their character's name if they play one, and
+     * only otherwise their account's.
+     *
+     * <p>Reading the account here is what made a character's name flick to their username for the length
+     * of every transformation and back again at the end of it — the wipe was crossing to a name nothing
+     * else on screen was using. Somebody who plays a character <em>is</em> that character with nothing
+     * on, so that is the name the unworn end of the wipe belongs to.</p>
+     */
+    private static String ownName(PlayerEntity player) {
+        String character = ClientCharacterFaces.playedCharacterName(player.getUuid());
+        return character != null ? character : player.getGameProfile().getName();
+    }
+
+    /**
      * Whether the wipe has eaten the whole name, so the label should not be drawn at all.
      *
      * <p>An empty label is not free: vanilla still paints its translucent background, which leaves a
@@ -169,9 +189,9 @@ public final class MorphNameTransition {
                 GameProfile profile = state.profile();
                 yield profile != null && profile.getName() != null
                         ? profile.getName()
-                        : player.getGameProfile().getName();
+                        : ownName(player);
             }
-            case NONE -> player.getGameProfile().getName();
+            case NONE -> ownName(player);
             // A mob or a block wears no label at all.
             default -> "";
         };

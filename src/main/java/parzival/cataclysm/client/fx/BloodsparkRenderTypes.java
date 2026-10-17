@@ -2,10 +2,14 @@ package parzival.cataclysm.client.fx;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.client.render.EntityFormatVertexConsumer;
+import parzival.cataclysm.compat.IrisCompat;
 
 /**
  * Render layer for the Bloodspark Rod's lightning arcs.
@@ -48,6 +52,41 @@ public final class BloodsparkRenderTypes {
                     // overlapping layers.
                     .writeMaskState(RenderPhase.COLOR_MASK)
                     .build(false));
+
+    /**
+     * The arc under a shader pack, on the eyes program — for the reason the hurling trail has one: Iris does
+     * not replace {@code position_color_tex_lightmap} and blocks colour writes from programs it does not
+     * replace, so the arc drew nothing. See {@link EntityFormatVertexConsumer}.
+     *
+     * <p>Complementary's light program brightens purples and reds on purpose (it is tuned for enderman
+     * eyes), so the arc comes out hotter there than without a pack.</p>
+     */
+    public static final RenderLayer ARC_SHADER_PACK = RenderLayer.of(
+            Cataclysm.MOD_ID + ":bloodspark_arc_shader_pack",
+            VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
+            VertexFormat.DrawMode.QUADS,
+            256,
+            false,
+            true,
+            RenderLayer.MultiPhaseParameters.builder()
+                    .program(RenderPhase.EYES_PROGRAM)
+                    .texture(new RenderPhase.Texture(ARC_TEXTURE, false, false))
+                    .transparency(RenderPhase.ADDITIVE_TRANSPARENCY)
+                    .cull(RenderPhase.DISABLE_CULLING)
+                    .lightmap(RenderPhase.ENABLE_LIGHTMAP)
+                    .writeMaskState(RenderPhase.COLOR_MASK)
+                    .build(false));
+
+    /** The arc's layer for whatever is drawing the world right now. */
+    public static RenderLayer arc() {
+        return IrisCompat.shaderPackInUse() ? ARC_SHADER_PACK : ARC;
+    }
+
+    /** A buffer for {@code layer} that takes Lodestone's position-colour-texture-light writes either way. */
+    public static VertexConsumer buffer(VertexConsumerProvider consumers, RenderLayer layer) {
+        VertexConsumer buffer = consumers.getBuffer(layer);
+        return layer == ARC_SHADER_PACK ? new EntityFormatVertexConsumer(buffer) : buffer;
+    }
 
     private BloodsparkRenderTypes() {
     }

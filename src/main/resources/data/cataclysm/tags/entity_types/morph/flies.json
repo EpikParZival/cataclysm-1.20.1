@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:vex",
+      "required": false
+    },
+    {
+      "id": "minecraft:happy_ghast",
+      "required": false
+    },
+    {
+      "id": "bewitchment:ghost",
+      "required": false
+    },
+    {
+      "id": "bewitchment:owl",
+      "required": false
+    },
+    {
+      "id": "bewitchment:raven",
+      "required": false
+    },
+    {
+      "id": "bewitchment:lilith",
+      "required": false
+    }
+  ]
+}

@@ -28,9 +28,6 @@ public abstract class ModelLoaderMixin {
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "pollum_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "obscurium_dagger_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "bloodspark_rod_pawheld", "inventory"));
-        this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "golden_raid_horn_pawheld", "inventory"));
-        this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "diamond_raid_horn_pawheld", "inventory"));
-        this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "netherite_raid_horn_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "wooden_scythe_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "stone_scythe_pawheld", "inventory"));
         this.addModel(new ModelIdentifier(Cataclysm.MOD_ID, "iron_scythe_pawheld", "inventory"));

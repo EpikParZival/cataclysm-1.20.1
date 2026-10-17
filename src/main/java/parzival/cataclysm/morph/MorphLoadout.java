@@ -146,11 +146,11 @@ public record MorphLoadout(Map<EquipmentSlot, ItemStack> stacks, @Nullable ItemS
         buf.writeVarInt(stacks.size());
         stacks.forEach((slot, stack) -> {
             buf.writeByte(slot.ordinal());
-            buf.writeItemStack(stack);
+            writeStack(buf, stack);
         });
 
         buf.writeBoolean(back != null);
-        if (back != null) buf.writeItemStack(back);
+        if (back != null) writeStack(buf, back);
 
         buf.writeVarInt(hidden.size());
         hidden.forEach(slot -> buf.writeByte(slot.ordinal()));
@@ -158,8 +158,27 @@ public record MorphLoadout(Map<EquipmentSlot, ItemStack> stacks, @Nullable ItemS
         buf.writeVarInt(trinkets.size());
         trinkets.forEach((slotKey, stack) -> {
             buf.writeString(slotKey, 128);
-            buf.writeItemStack(stack);
+            writeStack(buf, stack);
         });
+    }
+
+    /**
+     * A stack by its item's <b>name</b>, not by {@code writeItemStack}'s registry number.
+     *
+     * <p>On 1.20.1 Fabric the client only learns the server's item numbers from a packet sent in the
+     * join event — the same event that sends the loadouts of everyone already disguised, and not always
+     * first. A client whose mod list differs from the server's then read every number against its own
+     * registry: lavizraPkipE's drinking hats and vampiric glove arrived as Malum prideweaves and a spirit
+     * pouch, and the disguise showed nothing it should. The dev client never saw it because its mods
+     * match the dev server's; on a live server with server-only mods, every client does.</p>
+     */
+    private static void writeStack(PacketByteBuf buf, ItemStack stack) {
+        buf.writeNbt(stack.writeNbt(new NbtCompound()));
+    }
+
+    private static ItemStack readStack(PacketByteBuf buf) {
+        NbtCompound nbt = buf.readNbt();
+        return nbt == null ? ItemStack.EMPTY : ItemStack.fromNbt(nbt);
     }
 
     public static MorphLoadout read(PacketByteBuf buf) {
@@ -168,7 +187,7 @@ public record MorphLoadout(Map<EquipmentSlot, ItemStack> stacks, @Nullable ItemS
 
         for (int i = 0; i < count; i++) {
             int ordinal = buf.readByte();
-            ItemStack stack = buf.readItemStack();
+            ItemStack stack = readStack(buf);
 
             // A slot ordinal that is out of range can only come from a hand-written packet or a
             // version mismatch; the stack is still consumed so the rest of the buffer stays aligned.
@@ -177,7 +196,7 @@ public record MorphLoadout(Map<EquipmentSlot, ItemStack> stacks, @Nullable ItemS
             }
         }
 
-        ItemStack back = buf.readBoolean() ? buf.readItemStack() : null;
+        ItemStack back = buf.readBoolean() ? readStack(buf) : null;
 
         int hiddenCount = buf.readVarInt();
         java.util.Set<EquipmentSlot> hidden = java.util.EnumSet.noneOf(EquipmentSlot.class);
@@ -190,7 +209,7 @@ public record MorphLoadout(Map<EquipmentSlot, ItemStack> stacks, @Nullable ItemS
         Map<String, ItemStack> trinkets = new java.util.LinkedHashMap<>();
         for (int i = 0; i < trinketCount; i++) {
             String slotKey = buf.readString(128);
-            trinkets.put(slotKey, buf.readItemStack());
+            trinkets.put(slotKey, readStack(buf));
         }
 
         return of(stacks, back, hidden, trinkets);

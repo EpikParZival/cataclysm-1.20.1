@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 public final class FireDamageQuirk {
 
     /** Incoming fire damage is multiplied by this. 0.5 = half. */
-    private static final float FIRE_DAMAGE_MULTIPLIER = 0.5F;
+    private static final float FIRE_DAMAGE_MULTIPLIER = 0.4F;
 
     /**
      * Who gets the reduction. Currently everything — players and mobs alike, so

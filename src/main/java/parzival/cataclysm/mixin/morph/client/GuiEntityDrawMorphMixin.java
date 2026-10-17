@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import parzival.cataclysm.morph.client.MorphGuiContext;
+import parzival.cataclysm.morph.client.render.MorphRenderScopes;
 
 /**
  * Marks the stretch where an entity is being drawn into a GUI rather than into the world.
@@ -29,7 +29,7 @@ public class GuiEntityDrawMorphMixin {
     private static void cataclysm$enterGui(DrawContext context, int x, int y, int size,
                                            float mouseX, float mouseY, LivingEntity entity,
                                            CallbackInfo ci) {
-        MorphGuiContext.push();
+        MorphRenderScopes.pushGui();
     }
 
     @Inject(method = "drawEntity(Lnet/minecraft/client/gui/DrawContext;IIIFFLnet/minecraft/entity/LivingEntity;)V",
@@ -37,6 +37,6 @@ public class GuiEntityDrawMorphMixin {
     private static void cataclysm$exitGui(DrawContext context, int x, int y, int size,
                                           float mouseX, float mouseY, LivingEntity entity,
                                           CallbackInfo ci) {
-        MorphGuiContext.pop();
+        MorphRenderScopes.popGui();
     }
 }

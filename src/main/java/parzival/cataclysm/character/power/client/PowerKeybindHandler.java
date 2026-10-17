@@ -43,6 +43,10 @@ public final class PowerKeybindHandler {
     private static KeyBinding primaryKey;
     private static KeyBinding secondaryKey;
 
+    /** Whether the primary was down last tick, and how many ticks it has been down for. */
+    private static boolean primaryDown;
+    private static int primaryTicks;
+
     private PowerKeybindHandler() {}
 
     public static void register() {
@@ -70,12 +74,34 @@ public final class PowerKeybindHandler {
             // used for what it reliably does (stop right-click owning the power) and the firing
             // stays here, where it has always worked. The cast's sound and cooldown are reproduced
             // server-side in ShapeshiftAbility instead of being inherited from Spell Engine.
+            // The primary fires on RELEASE, because how long it was held is the length of the
+            // transformation it asks for. Both signals are needed and neither is enough alone:
+            // isPressed says whether the key is down now, which is the only way to time a hold, and
+            // wasPressed reports presses that queued between ticks — a tap that goes down and up
+            // inside one tick is invisible to isPressed and would otherwise never fire at all.
+            boolean down = primaryKey.isPressed();
+            int queued = 0;
             while (primaryKey.wasPressed()) {
-                send(PowerNetworking.BUTTON_PRIMARY);
+                queued++;
+            }
+
+            if (down) {
+                if (primaryDown) {
+                    primaryTicks++;
+                } else {
+                    primaryDown = true;
+                    primaryTicks = 0;
+                }
+            } else if (primaryDown) {
+                primaryDown = false;
+                send(PowerNetworking.BUTTON_PRIMARY, primaryTicks);
+            } else if (queued > 0) {
+                // Down and up again inside a single tick: the shortest hold there is.
+                send(PowerNetworking.BUTTON_PRIMARY, 0);
             }
 
             while (secondaryKey.wasPressed()) {
-                send(PowerNetworking.BUTTON_SECONDARY);
+                send(PowerNetworking.BUTTON_SECONDARY, 0);
             }
         });
 
@@ -107,9 +133,10 @@ public final class PowerKeybindHandler {
         return secondaryKey;
     }
 
-    private static void send(byte button) {
+    private static void send(byte button, int heldTicks) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeByte(button);
+        buf.writeVarInt(Math.max(0, heldTicks));
         ClientPlayNetworking.send(PowerNetworking.POWER_USE, buf);
     }
 }

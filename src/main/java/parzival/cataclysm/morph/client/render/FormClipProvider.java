@@ -26,15 +26,31 @@ public final class FormClipProvider implements VertexConsumerProvider {
 
     private final VertexConsumerProvider delegate;
     private final Matrix4f toEntitySpace;
-    private final Plane[] planes;
+    private final Plane[][] groups;
+
+    /**
+     * Where this pass's band comes from, or null when it draws none.
+     *
+     * <p>Asked per layer, because the band has its own opinion about what deserves a rim: a body always,
+     * gear only when this change moves or alters it, and nothing at all for the rest — for which it
+     * answers with a consumer that discards. Passing that answer to the clipper is what lets one walk of
+     * the body serve both.</p>
+     */
+    private VertexConsumerProvider band;
+
+    // Handed in by the renderer, which built it once for the whole frame — so every clipper and every
+    // band pass this frame cuts and lights along the same curve, and an edit to the config can never
+    // land between two of them.
+    private final MorphSway sway;
 
     private final Map<RenderLayer, VertexConsumer> wrapped = new HashMap<>();
 
     public FormClipProvider(VertexConsumerProvider delegate, Matrix4f toEntitySpace,
-                            Plane... planes) {
+                            MorphSway sway, Plane[]... groups) {
         this.delegate = delegate;
         this.toEntitySpace = toEntitySpace;
-        this.planes = planes;
+        this.sway = sway;
+        this.groups = groups;
     }
 
     /**
@@ -47,6 +63,50 @@ public final class FormClipProvider implements VertexConsumerProvider {
      * exactly the shape a desync like that would have, and two rounds of reasoning about it from
      * screenshots came out wrong.</p>
      */
+    /**
+     * Whether this layer's geometry is echoed to the band as well as clipped.
+     *
+     * <h2>The shadow is cut but never lit</h2>
+     * <p>The entity shadow shares the body's vertex format — checked in the class file, not assumed —
+     * so anything that treats "the body's format" as "the body" catches it too. It should be
+     * <b>clipped</b>, because it belongs to the form and ought to go with it: the shadow thinning away
+     * as its owner does is most of what sells the change reaching the ground.</p>
+     *
+     * <p>It must never be <b>lit</b>. The shadow is a quad lying flat on the ground under the feet, so
+     * a rim crossing it is not an edge running around a body — it is a bright line drawn across the
+     * floor, and with the rim's own glow on top of it the whole ground around the player lights up.
+     * The band's job is to light a silhouette, and a shadow does not have one.</p>
+     *
+     * <p>Both walks clip it, and that is safe rather than double-drawn: the arriving pass keeps what
+     * lies between the rims and the departing pass keeps everything outside them, so the two regions
+     * meet exactly and every part of the shadow is drawn once by one of them. That also means it never
+     * blinks out mid-change, which one pass alone could not manage — at the start of a change the
+     * ground is entirely outside the arriving slab, and at the end it is entirely inside it.</p>
+     */
+    private boolean lights(RenderLayer layer) {
+        return band != null && !RenderLayerTextures.isShadow(layer);
+    }
+
+    /**
+     * Whether a layer's vertices can be cut and rebuilt: the entity format, and the world's block
+     * format.
+     *
+     * <p>The block format is how a block form is drawn now that it is lit like a placed block, so
+     * leaving it out made block forms pop in whole, with no cut and no rim. It takes the same
+     * fourteen-argument vertex: vanilla's buffer builder writes it on the same fast path as the entity
+     * format and simply skips the overlay, which the block format does not have.</p>
+     */
+    public static boolean isClippable(RenderLayer layer) {
+        return layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
+                || layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL;
+    }
+
+    /** Gives this pass a band to draw alongside its geometry. */
+    public FormClipProvider withBand(VertexConsumerProvider band) {
+        this.band = band;
+        return this;
+    }
+
     public void reportPending(String pass) {
         if (DIAGNOSE) {
             Cataclysm.LOGGER.info("[MorphClip] {} {}", pass,
@@ -54,8 +114,6 @@ public final class FormClipProvider implements VertexConsumerProvider {
         }
 
         wrapped.forEach((layer, consumer) -> {
-            String texture = RenderLayerTextures.of(layer).map(Object::toString).orElse("<none>");
-
             if (!(consumer instanceof FormClipVertexConsumer clipper)) {
                 // Layers that pass through unclipped were previously invisible to this report, which
                 // hid the question that mattered: whether ETF asks for its emissive layer during a
@@ -63,13 +121,17 @@ public final class FormClipProvider implements VertexConsumerProvider {
                 // and drops everything look identical on screen and must not look identical here.
                 if (DIAGNOSE) {
                     Cataclysm.LOGGER.info("[MorphClip] {} {} unclipped format={}",
-                            pass, texture, layer.getVertexFormat());
+                            pass, textureOf(layer), layer.getVertexFormat());
                 }
                 return;
             }
 
+            // The texture's name is only worked out when there is something to say about it. This
+            // runs once per layer per pass per frame, and building a string that is then thrown away
+            // is the kind of cost that hides in a profile as "rendering".
             if (clipper.bufferedVertices() != 0) {
-                String line = pass + " " + texture + " left " + clipper.bufferedVertices() + " vertices buffered";
+                String line = pass + " " + textureOf(layer) + " left " + clipper.bufferedVertices()
+                        + " vertices buffered";
                 if (REPORTED.add(line)) {
                     Cataclysm.LOGGER.warn("[MorphClip] {}", line);
                 }
@@ -78,9 +140,13 @@ public final class FormClipProvider implements VertexConsumerProvider {
             // Toggled by /morphdebug clip, because it is per layer per pass per frame.
             if (DIAGNOSE) {
                 Cataclysm.LOGGER.info("[MorphClip] {} {} in={} out={}",
-                        pass, texture, clipper.verticesIn(), clipper.verticesOut());
+                        pass, textureOf(layer), clipper.verticesIn(), clipper.verticesOut());
             }
         });
+    }
+
+    private static String textureOf(RenderLayer layer) {
+        return RenderLayerTextures.of(layer).map(Object::toString).orElse("<none>");
     }
 
     /**
@@ -102,6 +168,28 @@ public final class FormClipProvider implements VertexConsumerProvider {
      * model is being drawn: a custom entity model carries several times the vertices of the vanilla
      * one, so a collapse in {@code in} means a different model, not a clipping bug.</p>
      */
+    /**
+     * Names every layer this pass was asked for and whether it was clipped, once per distinct answer.
+     *
+     * <p>Unlike {@link #reportPending} this is not behind the switch, for the same reason the trinket
+     * trace is not: a layer that never reaches a clipper and a layer that clips to nothing look
+     * identical on screen, and that question has now been asked once too often to keep re-deriving.</p>
+     */
+    public void reportClipped(String pass) {
+        wrapped.forEach((layer, consumer) -> {
+            // Keyed on the layer itself so the string is only ever built for a layer not yet named.
+            if (!REPORTED_LAYERS.add(new Seen(pass, layer))) return;
+
+            Cataclysm.LOGGER.info("[MorphClip] {} {} clipped={}", pass, textureOf(layer),
+                    consumer instanceof FormClipVertexConsumer);
+        });
+    }
+
+    private record Seen(String pass, RenderLayer layer) {
+    }
+
+    private static final java.util.Set<Seen> REPORTED_LAYERS = new java.util.HashSet<>();
+
     public static boolean DIAGNOSE = false;
 
     /** One during-render sample per pass is enough; getBuffer is called hundreds of times. */
@@ -133,6 +221,8 @@ public final class FormClipProvider implements VertexConsumerProvider {
                     parzival.cataclysm.compat.EtfRenderContextCompat.describe());
         }
 
+        MorphTransitionRenderer.Profiler.layers++;
+
         VertexConsumer buffer = delegate.getBuffer(layer);
 
         // The clipper itself is kept, because it may be holding a partly assembled quad that would
@@ -140,6 +230,7 @@ public final class FormClipProvider implements VertexConsumerProvider {
         VertexConsumer existing = wrapped.get(layer);
         if (existing instanceof FormClipVertexConsumer clipper) {
             clipper.retarget(buffer);
+            if (lights(layer)) clipper.band(band.getBuffer(layer));
             return clipper;
         }
         if (existing != null) {
@@ -156,18 +247,19 @@ public final class FormClipProvider implements VertexConsumerProvider {
         // The three passes cover complementary regions, so clipping gear draws it exactly once
         // across them — the departing form's armour cut away as the arriving form's appears.
 
-        // Only the entity vertex format is clipped. The clipper rebuilds every vertex through the
-        // fourteen-argument overload, which carries colour, overlay, light and a normal — handing
-        // that to a layer whose format has no such elements writes nonsense into the buffer. The
-        // armour glint is the case that matters, drawing on a texture-only layer, so enchanted gear
-        // arrives here with a format that cannot take these vertices. Those layers pass through
+        // Only formats that can take a rebuilt vertex are clipped. The clipper rebuilds every vertex
+        // through the fourteen-argument overload, which carries colour, overlay, light and a normal —
+        // handing that to a layer whose format has no such elements writes nonsense into the buffer.
+        // The armour glint is the case that matters, drawing on a texture-only layer, so enchanted
+        // gear arrives here with a format that cannot take these vertices. Those layers pass through
         // unclipped, which leaves them whole rather than corrupt.
-        if (layer.getVertexFormat() != VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) {
+        if (!isClippable(layer)) {
             wrapped.put(layer, buffer);
             return buffer;
         }
 
-        FormClipVertexConsumer clipper = new FormClipVertexConsumer(buffer, toEntitySpace, planes);
+        FormClipVertexConsumer clipper = new FormClipVertexConsumer(buffer, toEntitySpace, sway, groups);
+        if (lights(layer)) clipper.band(band.getBuffer(layer));
         clipper.owner = this;
         wrapped.put(layer, clipper);
         return clipper;

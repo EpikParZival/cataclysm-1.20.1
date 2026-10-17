@@ -2,16 +2,25 @@ package parzival.cataclysm.character.power.client;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourceType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.spell_engine.api.spell.SpellContainer;
 import net.spell_engine.client.util.SpellRender;
 import org.jetbrains.annotations.Nullable;
+import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.power.CharacterPower;
+import parzival.cataclysm.character.power.PowerSlots;
 import parzival.cataclysm.character.power.PowerSync;
 
 /**
@@ -33,6 +42,17 @@ import parzival.cataclysm.character.power.PowerSync;
 public final class ClientPowerSlots {
 
     private static final Map<Integer, Identifier> SLOTS = new HashMap<>();
+
+    /*
+     * Derived from SLOTS when it arrives, not per frame: the hotbar asks about every texture it
+     * draws, several times a frame, and the answers only change when the server says so.
+     */
+    /** The icon texture of every power spell on this player's bar. */
+    private static final Set<Identifier> POWER_ICONS = new HashSet<>();
+    /** A power's spell icon -> the icon of its secondary action's container, where it has one. */
+    private static final Map<Identifier, Identifier> SECONDARY_ICONS = new HashMap<>();
+    /** This player's power colour, {@code 0xRRGGBB}, or {@link PowerSlots#NO_COLOUR}. */
+    private static int colour = PowerSlots.NO_COLOUR;
 
     /**
      * The last container handed to Spell Engine, and the inputs it was built from.
@@ -60,18 +80,75 @@ public final class ClientPowerSlots {
                         int slot = buf.readByte();
                         received.put(slot, buf.readIdentifier());
                     }
+                    int receivedColour = buf.readInt();
 
                     client.execute(() -> {
                         SLOTS.clear();
                         SLOTS.putAll(received);
+                        colour = receivedColour;
+                        rebuildIcons();
                         invalidate();
                     });
                 });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             SLOTS.clear();
+            colour = PowerSlots.NO_COLOUR;
+            rebuildIcons();
             invalidate();
         });
+
+        // The coloured icons are copies of the files; a resource reload may have replaced a file,
+        // so the copies go and are rebuilt from the new one on the next draw.
+        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(
+                new SimpleSynchronousResourceReloadListener() {
+                    @Override
+                    public Identifier getFabricId() {
+                        return Cataclysm.id("power_icon_colours");
+                    }
+
+                    @Override
+                    public void reload(ResourceManager manager) {
+                        PowerIconColour.clear();
+                    }
+                });
+    }
+
+    private static void rebuildIcons() {
+        POWER_ICONS.clear();
+        SECONDARY_ICONS.clear();
+
+        for (Identifier spellId : SLOTS.values()) {
+            Identifier icon = SpellRender.iconTexture(spellId);
+            POWER_ICONS.add(icon);
+
+            PowerSlots.forSpell(spellId)
+                    .map(CharacterPower::secondaryIcon)
+                    .ifPresent(secondary -> SECONDARY_ICONS.put(icon, secondary));
+        }
+    }
+
+    /**
+     * The icon for the secondary action's own container beside this power spell's icon, or null
+     * if the power draws as one container. See {@link CharacterPower#secondaryIcon}.
+     */
+    @Nullable
+    public static Identifier secondaryIconFor(Identifier spellIcon) {
+        return SECONDARY_ICONS.get(spellIcon);
+    }
+
+    /**
+     * The colour to draw this texture in, or {@link PowerSlots#NO_COLOUR} to leave it alone.
+     *
+     * <p>Only this player's power icons, primary and secondary, are ever tinted. The hotbar's own
+     * frames and any held weapon's spells go through the same draw call and must come out
+     * untouched.</p>
+     */
+    public static int tintFor(Identifier texture) {
+        if (colour == PowerSlots.NO_COLOUR || texture == null) return PowerSlots.NO_COLOUR;
+        return POWER_ICONS.contains(texture) || SECONDARY_ICONS.containsValue(texture)
+                ? colour
+                : PowerSlots.NO_COLOUR;
     }
 
     /** The spell this hotbar slot casts, or null. */
@@ -98,15 +175,7 @@ public final class ClientPowerSlots {
      * by assembling the string here, so a change to their naming cannot leave the two disagreeing.</p>
      */
     public static boolean isPowerSpellIcon(Identifier iconTexture) {
-        if (iconTexture == null) return false;
-
-        for (Identifier spellId : SLOTS.values()) {
-            if (SpellRender.iconTexture(spellId).equals(iconTexture)) {
-                return true;
-            }
-        }
-
-        return false;
+        return iconTexture != null && POWER_ICONS.contains(iconTexture);
     }
 
     /**

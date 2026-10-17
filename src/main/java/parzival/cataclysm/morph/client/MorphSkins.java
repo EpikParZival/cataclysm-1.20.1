@@ -74,6 +74,42 @@ public final class MorphSkins {
         private long startedAt;
         private int attempts;
 
+        /** Essential's skin hash when this face was built, and when that was last checked. */
+        @Nullable
+        private String essentialHash;
+        private long essentialCheckedAt;
+
+        /**
+         * Whether this face was built before Essential knew the player had a skin.
+         *
+         * <h2>Gaining a skin is a correction; changing one is a costume change</h2>
+         * <p>Essential's data arrives asynchronously, so a client that resolves a face early gets
+         * nothing and one that resolves it a moment later gets a skin — and the two then disagree
+         * forever about the same player, with nothing to say which is right. That is worth undoing, and
+         * it is the only reason this check exists.</p>
+         *
+         * <p>But re-asking in general also means a face <em>follows</em> its owner: change skin in
+         * Essential and every disguise wearing you changes with it, mid-session, with no transformation
+         * to explain it. A borrowed face is a photograph, the way the borrowed kit has always been.</p>
+         *
+         * <p>The two are distinguishable, so only one is acted on: <b>nothing to a skin</b> is a late
+         * answer arriving and is taken, <b>one skin to another</b> is its owner redressing and is
+         * ignored until the next transformation reads them again. A disguise that never had a skin to
+         * begin with can still gain one, which is the case that was actually broken.</p>
+         *
+         * <p>Asked at most once a second per player: two reflective calls and a map lookup is cheap,
+         * but {@code of} is called from a render path and cheap is not free.</p>
+         */
+        boolean essentialStale(UUID player) {
+            if (essentialHash != null) return false;
+
+            long now = System.currentTimeMillis();
+            if (now - essentialCheckedAt < ESSENTIAL_RECHECK_MILLIS) return false;
+            essentialCheckedAt = now;
+
+            return parzival.cataclysm.compat.EssentialCompat.skinHash(player) != null;
+        }
+
         /** Set while a resolve is in flight, so a per-frame caller cannot start a second one. */
         private volatile boolean fetching;
 
@@ -127,6 +163,16 @@ public final class MorphSkins {
     public static Look of(GameProfile profile) {
         Look existing = LOOKS.get(profile.getId());
 
+        // A face built on an Essential skin that has since changed — or on the absence of one that has
+        // since arrived — is not a cache hit, it is a wrong answer that will never correct itself.
+        // Two clients asking at different moments got different faces for the same player and both
+        // kept them, which is precisely the desync. Throttled, because this runs on a render path.
+        if (existing != null && existing.essentialStale(profile.getId())) {
+            LOOKS.remove(profile.getId());
+            RESOLVED.remove(profile.getId());
+            existing = null;
+        }
+
         if (existing != null && (existing.loaded() || existing.fetching || !shouldRetry(existing))) {
             return existing;
         }
@@ -149,21 +195,53 @@ public final class MorphSkins {
      * resolved earlier — skips straight to the download.</p>
      */
     private static void fetch(GameProfile profile, Look look) {
+        // Asked before the cache and before the session service, because it is the only source that
+        // can be right when the others are wrong. An Essential skin is not in the Mojang profile at
+        // all, so a face that changed skin through Essential resolved to the one they changed away
+        // from — correct-looking, cached, and silently stale.
+        // Recorded whether or not Essential has one, because "it had none when this was built" is
+        // exactly as much a fact to notice changing as "it had this one".
+        look.essentialHash = parzival.cataclysm.compat.EssentialCompat.skinHash(profile.getId());
+        look.essentialCheckedAt = System.currentTimeMillis();
+
+        // A character's face first, because it is the one kind of face a session lookup can never answer:
+        // the UUID on it is this mod's own and Mojang has never issued it. Its skin comes from the server,
+        // saved from the account while that character was the one being played.
+        GameProfile character = ClientCharacterFaces.of(profile.getId());
+        if (character != null && hasTextures(character)) {
+            report(profile, "start (a character's own saved skin)");
+            RESOLVED.put(profile.getId(), character);
+            download(character, look);
+            return;
+        }
+
         GameProfile known = RESOLVED.get(profile.getId());
         if (known != null) {
+            report(profile, "start (profile already resolved)");
             download(known, look);
             return;
         }
 
         if (hasTextures(profile)) {
-            RESOLVED.put(profile.getId(), profile);
-            download(profile, look);
+            report(profile, "start (profile arrived with textures)");
+            GameProfile textured = essentialSkin(profile);
+            RESOLVED.put(profile.getId(), textured);
+            download(textured, look);
             return;
         }
 
+        report(profile, "start (needs a session round trip)");
+
         MinecraftClient client = MinecraftClient.getInstance();
         MinecraftSessionService sessions = client.getSessionService();
-        GameProfile request = new GameProfile(profile.getId(), profile.getName());
+
+        // A character nobody has been seen playing yet has no skin saved for it, and its own uuid is not
+        // one Mojang can answer for. The account registered to play it is, so the lookup goes out under
+        // that uuid: a character with nothing of its own wears the face of whoever plays it.
+        UUID account = ClientCharacterFaces.accountOf(profile.getId());
+        GameProfile request = account != null
+                ? new GameProfile(account, profile.getName())
+                : new GameProfile(profile.getId(), profile.getName());
 
         Util.getMainWorkerExecutor().execute(() -> {
             GameProfile resolved;
@@ -186,9 +264,35 @@ public final class MorphSkins {
                 return;
             }
 
-            RESOLVED.put(profile.getId(), resolved);
-            client.execute(() -> download(resolved, look));
+            // Decorated here and not before: Essential rewrites an existing textures property, and
+            // until this round trip finished there was none to rewrite.
+            GameProfile finished = essentialSkin(resolved);
+            RESOLVED.put(profile.getId(), finished);
+            client.execute(() -> download(finished, look));
         });
+    }
+
+    /**
+     * The profile with Essential's skin written over its textures, or unchanged if there is none.
+     *
+     * <h2>Why this happens after the profile is resolved and not before</h2>
+     * <p>Essential's helper <b>rewrites an existing textures property</b>; read out of its class file,
+     * it looks the property up, returns null if there is not one, and only then applies the overwrite.
+     * The profile a morph starts from carries a name and a uuid and nothing else, so decorating first
+     * asked it to rewrite something that was not there — it answered null for every borrowed face and
+     * the skin quietly fell back to Mojang. It worked for exactly one player, the local one, because
+     * theirs is the only profile that arrives with textures already on it.</p>
+     *
+     * <p>So the session round trip runs first and Essential's skin goes on top of the result. Null also
+     * comes back when the overwrite is already present, which is why a null answer keeps the profile
+     * rather than discarding it: "nothing to change" and "cannot change it" are both fine here.</p>
+     */
+    private static GameProfile essentialSkin(GameProfile resolved) {
+        GameProfile decorated = parzival.cataclysm.compat.EssentialCompat.skinnedProfile(resolved);
+        if (decorated == null) return resolved;
+
+        report(resolved, "using Essential's skin");
+        return decorated;
     }
 
     /** Hands a profile that already carries its textures to vanilla's downloader. */
@@ -196,6 +300,10 @@ public final class MorphSkins {
         MinecraftClient.getInstance().getSkinProvider().loadSkin(profile, (type, id, texture) -> {
             switch (type) {
                 case SKIN -> {
+                    // The number that settles whether a flicker is a missing preload or simply a
+                    // download slower than the change that needed it.
+                    report(profile, "loaded after " + (System.currentTimeMillis() - look.startedAt) + "ms");
+
                     look.skin = id;
                     // "slim" or absent; absent means the classic model.
                     String declared = texture == null ? null : texture.getMetadata("model");
@@ -207,6 +315,24 @@ public final class MorphSkins {
             }
         }, false);
     }
+
+    /**
+     * The life of one face's skin, once per distinct step.
+     *
+     * <p>Unconditional, like the trinket trace and for the same reason: this is a question about
+     * timing across two clients, and a switch that has to be on before the interesting moment is a
+     * switch that is off when it happens. Each line prints once per profile per step, so a session
+     * costs a handful of lines however many times somebody transforms.</p>
+     */
+    private static void report(GameProfile profile, String what) {
+        String line = profile.getName() + " " + what;
+        if (REPORTED.add(line)) {
+            Cataclysm.LOGGER.info("[MorphSkin] {}", line);
+        }
+    }
+
+    private static final java.util.Set<String> REPORTED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     private static boolean hasTextures(GameProfile profile) {
         return !profile.getProperties().get("textures").isEmpty();
@@ -232,6 +358,9 @@ public final class MorphSkins {
         return System.currentTimeMillis() - look.startedAt > wait;
     }
 
+    /** How often a face re-asks Essential whether the skin it was built on still stands. */
+    private static final long ESSENTIAL_RECHECK_MILLIS = 1_000L;
+
     private static final int MAX_ATTEMPTS = 4;
     private static final long RETRY_DELAY_MILLIS = 2_000L;
 
@@ -245,6 +374,75 @@ public final class MorphSkins {
     }
 
     /**
+     * Starts fetching whatever face this form wears, if it wears one.
+     *
+     * <p>Called the moment a client hears that somebody is, or is about to be, wearing a face —
+     * rather than when something first tries to draw it. Nothing here ever asked for a skin until a
+     * renderer did, so the download began at the same instant the disguise appeared and everybody
+     * watched the default face for as long as it took. Every viewer needs this, not only whoever
+     * opened the menu: the menu is one client's, the transformation is everyone's.</p>
+     *
+     * <p>Free to call repeatedly and on anything — a mob or a block form has no profile and returns
+     * immediately, and a profile already held or already being fetched is not fetched again.</p>
+     */
+    public static void warm(@Nullable parzival.cataclysm.morph.MorphState state) {
+        if (state == null || state.kind() != parzival.cataclysm.morph.MorphState.Kind.PLAYER) return;
+
+        GameProfile profile = state.profile();
+        if (profile != null) of(profile);
+    }
+
+    /**
+     * Warms a face that is about to be <em>put on</em>, reading it again if its owner has changed skin.
+     *
+     * <h2>The destination is re-photographed; the form being left is not</h2>
+     * <p>The same asymmetry the borrowed kit has always had, and for the same reason. Deliberately
+     * becoming somebody is exactly when their appearance should be read again. Deliberately leaving
+     * them is exactly when it should not — re-reading there means the face you are shedding changes
+     * skin <em>during</em> the change, flashing a skin it was never wearing while it dissolves.</p>
+     *
+     * <p>Applying this to both ends is what did that, and it is the third time this asymmetry has had
+     * to be learned: the loadout carries the same note about a disguise showing what somebody
+     * <em>used</em> to be wearing.</p>
+     */
+    public static void becoming(@Nullable parzival.cataclysm.morph.MorphState state) {
+        if (state == null || state.kind() != parzival.cataclysm.morph.MorphState.Kind.PLAYER) return;
+
+        GameProfile profile = state.profile();
+        if (profile == null) return;
+
+        reconsider(profile.getId());
+        of(profile);
+    }
+
+    /**
+     * Drops a cached face if Essential's answer for it has moved since it was built.
+     *
+     * <h2>Why this lives at the transformation and not on a timer</h2>
+     * <p>These are two different questions wearing the same shape. <b>Has Essential told us anything
+     * yet</b> is a race, answered late, and worth undoing whenever it resolves — {@code essentialStale}
+     * does that continuously. <b>Has this person changed their skin</b> is not a race at all, and
+     * acting on it continuously means a disguise silently redresses itself while somebody is wearing
+     * it. So it is asked here, once, where a photograph is being taken anyway.</p>
+     *
+     * <p>Only when it has actually moved, which is what keeps the preload worth having: an unchanged
+     * face keeps its texture and its head start, and re-morphing into the same person costs nothing.</p>
+     */
+    private static void reconsider(UUID player) {
+        Look existing = LOOKS.get(player);
+        if (existing == null || existing.fetching) return;
+
+        String current = parzival.cataclysm.compat.EssentialCompat.skinHash(player);
+        if (java.util.Objects.equals(existing.essentialHash, current)) return;
+
+        Cataclysm.LOGGER.info("[MorphSkins] {} changed skin since this face was made, reading it again",
+                player);
+
+        LOOKS.remove(player);
+        RESOLVED.remove(player);
+    }
+
+    /**
      * Textures survive a world change, but not a disconnect.
      *
      * <p>Resolved profiles are dropped with them, so somebody who has changed their skin is not shown
@@ -253,5 +451,16 @@ public final class MorphSkins {
     public static void clear() {
         LOOKS.clear();
         RESOLVED.clear();
+    }
+
+    /**
+     * Drops what is drawn for one face, so the next ask fetches it again.
+     *
+     * <p>For a character whose saved skin has changed. Nothing here could notice that on its own: the face
+     * is the same UUID with the same name, and only the server knows the picture behind it is new.</p>
+     */
+    public static void forget(GameProfile face) {
+        LOOKS.remove(face.getId());
+        RESOLVED.remove(face.getId());
     }
 }

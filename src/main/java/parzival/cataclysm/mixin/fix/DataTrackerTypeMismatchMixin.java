@@ -82,7 +82,7 @@ public class DataTrackerTypeMismatchMixin {
                     "Dropping desynced tracked-data field {} on {}: this client holds a {} there but the "
                             + "server sent a {}. Some mod registers a TrackedData key on one side only, so every "
                             + "mod-registered key after it is offset. Applying it would throw and discard the rest "
-                            + "of the packet, so it is being skipped instead — but the field's owner will stay "
+                            + "of the packet, so it is being skipped instead, but the field's owner will stay "
                             + "broken until the client and server mod lists agree.",
                     from.id(), entityType, to.getData().getType(), from.handler());
         }

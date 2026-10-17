@@ -35,6 +35,26 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Henkelmax"
+                url = uri("https://maven.maxhenkel.de/repository/public")
+            }
+        }
+        filter {
+            includeGroup "de.maxhenkel.voicechat"
+        }
+    }
+}
+
+// The speech pack's pieces — see "The speech pack" below.
+ext.voskVersion = '0.3.45'
+ext.speechModels = [en: 'vosk-model-small-en-us-0.15', nl: 'vosk-model-small-nl-0.22']
+
+configurations {
+    speechLibrary
 }
 
 dependencies {
@@ -52,6 +72,11 @@ dependencies {
 
     modImplementation "dev.emi:trinkets:3.7.2"
 
+    // Pehkui, for the size of a mob form: hitbox, eye height, reach, and the camera that follows them.
+    // A real dependency rather than a reflective one — a morph that is the wrong size is precisely what
+    // this is here to fix, so there is no version of the mob forms worth shipping without it.
+    modImplementation "maven.modrinth:pehkui:3.8.3+1.14.4-1.21"
+
     modImplementation "maven.modrinth:spell-engine:0.15.12+1.20.1"
     modImplementation "maven.modrinth:spell-power:0.12.0+1.20.1"
     modImplementation "maven.modrinth:playeranimator:1.0.2-rc1+1.20-fabric"
@@ -65,6 +90,23 @@ dependencies {
             "libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
             "libs/malum-1.20.1-1.6.3.0b-fabric.jar"
     )
+
+    // Scott's vampire side talks to Bewitchment (its sun-burn and heal events, the blood component,
+    // and one mixin into its damage handling). Compile-only: it comes from the mods folder wherever it is
+    // installed (the live server, run/*/mods for the dev runs), and every reference is behind
+    // BewitchmentCompat.present(). Unlike Artifacts this jar was built with an older Loom (1.7.4), so it
+    // remaps and can be the real thing rather than a stub.
+    modCompileOnly files("libs/bewitchment-1.20-10.jar")
+
+    // Simple Voice Chat's plugin API, for asking at a door out loud. Plain Java with no Minecraft in it, so
+    // the real artifact rather than a stub; Voice Chat itself provides it at runtime.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:2.5.0"
+
+    // Vosk, the speech recognizer behind it. Compile-only here: at runtime it comes from the speech pack
+    // (see "The speech pack" below), which only the server needs. JNA it takes from Minecraft, which ships
+    // 5.12.1 on client and server alike — a second copy would fight over JNA's own native library.
+    compileOnly("com.alphacephei:vosk:${voskVersion}") { transitive = false }
+    speechLibrary("com.alphacephei:vosk:${voskVersion}") { transitive = false }
 
     def portingLibVersion = project.porting_lib_version
 
@@ -128,25 +170,146 @@ publishing {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The speech pack
+// ---------------------------------------------------------------------------
+//
+// Scott may ask at a door out loud, and its owner answer out loud, over Simple Voice Chat. Voice Chat sends
+// every player's audio through the server, so the server is where speech is recognised, and the only place
+// that needs the recogniser: Vosk (native code for Linux and Windows x64) and a small model per language,
+// about 100 MB together. Rather than have every player download that inside the mod, it is a jar of its
+// own, build/libs/cataclysm-speech-<version>.jar, with no code in it. Cataclysm finds it by its mod id;
+// without it, speaking at a door only knocks, as before. It goes in the SERVER's mods folder — clients
+// never need it. The dev runs load it straight from the build (see devrun below).
+//
+// The models are in libs/, from https://alphacephei.com/vosk/models — Apache 2.0, like Vosk. Their hashes
+// are checked, so a truncated download cannot ship. To add a language: download its small model into libs/,
+// add it here with its hash, and give ThresholdPhrases its phrases under the same language code.
+
+def speechVersion = '1.1.0'
+def speechModelSha256 = [
+        'vosk-model-small-en-us-0.15': '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498',
+        'vosk-model-small-nl-0.22'   : '039811c3b829de64e4f123a9f684a53784005b212a346ac0b899dc7efce2ed0a',
+]
+def speechModelZips = speechModels.collectEntries { language, model -> [language, file("libs/${model}.zip")] }
+
+// Vosk's jar as a library Fabric Loader will load from inside another jar: given a fabric.mod.json, and
+// without its macOS build, which no server of ours runs.
+def speechVoskJar = tasks.register('speechVoskJar', Zip) {
+    archiveFileName = "vosk-${voskVersion}.jar"
+    destinationDirectory = layout.buildDirectory.dir('speech')
+    inputs.property 'vosk', voskVersion
+
+    from({ configurations.speechLibrary.collect { zipTree(it) } }) {
+        exclude 'darwin/**'
+    }
+    from('src/speech/vosk') {
+        filesMatching('fabric.mod.json') { expand vosk: voskVersion }
+    }
+}
+
+tasks.register('speechJar', Jar) {
+    group = 'cataclysm'
+    description = 'Builds the speech pack for the server: Vosk and a model per language.'
+    archiveBaseName = 'cataclysm-speech'
+    archiveVersion = speechVersion
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    inputs.property 'version', speechVersion
+    inputs.property 'models', speechModels
+
+    from('src/speech/pack') {
+        filesMatching('fabric.mod.json') {
+            // The mod json lists which model file is which language, so the code needs no list of its own.
+            def listed = speechModels.collect { language, model -> "      \"${language}\": \"speech/${model}.zip\"" }
+            expand version: speechVersion, vosk: voskVersion,
+                    models: listed.join(',' + System.lineSeparator()),
+                    modelNames: speechModels.values().join(', ')
+        }
+    }
+    from(speechVoskJar) { into 'META-INF/jars' }
+    speechModelZips.each { language, zip -> from(zip) { into 'speech' } }
+
+    doFirst {
+        speechModelZips.each { language, zip ->
+            def model = speechModels[language]
+            if (!zip.isFile()) {
+                throw new GradleException("speech: ${zip} is missing — download ${model}.zip from https://alphacephei.com/vosk/models into libs/")
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            zip.withInputStream { stream ->
+                byte[] buffer = new byte[1 << 16]
+                int read
+                while ((read = stream.read(buffer)) > 0) digest.update(buffer, 0, read)
+            }
+            def actual = digest.digest().encodeHex().toString()
+            if (actual != speechModelSha256[model]) {
+                throw new GradleException("speech: ${zip.name} is not the expected file (sha256 ${actual})")
+            }
+        }
+    }
+}
+
+tasks.named('assemble') { dependsOn 'speechJar' }
+
+sourceSets {
+    // Compile-time stubs (src/stubs): just enough of ETF, Artifacts and LambDynamicLights for the code that
+    // talks to them to compile. A source set of their own so that only the compiler ever sees them. In
+    // main they reached the dev runs' classpath beside the real mods, and Fabric shuffles mod order in
+    // dev, so every launch was a coin flip between the stub and the real class: the dev client died in
+    // Artifacts' init one launch and in ETF on joining a server the next. (They also had to be excluded
+    // from the jar by hand.)
+    stubs {
+        compileClasspath += main.compileClasspath
+    }
+    main {
+        compileClasspath += stubs.output
+    }
+
+    // Dev-run fixes (src/devrun): a second little mod, `cataclysm_devrun`, that exists only in runClient
+    // and runServer and is never in the jar. It is for other mods in run/*/mods that work in a real
+    // install and break in a dev run, where the game runs under named mappings instead of intermediary —
+    // Pehkui, which Bewitchment needs, cannot start there without it. The dev runs get the speech pack
+    // from here too.
+    devrun {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output + files(tasks.named('speechJar'))
+    }
+}
+
 loom {
+    accessWidenerPath = file("src/main/resources/cataclysm.accesswidener")
+
+    mods {
+        cataclysm {
+            sourceSet sourceSets.main
+        }
+        cataclysm_devrun {
+            sourceSet sourceSets.devrun
+        }
+    }
     runs {
         client {
             name = "Minecraft Client"
             runDir = "run/client"
+            source sourceSets.devrun
             // ❌ DO NOT set fabric.dirs.mods (it breaks Loom mod loading)
         }
         server {
             name = "Minecraft Server"
             runDir = "run/server"
+            source sourceSets.devrun
             // ❌ DO NOT set fabric.dirs.mods
         }
     }
 }
 
-jar {
-    // The ETF interface stubs exist only so the compatibility mixin compiles. Shipping them would put
-    // a second copy of ETF's own class on the classpath, and whichever loaded first would win.
-    exclude 'traben/**'
+// The remapped jar is written over the last one rather than in place of it: a class deleted from the
+// source stayed in the jar, so the illusion package was still being shipped after it was removed.
+// Removing the old jar first makes the jar exactly what was compiled.
+tasks.named('remapJar') {
+    doFirst {
+        delete archiveFile
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -205,3 +368,129 @@ tasks.register('deployToTest') {
 }
 
 tasks.named('build') { finalizedBy 'deployToTest' }
+
+// ---------------------------------------------------------------------------
+// Un-deploying on clean
+// ---------------------------------------------------------------------------
+//
+// `gradle clean` wipes build/, so after one the source of truth is gone and the only cataclysm jar
+// left anywhere is the stale one sitting in the test profile. Loading that and calling it a test is
+// the same trap the automatic deploy was written to close, approached from the other side.
+
+tasks.register('cleanTest') {
+    group = 'cataclysm'
+    description = 'Removes this mod from the test profile, so a clean leaves nothing stale to test.'
+
+    doLast {
+        def directory = new File(providers.gradleProperty('deploy_dir').get())
+        if (!directory.isDirectory()) {
+            logger.lifecycle("clean: skipped, ${directory} does not exist")
+            return
+        }
+
+        def jars = directory.listFiles()?.findAll { it.isFile() && it.name.endsWith('.jar') } ?: []
+        def removed = 0
+
+        jars.each { jar ->
+            // Identified by the mod id INSIDE the jar, never by its file name.
+            //
+            // This deletes files out of somebody's actual Minecraft install, and there is a real,
+            // popular, unrelated mod called Cataclysm. A `cataclysm-*.jar` glob would be right almost
+            // always and would silently delete a stranger's mod the once it was not. Reading the id
+            // also means a jar left behind by an older mod_version is still recognised as ours.
+            def ours = false
+            try {
+                new java.util.zip.ZipFile(jar).withCloseable { zip ->
+                    def entry = zip.getEntry('fabric.mod.json')
+                    if (entry != null) {
+                        def text = zip.getInputStream(entry).getText('UTF-8')
+                        ours = (text =~ /"id"\s*:\s*"cataclysm"/).find()
+                    }
+                }
+            } catch (Exception unreadable) {
+                // Cannot be read, so cannot be shown to be ours, so it is left alone.
+                logger.info("clean: could not read ${jar.name} — ${unreadable.message}")
+            }
+            if (!ours) return
+
+            // Same rule as the deploy: Windows refuses to delete a file the game holds open, and that
+            // refusal is the signal. Warn and carry on rather than failing the build — the clean of
+            // build/ itself succeeded, and saying so is more use than a stack trace.
+            if (jar.delete()) {
+                removed++
+                logger.lifecycle("clean: removed ${jar.name} from ${directory}")
+            } else {
+                logger.warn("clean: REFUSED — ${jar.name} is in use. Close the game and clean again.")
+            }
+        }
+
+        if (removed == 0 && jars.any()) {
+            logger.lifecycle("clean: nothing of ours in ${directory}")
+        }
+    }
+}
+
+tasks.named('clean') { finalizedBy 'cleanTest' }
+
+// `gradle clean build` puts both in one graph, and a finalizer is only ordered against the task it
+// finalises — nothing stops it running after the deploy and deleting the jar that was just copied
+// in. This says which way round they go.
+tasks.named('deployToTest') { mustRunAfter 'cleanTest' }
+
+// ---------------------------------------------------------------------------
+// Opening the test client with the dev server
+// ---------------------------------------------------------------------------
+//
+// `runServer` starts the Modrinth App first, so the launcher is up by the time the server is
+// listening and joining is one click rather than a hunt for the window.
+//
+// It opens the launcher; it cannot press Play. The Modrinth App takes no command-line arguments and
+// registers no URL scheme — checked, rather than assumed: its shortcut passes none, its executable
+// exposes none, and there is no `modrinth` protocol handler in the registry. Driving it further
+// would mean launching Minecraft ourselves, which means reproducing the whole command the launcher
+// builds, including the account's access token. That is not a thing to copy out of a log file.
+//
+// Ordering matters and is not incidental. deployToTest runs first, because a client that is already
+// holding the jar makes the copy REFUSED — the guard would fire every single time otherwise.
+
+tasks.register('runTestClient') {
+    group = 'cataclysm'
+    description = 'Opens the Modrinth App so the Cataclysm Test profile can join the dev server.'
+    dependsOn 'deployToTest'
+
+    doLast {
+        def configured = providers.gradleProperty('test_client_exe').getOrNull()
+        if (configured == null || configured.trim().isEmpty()) {
+            logger.lifecycle('client: test_client_exe is not set, nothing to open')
+            return
+        }
+
+        def exe = new File(configured.trim())
+        if (!exe.isFile()) {
+            logger.warn("client: ${exe} not found — fix test_client_exe in gradle.properties")
+            return
+        }
+
+        // Opening it twice is worth avoiding: a second launcher holding the same profile is how a
+        // deploy ends up refused for a window nobody remembers opening.
+        def probe = new ProcessBuilder('tasklist', '/FI', "IMAGENAME eq ${exe.name}", '/NH')
+                .redirectErrorStream(true).start()
+        def running = probe.inputStream.text
+        probe.waitFor()
+
+        if (running.contains(exe.name)) {
+            logger.lifecycle("client: ${exe.name} is already open")
+            return
+        }
+
+        new ProcessBuilder(exe.absolutePath).directory(exe.parentFile).start()
+        logger.lifecycle("client: opened ${exe.name} — press Play on Cataclysm Test to join")
+    }
+}
+
+// matching/configureEach rather than named: runServer belongs to Loom and is not guaranteed to exist
+// at the moment this file is read.
+tasks.matching { it.name == 'runServer' }.configureEach {
+    dependsOn 'runTestClient'
+}
+

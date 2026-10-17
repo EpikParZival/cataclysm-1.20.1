@@ -53,7 +53,15 @@ public final class PlayerFormPreview {
 
                     if (!found) return;
 
-                    client.execute(() -> RESOLVED.put(key(name), new GameProfile(id, name)));
+                    client.execute(() -> {
+                        GameProfile profile = new GameProfile(id, name);
+                        RESOLVED.put(key(name), profile);
+
+                        // Start the download the moment the name resolves, rather than when something
+                        // asks to draw the face. A name typed into the search box is a name somebody is
+                        // about to wear.
+                        MorphSkins.of(profile);
+                    });
                 });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -73,6 +81,32 @@ public final class PlayerFormPreview {
     }
 
     /** The face for this name, or null while it is unknown or still being looked up. */
+    /**
+     * Starts this player's skin downloading, so a change into them does not have to wait for it.
+     *
+     * <h2>Why browsing was not already enough</h2>
+     * <p>The picker draws a face by asking the <b>player list</b> first, and only falls back to
+     * {@link MorphSkins} for someone offline. That is right for drawing — the list entry is already
+     * loaded and costs nothing — but it means that for an <em>online</em> player, scrolling past them,
+     * hovering them and picking them never once told {@code MorphSkins} they existed. The
+     * transformation was the first thing that ever asked, and a fetch that starts then is a fetch you
+     * watch happen: the default face for a moment, then the real one.</p>
+     *
+     * <p>Cheap to call more than once. {@code MorphSkins} keys by uuid and will not fetch a profile it
+     * already holds or is already fetching.</p>
+     *
+     * <p>A name with no uuid yet is asked about instead, and the receiver above warms it when the
+     * answer arrives — which is the same path by a slower road.</p>
+     */
+    public static void preload(@Nullable UUID id, String name) {
+        if (id != null) {
+            MorphSkins.of(new GameProfile(id, name));
+            return;
+        }
+
+        request(name);
+    }
+
     @Nullable
     public static Identifier skinFor(String name) {
         GameProfile profile = RESOLVED.get(key(name));

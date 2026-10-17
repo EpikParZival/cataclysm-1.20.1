@@ -1,0 +1,70 @@
+accessWidener v2 named
+
+# What used to be one accessor or invoker mixin per vanilla class, opened here instead: the morph reads
+# and drives vanilla state that vanilla keeps private. Mod Status, "Access widener".
+#
+# Not here, on purpose: private INSTANCE methods. Widening one also makes it final, and a modded
+# subclass with a method of the same name would then fail to load. Those two stay invoker mixins
+# (RedstoneWireRenderConnectionInvoker, TropicalFishVariantInvoker).
+
+# --- Forms and their traits ----------------------------------------------------------------------
+# A mob's own sounds, for a form's voice (MorphTraits)
+accessible method net/minecraft/entity/LivingEntity getHurtSound (Lnet/minecraft/entity/damage/DamageSource;)Lnet/minecraft/sound/SoundEvent;
+accessible method net/minecraft/entity/LivingEntity getDeathSound ()Lnet/minecraft/sound/SoundEvent;
+accessible method net/minecraft/entity/LivingEntity getSoundVolume ()F
+accessible method net/minecraft/entity/mob/MobEntity getAmbientSound ()Lnet/minecraft/sound/SoundEvent;
+# Whether a zombie-kind burns (MorphTraits)
+accessible method net/minecraft/entity/mob/ZombieEntity burnsInDaylight ()Z
+# A variant given as NBT (MorphVariants), and every registry, to find the one a variant comes from
+accessible method net/minecraft/entity/Entity readCustomDataFromNbt (Lnet/minecraft/nbt/NbtCompound;)V
+accessible field net/minecraft/registry/Registries ROOT Lnet/minecraft/registry/MutableRegistry;
+# Borrowed trinkets' attribute modifiers (MorphBorrowedTrinkets)
+accessible field net/minecraft/entity/attribute/AttributeContainer custom Ljava/util/Map;
+
+# --- Block forms ---------------------------------------------------------------------------------
+# The real sounds of the block a form is (BlockFormSounds, BlockFormToggles)
+accessible field net/minecraft/block/ButtonBlock blockSetType Lnet/minecraft/block/BlockSetType;
+accessible field net/minecraft/block/ButtonBlock pressTicks I
+accessible field net/minecraft/block/TrapdoorBlock blockSetType Lnet/minecraft/block/BlockSetType;
+accessible field net/minecraft/block/FenceGateBlock type Lnet/minecraft/block/WoodType;
+accessible field net/minecraft/block/AbstractPressurePlateBlock blockSetType Lnet/minecraft/block/BlockSetType;
+accessible field net/minecraft/block/WeightedPressurePlateBlock weight I
+# Dispenser and dropper forms firing (BlockFormRedstone)
+accessible method net/minecraft/block/DispenserBlock getBehaviorForItem (Lnet/minecraft/item/ItemStack;)Lnet/minecraft/block/dispenser/DispenserBehavior;
+# Dust joining a form (BlockFormAnchors)
+accessible method net/minecraft/block/RedstoneWireBlock connectsTo (Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/Direction;)Z
+# A furnace form's progress in its panel (BlockFormPanel)
+accessible field net/minecraft/block/entity/AbstractFurnaceBlockEntity propertyDelegate Lnet/minecraft/screen/PropertyDelegate;
+# Not climbing while jumping (BlockFormClimbing)
+accessible field net/minecraft/entity/LivingEntity jumping Z
+
+# --- The body drawn for a form (client) ----------------------------------------------------------
+# Copied from the wearer every frame (ClientMorphs)
+accessible field net/minecraft/entity/LimbAnimator pos F
+accessible field net/minecraft/entity/LimbAnimator speed F
+accessible field net/minecraft/entity/LimbAnimator prevSpeed F
+accessible field net/minecraft/entity/LivingEntity leaningPitch F
+accessible field net/minecraft/entity/LivingEntity lastLeaningPitch F
+accessible field net/minecraft/entity/LivingEntity roll I
+accessible field net/minecraft/entity/LivingEntity LIVING_FLAGS Lnet/minecraft/entity/data/TrackedData;
+accessible field net/minecraft/entity/LivingEntity activeItemStack Lnet/minecraft/item/ItemStack;
+accessible field net/minecraft/entity/LivingEntity itemUseTimeLeft I
+accessible field net/minecraft/entity/passive/IronGolemEntity attackTicksLeft I
+accessible field net/minecraft/entity/mob/RavagerEntity attackTick I
+# Lying down (MorphPoses)
+accessible field net/minecraft/entity/passive/CatEntity sleepAnimation F
+accessible field net/minecraft/entity/passive/CatEntity prevSleepAnimation F
+accessible field net/minecraft/entity/passive/CatEntity tailCurlAnimation F
+accessible field net/minecraft/entity/passive/CatEntity prevTailCurlAnimation F
+accessible method net/minecraft/entity/passive/FoxEntity setSleeping (Z)V
+# Reading models: eyes, the first-person hand, the arm's axis (MorphEyes, FirstPersonFormHand)
+accessible field net/minecraft/client/model/ModelPart cuboids Ljava/util/List;
+accessible field net/minecraft/client/model/ModelPart children Ljava/util/Map;
+accessible method net/minecraft/client/render/entity/model/AnimalModel getHeadParts ()Ljava/lang/Iterable;
+accessible method net/minecraft/client/render/entity/model/AnimalModel getBodyParts ()Ljava/lang/Iterable;
+accessible method net/minecraft/client/render/entity/LivingEntityRenderer scale (Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V
+# The texture a layer draws with (RenderLayerTextures)
+accessible class net/minecraft/client/render/RenderLayer$MultiPhase
+accessible field net/minecraft/client/render/RenderLayer$MultiPhase phases Lnet/minecraft/client/render/RenderLayer$MultiPhaseParameters;
+accessible field net/minecraft/client/render/RenderLayer$MultiPhaseParameters texture Lnet/minecraft/client/render/RenderPhase$TextureBase;
+accessible method net/minecraft/client/render/RenderPhase$TextureBase getId ()Ljava/util/Optional;

@@ -36,7 +36,8 @@ import parzival.cataclysm.morph.MorphVariants;
  * <h2>Selections are validated here, not where they are used</h2>
  * <p>{@link #SHAPESHIFT_SELECT} is the one place a client gets to name a form, so it is the one
  * place that has to distrust it. An entity has to pass {@link MorphTargets#isAllowed} — the same
- * gate {@code /morph mob} uses — and a block has to not be air. {@code PLAYER} forms are refused
+ * gate {@code /morph mob} uses — and a block has to be one something actually draws
+ * ({@link MorphTargets#isAllowed(net.minecraft.block.BlockState)}). {@code PLAYER} forms are refused
  * outright: the menu never offers them, and accepting an arbitrary {@code GameProfile} off the wire
  * would let a client wear a face the server never agreed to.</p>
  *
@@ -116,7 +117,13 @@ public final class ShapeshiftSelection {
     // -------------------------------------------------------------------------
 
     public static MorphState get(UUID uuid) {
-        return SELECTIONS.getOrDefault(uuid, MorphState.NONE);
+        MorphState state = SELECTIONS.getOrDefault(uuid, MorphState.NONE);
+        // A block chosen before it was ruled out is still in the save file, and the power key would
+        // otherwise go on wearing it. See MorphTargets#isAllowed(BlockState).
+        if (state.kind() == MorphState.Kind.BLOCK && !MorphTargets.isAllowed(state.blockState())) {
+            return MorphState.NONE;
+        }
+        return state;
     }
 
     /**
@@ -134,6 +141,11 @@ public final class ShapeshiftSelection {
 
         SELECTIONS.put(player.getUuid(), state);
         markDirty();
+
+        // The picker sends player forms by name, so they arrive through commitPlayerForm rather than
+        // here — but this is the other door into the same room, and a form that came through it
+        // deserves the same head start.
+        parzival.cataclysm.morph.MorphNetworking.broadcastPreload(player, state);
         return true;
     }
 
@@ -159,6 +171,16 @@ public final class ShapeshiftSelection {
 
         MinecraftServer server = player.getServer();
         if (server == null) return;
+
+        // A character before an account, because a character is what the picker offers. A character's
+        // face is its own (see CharacterFaces) and never goes near the user cache or Mojang, neither of
+        // which has heard of Grand.
+        java.util.Optional<String> character =
+                parzival.cataclysm.character.CharacterFaces.canonicalKey(trimmed);
+        if (character.isPresent()) {
+            commitPlayerForm(player, parzival.cataclysm.character.CharacterFaces.profile(character.get()));
+            return;
+        }
 
         // Online is both the cheapest answer and the only one guaranteed current, since a cached
         // profile can hold a name its owner has since changed.
@@ -194,6 +216,14 @@ public final class ShapeshiftSelection {
         MinecraftServer server = player.getServer();
         if (server == null) return;
 
+        java.util.Optional<String> character =
+                parzival.cataclysm.character.CharacterFaces.canonicalKey(trimmed);
+        if (character.isPresent()) {
+            sendPreview(player, trimmed,
+                    parzival.cataclysm.character.CharacterFaces.faceUuid(character.get()));
+            return;
+        }
+
         ServerPlayerEntity online = server.getPlayerManager().getPlayer(trimmed);
         if (online != null) {
             sendPreview(player, trimmed, online.getGameProfile().getId());
@@ -215,8 +245,13 @@ public final class ShapeshiftSelection {
     }
 
     private static void commitPlayerForm(ServerPlayerEntity player, GameProfile profile) {
-        SELECTIONS.put(player.getUuid(), MorphState.ofPlayer(profile));
+        MorphState chosen = MorphState.ofPlayer(profile);
+        SELECTIONS.put(player.getUuid(), chosen);
         markDirty();
+
+        // Everyone who can see this player starts fetching the skin now, while the menu is still
+        // open, rather than when the change begins. See MorphNetworking#MORPH_PRELOAD.
+        parzival.cataclysm.morph.MorphNetworking.broadcastPreload(player, chosen);
 
         player.sendMessage(Text.translatable("message.cataclysm.shapeshift.selected", profile.getName())
                 .formatted(Formatting.LIGHT_PURPLE), true);
@@ -249,9 +284,9 @@ public final class ShapeshiftSelection {
             case ENTITY -> MorphTargets.isAllowed(state.entityType(), player.getWorld())
                     && (state.variant() == null
                         || MorphVariants.byKey(state.entityType(), player.getWorld(), state.variant()) != null);
-            // Air is a legal block state and a useless costume: an invisible body with a solid
-            // hitbox that other players can walk into and then break out of nothing.
-            case BLOCK -> !state.blockState().isAir();
+            // Anything nobody can see is a useless costume and a cheat: an invisible body with a
+            // solid hitbox. Air, barrier, light, structure void, fluids. See MorphTargets.
+            case BLOCK -> MorphTargets.isAllowed(state.blockState());
             // Deliberately unreachable from the menu; see the class javadoc.
             case PLAYER -> false;
             case NONE -> true;

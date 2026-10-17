@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm_devrun",
+  "version": "1.0.0",
+  "name": "Cataclysm dev-run fixes",
+  "description": "Only in runClient and runServer, never in the jar: fixes for other mods that work in a real install and break under named mappings.",
+  "environment": "*",
+  "mixins": [
+    "cataclysm_devrun.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "~1.20.1"
+  }
+}

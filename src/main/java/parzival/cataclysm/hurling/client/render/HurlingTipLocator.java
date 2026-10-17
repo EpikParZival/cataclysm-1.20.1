@@ -69,7 +69,7 @@ public final class HurlingTipLocator {
         return CACHE.computeIfAbsent(stack.getItem(), ignored -> {
             List<Vector3f> tips = scanTips(model);
             Cataclysm.LOGGER.debug("[trail] tips for {}: {}{}", stack.getItem(), tips,
-                    tips == FALLBACK_TIPS ? " (fallback — texture unreadable)" : " (from texture pixels)");
+                    tips == FALLBACK_TIPS ? " (fallback, texture unreadable)" : " (from texture pixels)");
             return tips;
         });
     }

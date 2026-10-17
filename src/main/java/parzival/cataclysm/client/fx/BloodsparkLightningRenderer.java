@@ -86,7 +86,10 @@ public final class BloodsparkLightningRenderer {
         }
 
         MatrixStack matrices = context.matrixStack();
-        VertexConsumerProvider consumers = context.consumers();
+        // Our own buffer, not the context's: with a shader pack loaded the context's buffer holds layers
+        // for its own sorted flush and ignores being asked to draw one, so the arc drew a frame late from
+        // the previous frame's camera, if at all. See LateWorldDraw.
+        VertexConsumerProvider consumers = parzival.cataclysm.client.render.LateWorldDraw.consumers();
         Vec3d cameraPos = context.camera().getPos();
         float tickDelta = context.tickDelta();
 
@@ -203,7 +206,7 @@ public final class BloodsparkLightningRenderer {
 
         for (Layer layer : LAYERS) {
             VFXBuilders.createWorld()
-                    .setVertexConsumer(consumers.getBuffer(BloodsparkRenderTypes.ARC))
+                    .setVertexConsumer(BloodsparkRenderTypes.buffer(consumers, BloodsparkRenderTypes.arc()))
                     .setFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT)
                     // setColorRaw, never setColor — the latter divides by 255 and
                     // would render the arc black (changelog #28).
@@ -224,7 +227,7 @@ public final class BloodsparkLightningRenderer {
 
         float[] previous = RenderSystem.getShaderColor().clone();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        immediate.draw(BloodsparkRenderTypes.ARC);
+        immediate.draw(BloodsparkRenderTypes.arc());
         RenderSystem.setShaderColor(previous[0], previous[1], previous[2], previous[3]);
     }
 }

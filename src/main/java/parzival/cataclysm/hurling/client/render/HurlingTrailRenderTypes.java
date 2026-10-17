@@ -2,10 +2,14 @@ package parzival.cataclysm.hurling.client.render;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.client.render.EntityFormatVertexConsumer;
+import parzival.cataclysm.compat.IrisCompat;
 
 /**
  * Render layer for the weapon tip trails.
@@ -58,6 +62,41 @@ public final class HurlingTrailRenderTypes {
                     // Colour only: the trail should not write depth and occlude itself.
                     .writeMaskState(RenderPhase.COLOR_MASK)
                     .build(false));
+
+    /**
+     * The trail under a shader pack: the same texture, blending and mask on the eyes program.
+     *
+     * <p>Iris does not replace {@code position_color_tex_lightmap}, and switches colour and depth writes off
+     * for any program it does not replace while a pack draws the world — the trail was invisible. The eyes
+     * program is replaced with the pack's light program, which writes colour and nothing else. See
+     * {@link EntityFormatVertexConsumer}.</p>
+     */
+    public static final RenderLayer TRAIL_SHADER_PACK = RenderLayer.of(
+            Cataclysm.MOD_ID + ":hurling_trail_shader_pack",
+            VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
+            VertexFormat.DrawMode.QUADS,
+            256,
+            false,
+            false,
+            RenderLayer.MultiPhaseParameters.builder()
+                    .program(RenderPhase.EYES_PROGRAM)
+                    .texture(new RenderPhase.Texture(TRAIL_TEXTURE, false, false))
+                    .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
+                    .cull(RenderPhase.DISABLE_CULLING)
+                    .lightmap(RenderPhase.ENABLE_LIGHTMAP)
+                    .writeMaskState(RenderPhase.COLOR_MASK)
+                    .build(false));
+
+    /** The trail's layer for whatever is drawing the world right now. */
+    public static RenderLayer trail() {
+        return IrisCompat.shaderPackInUse() ? TRAIL_SHADER_PACK : TRAIL;
+    }
+
+    /** A buffer for {@code layer} that takes Lodestone's position-colour-texture-light writes either way. */
+    public static VertexConsumer buffer(VertexConsumerProvider consumers, RenderLayer layer) {
+        VertexConsumer buffer = consumers.getBuffer(layer);
+        return layer == TRAIL_SHADER_PACK ? new EntityFormatVertexConsumer(buffer) : buffer;
+    }
 
     private HurlingTrailRenderTypes() {
     }

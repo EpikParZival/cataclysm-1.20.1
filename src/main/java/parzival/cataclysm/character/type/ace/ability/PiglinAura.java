@@ -14,6 +14,7 @@ import net.minecraft.entity.mob.GhastEntity;
 import net.minecraft.entity.mob.HoglinEntity;
 import net.minecraft.entity.mob.MagmaCubeEntity;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Box;
@@ -147,9 +148,14 @@ public final class PiglinAura {
      * True for any mob this aura pacifies: Piglins/Piglin Brutes, Hoglins, Blazes,
      * Magma Cubes, Ghasts, and every undead mob — except the Wither, which is
      * never pacified.
+     *
+     * <p>Never a player. Bewitchment reports a vampire <em>player</em> as
+     * {@code EntityGroup.UNDEAD}, human form included, and without this check the
+     * damage gate in {@link #register} cancelled every blow any vampire player
+     * struck at Ace — Scott's included.</p>
      */
     private static boolean isPacifiedAlly(Entity entity) {
-        if (entity instanceof WitherEntity) return false;
+        if (entity instanceof WitherEntity || entity instanceof PlayerEntity) return false;
 
         return entity instanceof AbstractPiglinEntity
                 || entity instanceof HoglinEntity
