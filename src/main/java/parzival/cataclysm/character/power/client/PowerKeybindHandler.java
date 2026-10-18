@@ -106,6 +106,8 @@ public final class PowerKeybindHandler {
         });
 
         PowerMenus.register(ShapeshiftAbility.FORM_PICKER, FormPickerScreen::fromPayload);
+        PowerMenus.register(parzival.cataclysm.character.type.kjenta.ability.ChaosMorph.PICKER,
+                FormPickerScreen::chaosFromPayload);
 
         ClientPlayNetworking.registerGlobalReceiver(PowerNetworking.POWER_MENU,
                 (client, handler, buf, responseSender) -> {

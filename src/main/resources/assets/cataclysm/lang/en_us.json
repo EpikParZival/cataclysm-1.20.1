@@ -1,6 +1,7 @@
 {
   "itemgroup.cataclysm": "Cataclysm",
   "category.cataclysm": "Cataclysm",
+  "message.cataclysm.chaos_morph.none_chosen": "Chaos: nothing chosen, so it turns people back into themselves",
   "enchantment.cataclysm.hurling": "Hurling",
   "enchantment.cataclysm.hurling.desc": "Allows you to hurl your weapon against enemies, and pin foes against walls.",
   "item.cataclysm.cataclysmic_core": "Cataclysmic Core",
@@ -80,5 +81,20 @@
   "screen.cataclysm.form_picker.players": "Players",
   "screen.cataclysm.form_picker.player_hint": "any username, online or not",
   "message.cataclysm.shapeshift.bad_name": "That isn't a usable Minecraft username.",
-  "message.cataclysm.shapeshift.unknown_player": "No account named '%s'."
+  "message.cataclysm.shapeshift.unknown_player": "No account named '%s'.",
+  "power.cataclysm.chaos_morph": "Chaos Morph",
+  "spell.cataclysm.chaos_morph.name": "Chaos Morph",
+  "spell.cataclysm.chaos_morph.description": "Look at a player to turn them into one of your chosen forms at random; again rolls again. With nothing chosen, it turns them back into themselves. Sneak to send a shockwave that does the same to everyone around you. Press your secondary power key to choose the forms.",
+  "screen.cataclysm.chaos_picker.title": "Choose What They Become",
+  "screen.cataclysm.chaos_picker.chosen": "%s chosen",
+  "screen.cataclysm.chaos_picker.select_all": "Select all",
+  "screen.cataclysm.chaos_picker.deselect_all": "Deselect all",
+  "screen.cataclysm.chaos_picker.every_variant": "Ctrl+click: every variant",
+  "message.cataclysm.chaos_morph.chosen": "Chaos: %s forms to choose from",
+  "message.cataclysm.chaos_morph.no_target": "Look at a player to change them.",
+  "message.cataclysm.chaos_morph.immune": "%s is beyond your chaos.",
+  "message.cataclysm.chaos_morph.no_room": "No room here to change %s.",
+  "message.cataclysm.chaos_morph.released": "%s is themselves again.",
+  "message.cataclysm.chaos_morph.wave": "Chaos took %s.",
+  "message.cataclysm.chaos_morph.held": "Your form is not your own. Only Kjenta can let you go."
 }

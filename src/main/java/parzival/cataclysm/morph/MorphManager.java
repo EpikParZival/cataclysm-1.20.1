@@ -393,6 +393,15 @@ public final class MorphManager {
     private static final int EJECTED = -1;
 
     public static boolean beginTransition(ServerPlayerEntity player, MorphState target, int heldTicks) {
+        return beginTransition(player, target, heldTicks, null);
+    }
+
+    /**
+     * As {@link #beginTransition(ServerPlayerEntity, MorphState, int)}, drawn as the look called
+     * {@code look} rather than the changer's own: somebody Kjenta changes is changed in her chaos.
+     */
+    public static boolean beginTransition(ServerPlayerEntity player, MorphState target, int heldTicks,
+                                          @org.jetbrains.annotations.Nullable String look) {
         // A block arriving on a set-down wearer is turned before it starts arriving, not at the swap,
         // or the transformation draws it facing the wrong way and it snaps round halfway through.
         if (target.kind() == MorphState.Kind.BLOCK && BlockMorphHandler.isSnapped(player)) {
@@ -418,9 +427,11 @@ public final class MorphManager {
 
         // Drawn as the changer's own transformation: Parzival's mischief, Kjenta's chaos, by the
         // character map in the look config. Decided here, once, so every viewer draws the same one.
-        String look = parzival.cataclysm.morph.config.MorphSwayConfig.styleFor(
-                parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid())
-                        .orElse(null));
+        if (look == null) {
+            look = parzival.cataclysm.morph.config.MorphSwayConfig.styleFor(
+                    parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid())
+                            .orElse(null));
+        }
         MorphTransition transition = heldTicks == EJECTED
                 ? MorphTransition.ofEject(current, target)
                 : (heldTicks > 0

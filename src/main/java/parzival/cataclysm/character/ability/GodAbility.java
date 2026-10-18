@@ -57,6 +57,11 @@ public final class GodAbility {
         isGod = isGod.or(owner);
     }
 
+    /** Whether this player is playing a god right now. Gods cannot be changed by Kjenta's chaos. */
+    public static boolean isGod(ServerPlayerEntity player) {
+        return isGod.test(player);
+    }
+
     /** Per-tick upkeep: hidden Resistance I + Strength I. Call from the character's {@code tick()}. */
     public static void tick(ServerPlayerEntity player) {
         applyHiddenBuff(player, StatusEffects.RESISTANCE, EFFECT_AMPLIFIER);

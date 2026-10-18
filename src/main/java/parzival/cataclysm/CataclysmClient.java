@@ -56,6 +56,7 @@ public class CataclysmClient implements ClientModInitializer {
         parzival.cataclysm.compat.EssentialCompat.report();
         parzival.cataclysm.morph.client.render.MorphRenderWarmup.run();
         MorphDebugCommand.register();
+        parzival.cataclysm.character.type.kjenta.client.ChaosWaveEffect.register();
 
         // The power keys, plus the menus the server opens through them.
         PowerKeybindHandler.register();

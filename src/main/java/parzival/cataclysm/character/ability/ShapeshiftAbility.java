@@ -94,6 +94,12 @@ public final class ShapeshiftAbility implements CharacterPower {
 
     @Override
     public void onPrimary(ServerPlayerEntity player, int heldTicks) {
+        // Somebody Kjenta holds wears what she chose until she lets go.
+        if (parzival.cataclysm.character.type.kjenta.ability.ChaosMorph.isHeld(player)) {
+            tell(player, Text.translatable("message.cataclysm.chaos_morph.held").formatted(Formatting.LIGHT_PURPLE));
+            return;
+        }
+
         // Enforced, not merely drawn. Setting a cooldown that nothing checks gives a sweeping icon
         // over a power that still fires every time the key is tapped — which is worse than no
         // cooldown, because it looks like a rule and behaves like none.

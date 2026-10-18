@@ -40,6 +40,13 @@ import parzival.cataclysm.morph.client.render.BlockFormRenderer;
  * apart means a form can be lined up while safely human and changed into at the moment it will
  * actually startle somebody, rather than appearing as a creeper in the middle of a menu.</p>
  *
+ * <h2>Choosing many: Kjenta's mode</h2>
+ * <p>Opened by {@code ChaosMorph} it chooses rather than picks ({@link Chosen}): a click toggles a form in
+ * or out, any mix of mobs, blocks and players. A mob's cell is its default form; each variant is chosen
+ * on its own in the popup, or all of them with Ctrl. Select all takes everything the tab shows (what the
+ * search leaves of it); deselect all clears every tab. A cell with one of its variants chosen, though not
+ * itself, carries a corner mark. What is chosen goes to the server when the picker closes.</p>
+ *
  * <h2>Nothing here is trusted</h2>
  * <p>This screen decides what to <em>show</em>; the server decides what is allowed, in
  * {@link ShapeshiftSelection}. The two use the same rule so they agree, but the check that matters
@@ -91,6 +98,112 @@ public final class FormPickerScreen extends Screen {
     private static final double SCROLL_STEP = CELL * 0.66D;
 
     private final MorphState alreadySelected;
+
+    /** Kjenta's choosing mode: what is chosen so far; null for the ordinary picker. */
+    @org.jetbrains.annotations.Nullable
+    private final Chosen chosen;
+
+    /**
+     * What Kjenta has chosen to turn people into ({@code ChaosMorph}), while the picker is choosing.
+     */
+    private static final class Chosen {
+        final java.util.Set<MorphState> forms = new java.util.LinkedHashSet<>();
+        /** Players by lower-cased name, with their uuid, which is what the server checks them by. */
+        final java.util.Map<String, MorphPlayerRoster.Entry> players = new java.util.LinkedHashMap<>();
+        /** Every mob type and block something is chosen of, for the mark on a cell. */
+        final java.util.Set<Object> families = new java.util.HashSet<>();
+
+        /** Comfortably under the 32 KiB a packet from a client may carry. */
+        static final int PART_BYTES = 20_000;
+
+        int size() {
+            return this.forms.size() + this.players.size();
+        }
+
+        boolean has(FormCatalog.Entry entry) {
+            return entry.playerName() != null
+                    ? this.players.containsKey(entry.playerName().toLowerCase(Locale.ROOT))
+                    : this.forms.contains(entry.form());
+        }
+
+        /** Something of this cell's mob or block is chosen, though perhaps not the cell's own form. */
+        boolean hasSome(FormCatalog.Entry entry) {
+            return entry.playerName() == null && this.families.contains(familyOf(entry.form()));
+        }
+
+        void set(FormCatalog.Entry entry, boolean on) {
+            if (entry.playerName() != null) {
+                // A name typed into the search that nobody here knows has no uuid to be checked by.
+                if (entry.playerId() == null) return;
+                String key = entry.playerName().toLowerCase(Locale.ROOT);
+                if (on) {
+                    this.players.put(key, new MorphPlayerRoster.Entry(entry.playerId(), entry.playerName()));
+                } else {
+                    this.players.remove(key);
+                }
+                return;
+            }
+            if (!entry.form().isActive()) return;
+            if (on) {
+                this.forms.add(entry.form());
+            } else {
+                this.forms.remove(entry.form());
+            }
+            refamily();
+        }
+
+        void clear() {
+            this.forms.clear();
+            this.players.clear();
+            this.families.clear();
+        }
+
+        void refamily() {
+            this.families.clear();
+            for (MorphState form : this.forms) this.families.add(familyOf(form));
+        }
+
+        static Object familyOf(MorphState form) {
+            return switch (form.kind()) {
+                case ENTITY -> form.entityType();
+                case BLOCK -> form.blockState().getBlock();
+                default -> form;
+            };
+        }
+
+        /** To the server, in parts small enough for a packet; the last part carries the players. */
+        void send() {
+            PacketByteBuf part = PacketByteBufs.create();
+            int count = 0;
+            boolean first = true;
+            for (MorphState form : this.forms) {
+                form.write(part);
+                count++;
+                if (part.readableBytes() > PART_BYTES) {
+                    sendPart(first, part, count, false);
+                    first = false;
+                    part = PacketByteBufs.create();
+                    count = 0;
+                }
+            }
+            sendPart(first, part, count, true);
+        }
+
+        private void sendPart(boolean first, PacketByteBuf forms, int formCount, boolean last) {
+            PacketByteBuf buf = PacketByteBufs.create();
+            buf.writeBoolean(first);
+            buf.writeVarInt(formCount);
+            buf.writeBytes(forms);
+            if (last) {
+                buf.writeVarInt(this.players.size());
+                this.players.values().forEach(entry -> entry.write(buf));
+            } else {
+                buf.writeVarInt(0);
+            }
+            buf.writeBoolean(last);
+            ClientPlayNetworking.send(parzival.cataclysm.character.type.kjenta.ability.ChaosMorph.CHOOSE, buf);
+        }
+    }
 
     /**
      * Everyone this world has a player file for, sent with the menu.
@@ -185,10 +298,56 @@ public final class FormPickerScreen extends Screen {
 
     public FormPickerScreen(MorphState alreadySelected, java.util.List<MorphPlayerRoster.Entry> roster,
                             java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters) {
-        super(Text.translatable("screen.cataclysm.form_picker.title"));
+        this(alreadySelected, roster, characters, null);
+    }
+
+    private FormPickerScreen(MorphState alreadySelected, java.util.List<MorphPlayerRoster.Entry> roster,
+                             java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters,
+                             @org.jetbrains.annotations.Nullable Chosen chosen) {
+        super(Text.translatable(chosen != null
+                ? "screen.cataclysm.chaos_picker.title"
+                : "screen.cataclysm.form_picker.title"));
         this.alreadySelected = alreadySelected;
         this.roster = roster;
         this.characters = characters;
+        this.chosen = chosen;
+    }
+
+    /**
+     * Decodes {@code ChaosMorph}'s payload: what is chosen already, then the roster and the characters
+     * as the ordinary picker gets them.
+     */
+    public static Screen chaosFromPayload(PacketByteBuf payload) {
+        Chosen chosen = new Chosen();
+        int count = payload.readVarInt();
+        for (int i = 0; i < count; i++) {
+            MorphState form = MorphState.read(payload);
+            if (form.kind() == MorphState.Kind.PLAYER && form.profile() != null
+                    && form.profile().getName() != null) {
+                chosen.players.put(form.profile().getName().toLowerCase(Locale.ROOT),
+                        new MorphPlayerRoster.Entry(form.profile().getId(), form.profile().getName()));
+            } else if (form.isActive()) {
+                chosen.forms.add(form);
+            }
+        }
+        chosen.refamily();
+
+        java.util.List<MorphPlayerRoster.Entry> roster = MorphPlayerRoster.read(payload);
+        int characterCount = payload.readVarInt();
+        java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> characters =
+                new ArrayList<>(characterCount);
+        for (int i = 0; i < characterCount; i++) {
+            characters.add(parzival.cataclysm.character.CharacterFaces.Listing.read(payload));
+        }
+
+        return new FormPickerScreen(MorphState.NONE, roster, characters, chosen);
+    }
+
+    /** What is chosen goes to the server as the picker closes, however it closes. */
+    @Override
+    public void removed() {
+        if (this.chosen != null) this.chosen.send();
+        super.removed();
     }
 
     /**
@@ -468,7 +627,7 @@ public final class FormPickerScreen extends Screen {
 
         renderGrid(context, mouseX, mouseY);
         renderScrollbar(context);
-        renderFooter(context);
+        renderFooter(context, mouseX, mouseY);
 
         // Tracked and drawn after the grid so the popup escapes the grid's scissor box — it
         // deliberately hangs outside the panel.
@@ -510,8 +669,9 @@ public final class FormPickerScreen extends Screen {
         boolean hovered = isInGrid(mouseX, mouseY)
                 && mouseX >= cellX && mouseX < cellX + CELL
                 && mouseY >= cellY && mouseY < cellY + CELL;
-        boolean selected = entry.form().equals(this.alreadySelected)
-                || FormCatalog.isVariantOf(entry, this.alreadySelected);
+        boolean selected = this.chosen != null
+                ? this.chosen.has(entry)
+                : entry.form().equals(this.alreadySelected) || FormCatalog.isVariantOf(entry, this.alreadySelected);
 
         boolean underCursor = this.cursor >= 0 && this.cursor < this.visible.size()
                 && this.visible.get(this.cursor) == entry;
@@ -529,6 +689,14 @@ public final class FormPickerScreen extends Screen {
             drawPlayerFace(context, entry, cellX, cellY);
         } else {
             context.drawItem(entry.icon(), cellX + (CELL - 16) / 2, cellY + (CELL - 16) / 2);
+        }
+
+        // Choosing: one of this mob's variants or this block's versions is chosen, if not the cell's own.
+        if (this.chosen != null && !selected && this.chosen.hasSome(entry)) {
+            context.getMatrices().push();
+            context.getMatrices().translate(0.0F, 0.0F, 150.0F);
+            context.fill(cellX + CELL - 7, cellY + 3, cellX + CELL - 3, cellY + 7, 0xFFC878FF);
+            context.getMatrices().pop();
         }
     }
 
@@ -862,11 +1030,13 @@ public final class FormPickerScreen extends Screen {
                     && mouseY >= cellY && mouseY < cellY + CELL;
             // Highlighted only when the standing selection is exactly this one — the mob alone
             // matching would light up all sixteen sheep.
-            boolean chosen = variant.form().equals(this.alreadySelected);
+            boolean marked = this.chosen != null
+                    ? this.chosen.has(variant)
+                    : variant.form().equals(this.alreadySelected);
 
             this.theme.inset(context, cellX + 1, cellY + 1, CELL - 2, CELL - 2,
                     hovered ? this.theme.socketHover() : this.theme.socket());
-            if (chosen) {
+            if (marked) {
                 this.theme.mark(context, cellX, cellY, CELL, CELL);
             }
 
@@ -924,7 +1094,42 @@ public final class FormPickerScreen extends Screen {
         this.theme.raised(context, barX, thumbY, SCROLLBAR_W, thumb);
     }
 
-    private void renderFooter(DrawContext context) {
+    private static final int BUTTON_H = 12;
+
+    /** Choosing only: select all on the left, deselect all on the right, as {x, y, w, h}. */
+    private int[] footerButton(boolean selectAll) {
+        Text label = Text.translatable(selectAll
+                ? "screen.cataclysm.chaos_picker.select_all"
+                : "screen.cataclysm.chaos_picker.deselect_all");
+        int w = this.textRenderer.getWidth(label) + 10;
+        int x = selectAll ? this.left + PADDING : this.left + PANEL_W - PADDING - w;
+        return new int[] {x, this.gridY + GRID_H + 6, w, BUTTON_H};
+    }
+
+    private static boolean inside(int[] box, double mouseX, double mouseY) {
+        return mouseX >= box[0] && mouseX < box[0] + box[2] && mouseY >= box[1] && mouseY < box[1] + box[3];
+    }
+
+    private void renderButton(DrawContext context, boolean selectAll, int mouseX, int mouseY) {
+        int[] box = footerButton(selectAll);
+        this.theme.raised(context, box[0], box[1], box[2], box[3]);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable(selectAll
+                        ? "screen.cataclysm.chaos_picker.select_all"
+                        : "screen.cataclysm.chaos_picker.deselect_all"),
+                box[0] + box[2] / 2, box[1] + 2,
+                inside(box, mouseX, mouseY) ? this.theme.title() : this.theme.label());
+    }
+
+    private void renderFooter(DrawContext context, int mouseX, int mouseY) {
+        if (this.chosen != null) {
+            renderButton(context, true, mouseX, mouseY);
+            renderButton(context, false, mouseX, mouseY);
+            context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.translatable("screen.cataclysm.chaos_picker.chosen", this.chosen.size()),
+                    this.left + PANEL_W / 2, this.gridY + GRID_H + 8, this.theme.muted());
+            return;
+        }
+
         // An empty favourites tab is not a failed search, it is a tab nobody has filled in yet — so it
         // says how to fill it rather than reporting that nothing matched a query there is no box for.
         Text hint = this.visible.isEmpty()
@@ -941,7 +1146,10 @@ public final class FormPickerScreen extends Screen {
         // Inside the popup the useful label is the variant's, not the row's.
         FormCatalog.Entry variant = variantAt(mouseX, mouseY);
         if (variant != null) {
-            context.drawTooltip(this.textRenderer, List.of(variant.name()), mouseX, mouseY);
+            context.drawTooltip(this.textRenderer, this.chosen == null
+                    ? List.of(variant.name())
+                    : List.of(variant.name(), Text.translatable("screen.cataclysm.chaos_picker.every_variant")
+                            .formatted(Formatting.DARK_GRAY)), mouseX, mouseY);
             return;
         }
 
@@ -1003,10 +1211,35 @@ public final class FormPickerScreen extends Screen {
                 return true;
             }
 
+            if (this.chosen != null) {
+                // Select all: everything this tab shows. Deselect all: every tab.
+                if (inside(footerButton(true), mouseX, mouseY)) {
+                    for (FormCatalog.Entry entry : this.visible) this.chosen.set(entry, true);
+                    click();
+                    return true;
+                }
+                if (inside(footerButton(false), mouseX, mouseY)) {
+                    this.chosen.clear();
+                    click();
+                    return true;
+                }
+            }
+
             // The popup is drawn over the grid, so it gets first refusal on the click.
             FormCatalog.Entry variant = variantAt((int) mouseX, (int) mouseY);
             if (variant != null && this.variantSource != null) {
-                pickForm(variant.form(), variant.name());
+                if (this.chosen != null) {
+                    if (Screen.hasControlDown()) {
+                        // Every variant of this mob: in, or out if they all already are.
+                        boolean every = this.variants.stream().allMatch(this.chosen::has);
+                        for (FormCatalog.Entry each : this.variants) this.chosen.set(each, !every);
+                    } else {
+                        this.chosen.set(variant, !this.chosen.has(variant));
+                    }
+                    click();
+                } else {
+                    pickForm(variant.form(), variant.name());
+                }
                 return true;
             }
 
@@ -1018,7 +1251,12 @@ public final class FormPickerScreen extends Screen {
 
             FormCatalog.Entry clicked = entryAt((int) mouseX, (int) mouseY);
             if (clicked != null) {
-                pick(clicked);
+                if (this.chosen != null) {
+                    this.chosen.set(clicked, !this.chosen.has(clicked));
+                    click();
+                } else {
+                    pick(clicked);
+                }
                 return true;
             }
         }
@@ -1075,7 +1313,13 @@ public final class FormPickerScreen extends Screen {
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             int index = this.cursor >= 0 ? this.cursor : 0;
             if (index < this.visible.size()) {
-                pick(this.visible.get(index));
+                FormCatalog.Entry entry = this.visible.get(index);
+                if (this.chosen != null) {
+                    this.chosen.set(entry, !this.chosen.has(entry));
+                    click();
+                } else {
+                    pick(entry);
+                }
                 return true;
             }
         }
@@ -1202,6 +1446,12 @@ public final class FormPickerScreen extends Screen {
                 hovered ? this.theme.title() : this.theme.label());
 
         context.getMatrices().pop();
+    }
+
+    private void click() {
+        if (this.client != null) {
+            this.client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        }
     }
 
     private void pick(FormCatalog.Entry entry) {

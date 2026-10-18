@@ -278,12 +278,21 @@ public final class ShapeshiftSelection {
         // the same book gate, but it is a stranger's data in a file we persist forever.
         if (!PowerSlots.owns(player, ShapeshiftAbility.INSTANCE)) return false;
 
+        return isAllowedForm(state, player.getWorld());
+    }
+
+    /**
+     * Whether {@code state} is a form anybody may be turned into, the power aside: a mob that is
+     * allowed with a variant it really has, or a visible block. Kjenta's chosen forms are checked by
+     * the same rule ({@code ChaosMorph}).
+     */
+    public static boolean isAllowedForm(MorphState state, net.minecraft.world.World world) {
         return switch (state.kind()) {
             // The variant has to exist for that mob, or a hand-written packet could put any
             // string into the save file and into every watching client's form.
-            case ENTITY -> MorphTargets.isAllowed(state.entityType(), player.getWorld())
+            case ENTITY -> MorphTargets.isAllowed(state.entityType(), world)
                     && (state.variant() == null
-                        || MorphVariants.byKey(state.entityType(), player.getWorld(), state.variant()) != null);
+                        || MorphVariants.byKey(state.entityType(), world, state.variant()) != null);
             // Anything nobody can see is a useless costume and a cheat: an invisible body with a
             // solid hitbox. Air, barrier, light, structure void, fluids. See MorphTargets.
             case BLOCK -> MorphTargets.isAllowed(state.blockState());
