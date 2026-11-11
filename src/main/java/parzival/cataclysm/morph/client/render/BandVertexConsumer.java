@@ -140,9 +140,10 @@ public final class BandVertexConsumer implements VertexConsumer {
      */
     private final float intensity;
 
-    /** The configured colour, 0 to 1 a channel, and how far towards it the middle of the line is taken. */
+    /** The configured colour, 0 to 1 a channel, and how far towards it the middle of the line is taken; what the edges go to. */
     private final float[] tint;
     private final float tintStrength;
+    private final float[] edge;
 
     /** UV for the vertex currently being written. */
     private float currentU;
@@ -167,7 +168,7 @@ public final class BandVertexConsumer implements VertexConsumer {
 
     public BandVertexConsumer(VertexConsumer delegate, Matrix4f toEntitySpace, float[] rims,
                               float window, MorphSway sway, MorphSway.Rim[] shapes,
-                              float intensity, float[] tint, float tintStrength,
+                              float intensity, float[] tint, float tintStrength, float[] edge,
                               @org.jetbrains.annotations.Nullable MorphRimProfile.Frame profile) {
         this.profile = profile;
         this.delegate = delegate;
@@ -183,6 +184,7 @@ public final class BandVertexConsumer implements VertexConsumer {
         this.intensity = intensity;
         this.tint = tint;
         this.tintStrength = tintStrength;
+        this.edge = edge;
 
         // How far from a rim a lit row can still be found, once the band has been stretched by the
         // thickest a rim ever gets. Where the rim actually runs is asked per face, of the stretch of
@@ -493,17 +495,17 @@ public final class BandVertexConsumer implements VertexConsumer {
         float towardsColour = (1.0F - fromMiddle) * (1.0F - fromMiddle) * tintStrength;
 
         delegate.vertex(x, y, z,
-                channel(tint[0], towardsColour),
-                channel(tint[1], towardsColour),
-                channel(tint[2], towardsColour), 1.0F,
+                channel(0, towardsColour),
+                channel(1, towardsColour),
+                channel(2, towardsColour), 1.0F,
                 currentU, currentV,
                 OverlayTexture.DEFAULT_UV, 0xF000F0,
                 nx, ny, nz);
     }
 
-    /** One channel between white and the tint, brought down by the fade envelope. */
-    private float channel(float colour, float towardsColour) {
-        return (1.0F + (colour - 1.0F) * towardsColour) * intensity;
+    /** One channel between the edge's colour (white, for most) and the tint, brought down by the fade envelope. */
+    private float channel(int i, float towardsColour) {
+        return (edge[i] + (tint[i] - edge[i]) * towardsColour) * intensity;
     }
 
     private static float bilinear(float[] corners, float s, float t) {

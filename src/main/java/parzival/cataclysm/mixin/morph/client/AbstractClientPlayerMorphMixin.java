@@ -8,13 +8,16 @@ import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import parzival.cataclysm.character.telekinesis.client.TelekinesisFeel;
 import parzival.cataclysm.morph.MorphTraits;
 import parzival.cataclysm.morph.client.ClientMorphs;
 import parzival.cataclysm.morph.client.MorphSkins;
 
 /**
- * Every morph hook on {@code AbstractClientPlayerEntity}: a borrowed skin, a held view.
+ * Every morph hook on {@code AbstractClientPlayerEntity}: a borrowed skin, a held view; and, not a morph's, telekinesis
+ * felt in the view.
  *
  * <p>One mixin per target class. The sections below were separate mixins ({@code AbstractClientPlayerMorphSkinMixin}, {@code MobFormFovMixin}),
  * each still under the note that explained it, in the order they were applied before.</p>
@@ -154,5 +157,24 @@ public abstract class AbstractClientPlayerMorphMixin {
         PlayerEntity self = (PlayerEntity) (Object) this;
 
         return MorphTraits.lensSpeed(self, speed, self.getAbilities().getWalkSpeed());
+    }
+
+    // ================================================================================================
+    // Telekinesis
+    // ================================================================================================
+    /*
+     * Telekinesis felt in the view ({@code TelekinesisFeel}, 2026-11-06): narrowed holding or held, punched out by a
+     * hurl, stretched while flung. Not on this target's morph hooks, but one mixin per target class.
+     *
+     * <p>Put into the multiplier as it goes into vanilla's last step, which scales it by the "FOV effects" setting, so
+     * that setting governs this as it does the game's own; and, for the reason above, not at a return.</p>
+     */
+
+    @ModifyArg(
+            method = "getFovMultiplier",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/MathHelper;lerp(FFF)F"),
+            index = 2)
+    private float cataclysm$feltTelekinesis(float fov) {
+        return fov * TelekinesisFeel.lens((AbstractClientPlayerEntity) (Object) this);
     }
 }

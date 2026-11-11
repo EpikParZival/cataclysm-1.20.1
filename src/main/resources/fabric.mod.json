@@ -28,7 +28,8 @@
     ],
     "cardinal-components": [],
     "lambdynlights:initializer": [
-      "parzival.cataclysm.compat.MorphDynamicLights"
+      "parzival.cataclysm.compat.MorphDynamicLights",
+    "parzival.cataclysm.compat.SorceryDynamicLights"
     ],
     "voicechat": [
       "parzival.cataclysm.compat.ThresholdVoiceChatPlugin"
@@ -41,24 +42,30 @@
       "config": "cataclysm.etf.mixins.json",
       "environment": "client"
     },
-    "cataclysm.bewitchment.mixins.json"
+    "cataclysm.bewitchment.mixins.json",
+    "cataclysm.arsenal.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.3",
+    "fabricloader": ">=0.19.5",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*",
-    "ratatouille": "*",
-    "arsenal": "*",
     "pehkui": "*",
     "cardinal-components": "*",
     "porting_lib": "*",
-    "malum": "*",
     "lodestone": "*",
-    "spell_engine": "*",
-    "spell_power": "*",
+    "spell_engine": ">=1.10.10",
+    "spell_power": ">=1.6.1",
+    "trinkets": "*",
     "player-animator": "*",
     "cloth-config": "*"
+  },
+  "suggests": {
+    "arsenal": "*",
+    "malum": "*"
+  },
+  "recommends": {
+    "vanillabackport": "*"
   },
   "custom": {
     "mixin:ordering": {

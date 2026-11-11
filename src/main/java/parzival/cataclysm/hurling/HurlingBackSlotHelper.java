@@ -1,6 +1,6 @@
 package parzival.cataclysm.hurling;
 
-import dev.doctor4t.arsenal.cca.ArsenalComponents;
+import parzival.cataclysm.compat.ArsenalBackSlotCompat;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -21,19 +21,19 @@ public final class HurlingBackSlotHelper {
     }
 
     public static boolean hasBackSlot(PlayerEntity player) {
-        return player != null && ArsenalComponents.BACK_WEAPON_COMPONENT.isProvidedBy(player);
+        return ArsenalBackSlotCompat.hasBackSlot(player);
     }
 
     public static ItemStack getBackWeapon(PlayerEntity player) {
         if (!hasBackSlot(player)) return ItemStack.EMPTY;
-        return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).getBackWeapon();
+        return ArsenalBackSlotCompat.backWeapon(player);
     }
 
     public static boolean isHoldingBackWeapon(PlayerEntity player) {
         if (!hasBackSlot(player)) return false;
         ItemStack backWeapon = getBackWeapon(player);
         if (backWeapon.isEmpty() || isThrownDisabledStack(backWeapon)) return false;
-        return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
+        return ArsenalBackSlotCompat.isHoldingBackWeapon(player);
     }
 
     public static boolean isHoldingDisabledBackWeapon(PlayerEntity player) {
@@ -41,7 +41,7 @@ public final class HurlingBackSlotHelper {
         ItemStack backWeapon = getBackWeapon(player);
         return !backWeapon.isEmpty()
                 && isThrownDisabledStack(backWeapon)
-                && ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
+                && ArsenalBackSlotCompat.isHoldingBackWeapon(player);
     }
 
     public static boolean isHoldingSameBackWeapon(PlayerEntity player, ItemStack stack) {
@@ -66,7 +66,7 @@ public final class HurlingBackSlotHelper {
         }
 
         markStackThrown(backWeapon, throwId);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
     }
 
     public static boolean returnToBackSlot(PlayerEntity player, ItemStack returningStack) {
@@ -75,7 +75,7 @@ public final class HurlingBackSlotHelper {
         if (backWeapon.isEmpty() || !matchesThrownSource(backWeapon, returningStack)) return false;
 
         finishReturnedStack(backWeapon);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
         returningStack.setCount(0);
         return true;
     }
@@ -111,7 +111,7 @@ public final class HurlingBackSlotHelper {
             ItemStack backWeapon = getBackWeapon(player);
             if (isThrownDisabledStack(backWeapon)) {
                 finishReturnedStack(backWeapon);
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+                ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
             }
         }
 
@@ -135,7 +135,7 @@ public final class HurlingBackSlotHelper {
         ItemStack backWeapon = getBackWeapon(player);
         if (!matchesThrownSource(backWeapon, returningStack)) return false;
         finishReturnedStack(backWeapon);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
         return true;
     }
 
@@ -172,7 +172,7 @@ public final class HurlingBackSlotHelper {
         if (hasBackSlot(player)) {
             ItemStack backWeapon = getBackWeapon(player);
             if (isThrownDisabledStack(backWeapon) && returningId.equals(getThrowId(backWeapon))) {
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(ItemStack.EMPTY);
+                ArsenalBackSlotCompat.setBackWeapon(player, ItemStack.EMPTY);
             }
         }
 
@@ -254,7 +254,7 @@ public final class HurlingBackSlotHelper {
             ItemStack backWeapon = getBackWeapon(player);
             if (matchesThrownSource(backWeapon, thrownStack)) {
                 markRecalling(backWeapon);
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+                ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
             }
         }
 

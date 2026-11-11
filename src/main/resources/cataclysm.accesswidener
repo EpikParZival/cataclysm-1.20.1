@@ -68,3 +68,7 @@ accessible class net/minecraft/client/render/RenderLayer$MultiPhase
 accessible field net/minecraft/client/render/RenderLayer$MultiPhase phases Lnet/minecraft/client/render/RenderLayer$MultiPhaseParameters;
 accessible field net/minecraft/client/render/RenderLayer$MultiPhaseParameters texture Lnet/minecraft/client/render/RenderPhase$TextureBase;
 accessible method net/minecraft/client/render/RenderPhase$TextureBase getId ()Ljava/util/Optional;
+
+# The weapon glint's own texture matrix and tint (SorceryWeaponGlow, 2026-10-21)
+accessible class net/minecraft/client/render/RenderPhase$Texturing
+accessible method net/minecraft/client/render/RenderPhase$Texturing <init> (Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V

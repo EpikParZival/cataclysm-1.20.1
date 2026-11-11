@@ -77,7 +77,7 @@ import parzival.cataclysm.morph.config.MorphSwayConfig;
 public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
                         float speedVariation, float thicknessVariation,
                         float texel, float thickness, boolean rim, int smoothness,
-                        float jagged, float scatter, MorphSwayConfig.Style style) {
+                        float jagged, float scatter, MorphSwayConfig.Style style, float[] tint, float[] edge) {
 
     /**
      * One rim's own character, with its shape already sampled around the body.
@@ -125,8 +125,13 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
     }
 
     /** The sway of the look {@code transition} is drawn as: mischief, chaos, or whatever was sent. */
+    /** The sway of the look {@code transition} is drawn as, its line in the changer's colours if they have them. */
     public static MorphSway of(MorphTransition transition) {
-        return of(MorphSwayConfig.style(transition.style()));
+        MorphSway sway = of(MorphSwayConfig.style(transition.style()));
+        if (transition.primary() < 0 || transition.secondary() < 0) return sway;
+        return new MorphSway(sway.amplitude, sway.waves, sway.detail, sway.pixel, sway.speedVariation, sway.thicknessVariation,
+                sway.texel, sway.thickness, sway.rim, sway.smoothness, sway.jagged, sway.scatter, sway.style,
+                MorphSwayConfig.rgb(transition.primary()), MorphSwayConfig.rgb(transition.secondary()));
     }
 
     public static MorphSway of(MorphSwayConfig.Style config) {
@@ -134,7 +139,7 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
         return new MorphSway(config.amplitude, config.waves, config.detail, config.pixel,
                 config.speedVariation, config.thicknessVariation,
                 texel, config.lineThickness * texel, config.rim, config.smoothness, config.jagged,
-                config.scatter, config);
+                config.scatter, config, config.rimRgb(), config.rimEdgeRgb());
     }
 
     /**
@@ -184,7 +189,7 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
     public MorphSway scaled(float factor) {
         return new MorphSway(amplitude * factor, waves, detail, pixel,
                 speedVariation, thicknessVariation, texel, thickness * factor, rim, smoothness, jagged,
-                scatter * factor, style);
+                scatter * factor, style, tint, edge);
     }
 
     /** Whether there is any curve at all. The guard every sway-only path sits behind. */

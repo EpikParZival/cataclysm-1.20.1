@@ -1,6 +1,6 @@
 package parzival.cataclysm.loyalty;
 
-import dev.doctor4t.arsenal.cca.ArsenalComponents;
+import parzival.cataclysm.compat.ArsenalBackSlotCompat;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.player.PlayerEntity;
@@ -44,14 +44,14 @@ public final class LoyaltySlotReturnHelper {
     }
 
     public static boolean hasBackSlot(PlayerEntity player) {
-        return player != null && ArsenalComponents.BACK_WEAPON_COMPONENT.isProvidedBy(player);
+        return ArsenalBackSlotCompat.hasBackSlot(player);
     }
 
     public static ItemStack getBackWeapon(PlayerEntity player) {
         if (!hasBackSlot(player)) {
             return ItemStack.EMPTY;
         }
-        return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).getBackWeapon();
+        return ArsenalBackSlotCompat.backWeapon(player);
     }
 
     public static boolean isHoldingBackWeapon(PlayerEntity player) {
@@ -62,7 +62,7 @@ public final class LoyaltySlotReturnHelper {
         if (backWeapon.isEmpty() || isThrownPlaceholder(backWeapon)) {
             return false;
         }
-        return ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).isHoldingBackWeapon();
+        return ArsenalBackSlotCompat.isHoldingBackWeapon(player);
     }
 
     public static boolean isHoldingSameBackWeapon(PlayerEntity player, ItemStack stack) {
@@ -79,7 +79,7 @@ public final class LoyaltySlotReturnHelper {
         }
         ItemStack backWeapon = thrownStack.copy();
         markThrownPlaceholder(backWeapon, throwId, BACK_SLOT_RETURN_SLOT);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
     }
 
     public static void markThrownPlaceholder(ItemStack stack, UUID throwId, int returnSlot) {
@@ -224,7 +224,7 @@ public final class LoyaltySlotReturnHelper {
             ItemStack backWeapon = getBackWeapon(player);
             if (isThrownPlaceholder(backWeapon) && returningId.equals(getThrowId(backWeapon))) {
                 setReturningMarker(backWeapon, returning);
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+                ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
             }
         }
 
@@ -293,7 +293,7 @@ public final class LoyaltySlotReturnHelper {
             ItemStack backWeapon = getBackWeapon(player);
             if (isThrownPlaceholder(backWeapon)) {
                 finishReturnedStack(backWeapon);
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+                ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
             }
         }
 
@@ -342,7 +342,7 @@ public final class LoyaltySlotReturnHelper {
             return false;
         }
         finishReturnedStack(backWeapon);
-        ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(backWeapon);
+        ArsenalBackSlotCompat.setBackWeapon(player, backWeapon);
         return true;
     }
 
@@ -384,7 +384,7 @@ public final class LoyaltySlotReturnHelper {
         if (hasBackSlot(player)) {
             ItemStack backWeapon = getBackWeapon(player);
             if (isThrownPlaceholder(backWeapon) && returningId.equals(getThrowId(backWeapon))) {
-                ArsenalComponents.BACK_WEAPON_COMPONENT.get(player).setBackWeapon(ItemStack.EMPTY);
+                ArsenalBackSlotCompat.setBackWeapon(player, ItemStack.EMPTY);
             }
         }
 

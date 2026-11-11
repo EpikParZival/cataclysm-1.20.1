@@ -12,7 +12,6 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -29,20 +28,27 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import parzival.cataclysm.entity.FallingSpinningBlockEntity;
 
-import java.util.HashMap;
-import java.util.Map;
 
+/**
+ * A {@link FallingSpinningBlockEntity} drawn: its block, turned about its middle by its tumble, lit by the
+ * world where it is as a falling block is; while it is charging, shaken, harder as the charge goes on and
+ * much harder near the middle; a block with a fluid in it with the fluid as a cube.
+ *
+ * <p>Gone over 2026-10-21 (written with an older assistant): it kept its own cache of block models, which
+ * went stale after a resource reload (the blocks kept the old models); it passed the light where the model
+ * renderer takes the random seed (so a block's random texture variants came from its light); and it worked
+ * out a light of its own, with no sky light at all wherever the sky could not be seen straight up, instead of
+ * the one the entity renderer is given.</p>
+ */
 @Environment(EnvType.CLIENT)
 public class FallingSpinningBlockRenderer extends EntityRenderer<FallingSpinningBlockEntity> {
 
     private final BlockRenderManager blockRenderManager;
-    private final Map<BlockState, BakedModel> modelCache = new HashMap<>();
 
     // tremor tuning
     private static final double TREMOR_MAX_XZ = 0.695;  // max sideways shake
@@ -54,10 +60,6 @@ public class FallingSpinningBlockRenderer extends EntityRenderer<FallingSpinning
         super(context);
         this.shadowRadius = 0.0F;
         this.blockRenderManager = context.getBlockRenderManager();
-    }
-
-    private BakedModel getCachedModel(BlockState state) {
-        return modelCache.computeIfAbsent(state, blockRenderManager::getModel);
     }
 
     @Override
@@ -87,50 +89,23 @@ public class FallingSpinningBlockRenderer extends EntityRenderer<FallingSpinning
         matrices.translate(-0.5F, -0.5F, -0.5F);
 
         BlockPos renderPos = entity.getBlockPos();
-
-        int packedLight;
-        if (!entity.getWorld().isSkyVisible(renderPos)) {
-            int blockLight = entity.getWorld().getLightLevel(LightType.BLOCK, renderPos);
-            packedLight = LightmapTextureManager.pack(blockLight, 0);
-        } else {
-            packedLight = WorldRenderer.getLightmapCoordinates(entity.getWorld(), renderPos);
-        }
-
-        BlockPos seedPos = entity.getOriginPos();
-        long seed = state.getRenderingSeed(seedPos);
+        // Its random texture variants, as the block had them where it was.
+        long seed = state.getRenderingSeed(entity.getOriginPos());
 
         BlockRenderType type = state.getRenderType();
-
         if (type == BlockRenderType.MODEL) {
-            BakedModel model = getCachedModel(state);
-            RenderLayer layer = RenderLayers.getMovingBlockLayer(state);
-            VertexConsumer vertexConsumer = vertexConsumers.getBuffer(layer);
-
-            blockRenderManager.getModelRenderer().render(
-                    entity.getWorld(),
-                    model,
-                    state,
-                    renderPos,
-                    matrices,
-                    vertexConsumer,
-                    false,
-                    Random.create(seed),
-                    packedLight,
-                    OverlayTexture.DEFAULT_UV
-            );
+            // As vanilla's falling block: lit by the world where it is now.
+            BakedModel model = this.blockRenderManager.getModel(state);
+            VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayers.getMovingBlockLayer(state));
+            this.blockRenderManager.getModelRenderer().render(entity.getWorld(), model, state, renderPos, matrices, vertexConsumer,
+                    false, Random.create(), seed, OverlayTexture.DEFAULT_UV);
         } else if (type != BlockRenderType.INVISIBLE) {
-            blockRenderManager.renderBlockAsEntity(
-                    state,
-                    matrices,
-                    vertexConsumers,
-                    packedLight,
-                    OverlayTexture.DEFAULT_UV
-            );
+            this.blockRenderManager.renderBlockAsEntity(state, matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV);
         }
 
         FluidState fluidState = state.getFluidState();
         if (!fluidState.isEmpty()) {
-            renderFluidCube(entity.getWorld(), renderPos, fluidState, matrices, vertexConsumers, packedLight);
+            renderFluidCube(entity.getWorld(), renderPos, fluidState, matrices, vertexConsumers, light);
         }
 
         matrices.pop();
@@ -140,7 +115,7 @@ public class FallingSpinningBlockRenderer extends EntityRenderer<FallingSpinning
     private static void renderFluidCube(World world, BlockPos pos, FluidState fluidState,
                                         MatrixStack matrices, VertexConsumerProvider vcp, int packedLight) {
 
-        // ✅ Lava renders fullbright for “dynamic lighting look”
+        // Lava lights itself.
         int fluidPackedLight = packedLight;
         if (fluidState.isIn(FluidTags.LAVA)) {
             fluidPackedLight = LightmapTextureManager.pack(15, 15);

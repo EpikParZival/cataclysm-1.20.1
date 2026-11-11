@@ -1,7 +1,5 @@
 package parzival.cataclysm.index;
 
-import dev.doctor4t.arsenal.index.ArsenalItems;
-import dev.doctor4t.arsenal.item.ScytheItem;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -14,10 +12,11 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.type.grand.item.GerolsteinArmorMaterial;
-import parzival.cataclysm.character.type.grand.item.SpearOfDivinityItem;
 import parzival.cataclysm.character.type.mackenzie.item.BloodsparkRodItem;
-import parzival.cataclysm.character.type.parzival.cursed_phoenix.item.MaligoldScytheItem;
 import parzival.cataclysm.character.type.scott.item.PhotodermCapsules;
+import parzival.cataclysm.compat.ArsenalBackSlotCompat;
+import parzival.cataclysm.compat.arsenal.ArsenalBridge;
+import parzival.cataclysm.item.CataclysmWeapons;
 
 public class CataclysmItems {
 
@@ -32,8 +31,8 @@ public class CataclysmItems {
     // accept it — vanilla recipes match on the item and ignore NBT. Named and modelled as a plain
     // Milk Bucket on purpose; nothing about it should read as fake until you try to use it.
     public static final Item OBSCURIUM_DAGGER = registerItem("obscurium_dagger", new SwordItem(ToolMaterials.NETHERITE, 2, -2.0f, new FabricItemSettings()));
-    public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", new MaligoldScytheItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", new SpearOfDivinityItem(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item MALIGOLD_SCYTHE = registerItem("maligold_scythe", CataclysmWeapons.maligoldScythe(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item SPEAR_OF_DIVINITY = registerItem("spear_of_divinity", CataclysmWeapons.spearOfDivinity(ToolMaterials.NETHERITE, 5, -2.4f, new FabricItemSettings().maxCount(1)));
 
     // Grand's helms. Plain ArmorItems so they slot into the vanilla head slot; the 3D model
     // is drawn by a Fabric ArmorRenderer rather than an armour layer texture.
@@ -46,12 +45,12 @@ public class CataclysmItems {
     public static final Item PHOTODERM_CAPSULES = registerItem("photoderm_capsules",
             new PhotodermCapsules(new FabricItemSettings().maxCount(1)));
 
-    public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", new ScytheItem(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item STONE_SCYTHE = registerItem("stone_scythe", new ScytheItem(ToolMaterials.STONE, 11, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item IRON_SCYTHE = registerItem("iron_scythe", new ScytheItem(ToolMaterials.IRON, 11, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", new ScytheItem(ToolMaterials.GOLD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item DIAMOND_SCYTHE = registerItem("diamond_scythe", new ScytheItem(ToolMaterials.DIAMOND, 11, -2.4f, new FabricItemSettings().maxCount(1)));
-    public static final Item NETHERITE_SCYTHE = registerItem("netherite_scythe", new ScytheItem(ToolMaterials.NETHERITE, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item WOODEN_SCYTHE = registerItem("wooden_scythe", CataclysmWeapons.scythe(ToolMaterials.WOOD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item STONE_SCYTHE = registerItem("stone_scythe", CataclysmWeapons.scythe(ToolMaterials.STONE, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item IRON_SCYTHE = registerItem("iron_scythe", CataclysmWeapons.scythe(ToolMaterials.IRON, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item GOLDEN_SCYTHE = registerItem("golden_scythe", CataclysmWeapons.scythe(ToolMaterials.GOLD, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item DIAMOND_SCYTHE = registerItem("diamond_scythe", CataclysmWeapons.scythe(ToolMaterials.DIAMOND, 11, -2.4f, new FabricItemSettings().maxCount(1)));
+    public static final Item NETHERITE_SCYTHE = registerItem("netherite_scythe", CataclysmWeapons.scythe(ToolMaterials.NETHERITE, 11, -2.4f, new FabricItemSettings().maxCount(1)));
 
     private static void IngredientTab(FabricItemGroupEntries entries) {
 //        entries.addAfter(Items.NETHER_STAR, CATACLYSMIC_CORE);
@@ -61,14 +60,19 @@ public class CataclysmItems {
     }
 
     private static void CombatTab(FabricItemGroupEntries entries) {
-        entries.addAfter(ArsenalItems.SCYTHE, MALIGOLD_SCYTHE);
+        // Beside Arsenal's own scythe and anchorblade where it is installed; at the end of the tab where not.
+        if (ArsenalBackSlotCompat.present()) {
+            ArsenalBridge.placeBesideArsenal(entries, MALIGOLD_SCYTHE, SPEAR_OF_DIVINITY);
+        } else {
+            entries.add(MALIGOLD_SCYTHE);
+            entries.add(SPEAR_OF_DIVINITY);
+        }
         entries.addAfter(CataclysmItems.MALIGOLD_SCYTHE, WOODEN_SCYTHE);
         entries.addAfter(CataclysmItems.WOODEN_SCYTHE, STONE_SCYTHE);
         entries.addAfter(CataclysmItems.STONE_SCYTHE, IRON_SCYTHE);
         entries.addAfter(CataclysmItems.IRON_SCYTHE, GOLDEN_SCYTHE);
         entries.addAfter(CataclysmItems.GOLDEN_SCYTHE, DIAMOND_SCYTHE);
         entries.addAfter(CataclysmItems.DIAMOND_SCYTHE, NETHERITE_SCYTHE);
-        entries.addAfter(ArsenalItems.ANCHORBLADE, SPEAR_OF_DIVINITY);
 
 //        entries.addBefore(Items.SHIELD, OBSCURIUM_DAGGER);
     }

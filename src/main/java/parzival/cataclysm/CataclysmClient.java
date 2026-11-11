@@ -74,6 +74,17 @@ public class CataclysmClient implements ClientModInitializer {
         ItemBordersConfigFix.register();
 
         EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
+        EntityRendererRegistry.register(CataclysmEntities.ENERGY_BOLT,
+                parzival.cataclysm.character.sorcery.client.SorceryVisuals.BoltRenderer::new);
+        parzival.cataclysm.character.sorcery.client.SorceryClient.register();
+        parzival.cataclysm.combat.client.ComboClient.register();
+        // Telekinesis: what it lifts, and the walls it is thrown into, crooked.
+        EntityRendererRegistry.register(parzival.cataclysm.character.telekinesis.TelekinesisEntities.LIFTED_BLOCK,
+                parzival.cataclysm.character.telekinesis.client.LiftedBlockRenderer::new);
+        BlockEntityRendererFactories.register(parzival.cataclysm.combat.kinetic.KineticBlocks.CROOKED_ENTITY,
+                context -> new parzival.cataclysm.combat.kinetic.client.CrookedBlockRenderer());
+        parzival.cataclysm.character.telekinesis.client.TelekinesisClient.register();
+        parzival.cataclysm.dreamscape.client.DreamscapeClient.register();
 
         // The tip trail is sampled during the entity pass but DRAWN here, after
         // translucent water and clouds, so it renders in front of them instead of

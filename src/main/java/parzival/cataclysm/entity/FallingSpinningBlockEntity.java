@@ -1,6 +1,17 @@
 package parzival.cataclysm.entity;
 
-import net.minecraft.block.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.block.AbstractFireBlock;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.CampfireBlock;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.LeavesBlock;
+import net.minecraft.block.RespawnAnchorBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.block.enums.DoubleBlockHalf;
@@ -26,19 +37,48 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.*;
+import net.minecraft.state.property.DirectionProperty;
+import net.minecraft.state.property.EnumProperty;
+import net.minecraft.state.property.IntProperty;
+import net.minecraft.state.property.Properties;
+import net.minecraft.state.property.Property;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.*;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldEvents;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
+/**
+ * A block flying through the air, tumbling as it goes, and set down again where it lands
+ * ({@code FallingSpinningBlockRenderer} draws it). The Cataclysm Block's explosion throws whole areas of
+ * them; Sorcery's clash of five tears them out of the ground to swirl round its light.
+ *
+ * <ul>
+ *   <li><b>Charging</b> ({@link #setLaunched} false): it hangs where its block was, shaking harder as the
+ *       charge goes on and nearer the middle (the tremor is the renderer's, from the charge data here).</li>
+ *   <li><b>Launched:</b> it falls (unless it has no gravity), slows a little in the air, and tumbles by its
+ *       spin factors, degrees a tick about each axis. A few ticks of no-clip let a sideways blast carry it
+ *       out through what is beside it.</li>
+ *   <li><b>Landing</b>, it is placed again where it can be (doors and beds as two halves, facing a new
+ *       way; a block entity's contents put back), or near there, or else it breaks: dropping what it is and
+ *       what it held, unless told to {@link #setBreaksIntoItems not}, when it only crumbles. TNT goes off, a
+ *       charged respawn anchor or a bed outside the overworld explodes as it would if used, a lit campfire
+ *       lands unlit and scatters its fire round it, and a landing replacement (fire for a torch) is placed
+ *       instead of the block.</li>
+ *   <li>Too long in the air ({@link #setMaxAge}), or fallen out of the world, it breaks.</li>
+ * </ul>
+ *
+ * <p>Gone over 2026-10-21 (it was written with an older assistant): it kept a second tick counter
+ * shadowing the entity's own, set its own bounding box every tick (the same box its dimensions give it),
+ * sent a velocity packet every tick for every charging block, and pushed its spin back to the clients
+ * every tick while landing (it is gone by then). None of that changed what it does.</p>
+ */
 public class FallingSpinningBlockEntity extends Entity {
 
     private static final TrackedData<Optional<BlockState>> BLOCK_STATE =
@@ -58,11 +98,11 @@ public class FallingSpinningBlockEntity extends Entity {
     private static final TrackedData<Float> INIT_ROLL =
             DataTracker.registerData(FallingSpinningBlockEntity.class, TrackedDataHandlerRegistry.FLOAT);
 
-    // charging support
+    /** False while it is charging: frozen in place, shaking, not yet thrown. */
     private static final TrackedData<Boolean> LAUNCHED =
             DataTracker.registerData(FallingSpinningBlockEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
-    // ✅ Tremor data (client render only)
+    /** The charge it shakes with (the renderer's): its middle, reach, start, length, and a seed of its own. */
     private static final TrackedData<BlockPos> CHARGE_CENTER =
             DataTracker.registerData(FallingSpinningBlockEntity.class, TrackedDataHandlerRegistry.BLOCK_POS);
     private static final TrackedData<Integer> CHARGE_RADIUS =
@@ -74,35 +114,41 @@ public class FallingSpinningBlockEntity extends Entity {
     private static final TrackedData<Integer> TREMOR_SEED =
             DataTracker.registerData(FallingSpinningBlockEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
-    private static final int NO_CLIP_TICKS_ON_SPAWN = 0;
+    /** Gravity a tick, and how much of its speed it keeps a tick in the air. */
+    private static final double GRAVITY = 0.03D;
+    private static final double AIR_DRAG = 0.98D;
+    /** How long it may fly before it breaks, unless told otherwise. */
+    private static final int DEFAULT_MAX_AGE = 200;
 
-    // “Bad respawn point” style power (beds/anchors)
-    private static final float BAD_RESPAWN_EXPLOSION_POWER = 5.0f;
+    /** A charged anchor or a bed exploding as it lands: as strong as using one where it cannot be. */
+    private static final float BAD_RESPAWN_EXPLOSION_POWER = 5.0F;
 
-    // ✅ Campfire fire-scatter tuning
+    /** A lit campfire's fire, scattered round where it lands: how many tries, how many at most, how far. */
     private static final int CAMPFIRE_FIRE_TRIES = 18;
     private static final int CAMPFIRE_FIRE_MAX_PLACED = 8;
     private static final int CAMPFIRE_FIRE_RADIUS = 2;
 
-    private int age;
-    private int timeOnGround;
     private int noClipTicks;
+    private int maxAge = DEFAULT_MAX_AGE;
+    private boolean breaksIntoItems = true;
 
     private BlockPos originPos = BlockPos.ORIGIN;
 
-    private NbtCompound storedBlockEntityNbt; // nullable
+    /** What its block entity held, if it had one: put back when it is placed, dropped when it breaks. */
+    @Nullable
+    private NbtCompound storedBlockEntityNbt;
 
-    private boolean rotationInitialized = false;
+    /** Its tumble, client side: where it started and where it has got. */
+    private boolean rotationInitialized;
     private float rotYaw, rotPitch, rotRoll;
     private float prevRotYaw, prevRotPitch, prevRotRoll;
 
-    @Nullable private BlockState landingReplacementState = null;
-    private int landingReplacementSearchDepth = 0;
+    @Nullable
+    private BlockState landingReplacementState;
+    private int landingReplacementSearchDepth;
 
     public FallingSpinningBlockEntity(EntityType<?> type, World world) {
         super(type, world);
-        this.noClip = false;
-        this.noClipTicks = 0;
     }
 
     @Override
@@ -110,63 +156,44 @@ public class FallingSpinningBlockEntity extends Entity {
         return new EntitySpawnS2CPacket(this);
     }
 
+    /**
+     * One of {@code state} where {@code pos} is, launched and not tumbling yet, waterlogging taken off; its
+     * block entity's contents (loot already rolled, if it was a chest still waiting to be) kept to put back.
+     * Not spawned, and the block it copies is left where it is: both are the caller's to do.
+     */
+    @Nullable
     public static FallingSpinningBlockEntity spawn(EntityType<FallingSpinningBlockEntity> type, World world, BlockPos pos, BlockState state) {
         FallingSpinningBlockEntity entity = type.create(world);
         if (entity == null) return null;
 
         entity.originPos = pos.toImmutable();
+        entity.refreshPositionAndAngles(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
 
-        entity.refreshPositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
-        entity.updateBoundingBox();
-
-        if (state.contains(Properties.WATERLOGGED)) {
-            state = state.with(Properties.WATERLOGGED, false);
-        }
+        if (state.contains(Properties.WATERLOGGED)) state = state.with(Properties.WATERLOGGED, false);
         entity.setTrackedBlockState(state);
-
-        entity.noClipTicks = NO_CLIP_TICKS_ON_SPAWN;
-        entity.noClip = (NO_CLIP_TICKS_ON_SPAWN > 0);
-
         entity.setLaunched(true);
-
-        // ✅ spawn straight
-        entity.setSpinFactorX(0f);
-        entity.setSpinFactorY(0f);
-        entity.setSpinFactorZ(0f);
-        entity.setInitialRotation(0f, 0f, 0f);
-
-        // default tremor seed (stable per entity)
         entity.setTremorSeed(world.random.nextInt());
 
-        // Capture BlockEntity NBT if exists (server-side)
         if (!world.isClient && state.hasBlockEntity()) {
-            BlockEntity be = world.getBlockEntity(pos);
-            if (be != null) {
-                entity.storedBlockEntityNbt = be.createNbtWithId();
-                if (world instanceof ServerWorld sw) {
-                    entity.preGenerateLootIfNeeded(sw, pos);
-                }
+            BlockEntity blockEntity = world.getBlockEntity(pos);
+            if (blockEntity != null) {
+                entity.storedBlockEntityNbt = blockEntity.createNbtWithId();
+                if (world instanceof ServerWorld serverWorld) entity.preGenerateLootIfNeeded(serverWorld, pos);
             }
         }
-
         return entity;
     }
 
     @Override
     protected void initDataTracker() {
         this.dataTracker.startTracking(BLOCK_STATE, Optional.empty());
-
-        this.dataTracker.startTracking(SPIN_FACTOR_X, 0f);
-        this.dataTracker.startTracking(SPIN_FACTOR_Y, 0f);
-        this.dataTracker.startTracking(SPIN_FACTOR_Z, 0f);
-
-        this.dataTracker.startTracking(INIT_YAW, 0f);
-        this.dataTracker.startTracking(INIT_PITCH, 0f);
-        this.dataTracker.startTracking(INIT_ROLL, 0f);
-
+        this.dataTracker.startTracking(SPIN_FACTOR_X, 0.0F);
+        this.dataTracker.startTracking(SPIN_FACTOR_Y, 0.0F);
+        this.dataTracker.startTracking(SPIN_FACTOR_Z, 0.0F);
+        this.dataTracker.startTracking(INIT_YAW, 0.0F);
+        this.dataTracker.startTracking(INIT_PITCH, 0.0F);
+        this.dataTracker.startTracking(INIT_ROLL, 0.0F);
         this.dataTracker.startTracking(LAUNCHED, true);
-
-        // tremor defaults
         this.dataTracker.startTracking(CHARGE_CENTER, BlockPos.ORIGIN);
         this.dataTracker.startTracking(CHARGE_RADIUS, 1);
         this.dataTracker.startTracking(CHARGE_START_TIME, 0L);
@@ -174,16 +201,39 @@ public class FallingSpinningBlockEntity extends Entity {
         this.dataTracker.startTracking(TREMOR_SEED, 0);
     }
 
-    public void setTrackedBlockState(BlockState state) { this.dataTracker.set(BLOCK_STATE, Optional.of(state)); }
-    public BlockState getTrackedBlockState() { return this.dataTracker.get(BLOCK_STATE).orElse(Blocks.AIR.getDefaultState()); }
+    public void setTrackedBlockState(BlockState state) {
+        this.dataTracker.set(BLOCK_STATE, Optional.of(state));
+    }
 
-    public void setSpinFactorX(float f) { this.dataTracker.set(SPIN_FACTOR_X, f); }
-    public void setSpinFactorY(float f) { this.dataTracker.set(SPIN_FACTOR_Y, f); }
-    public void setSpinFactorZ(float f) { this.dataTracker.set(SPIN_FACTOR_Z, f); }
-    public float getSpinFactorX() { return this.dataTracker.get(SPIN_FACTOR_X); }
-    public float getSpinFactorY() { return this.dataTracker.get(SPIN_FACTOR_Y); }
-    public float getSpinFactorZ() { return this.dataTracker.get(SPIN_FACTOR_Z); }
+    public BlockState getTrackedBlockState() {
+        return this.dataTracker.get(BLOCK_STATE).orElse(Blocks.AIR.getDefaultState());
+    }
 
+    public void setSpinFactorX(float degreesPerTick) {
+        this.dataTracker.set(SPIN_FACTOR_X, degreesPerTick);
+    }
+
+    public void setSpinFactorY(float degreesPerTick) {
+        this.dataTracker.set(SPIN_FACTOR_Y, degreesPerTick);
+    }
+
+    public void setSpinFactorZ(float degreesPerTick) {
+        this.dataTracker.set(SPIN_FACTOR_Z, degreesPerTick);
+    }
+
+    public float getSpinFactorX() {
+        return this.dataTracker.get(SPIN_FACTOR_X);
+    }
+
+    public float getSpinFactorY() {
+        return this.dataTracker.get(SPIN_FACTOR_Y);
+    }
+
+    public float getSpinFactorZ() {
+        return this.dataTracker.get(SPIN_FACTOR_Z);
+    }
+
+    /** Which way it is turned as it sets off, in degrees; it tumbles on from there. */
     public void setInitialRotation(float yawDeg, float pitchDeg, float rollDeg) {
         this.dataTracker.set(INIT_YAW, MathHelper.wrapDegrees(yawDeg));
         this.dataTracker.set(INIT_PITCH, MathHelper.wrapDegrees(pitchDeg));
@@ -192,24 +242,20 @@ public class FallingSpinningBlockEntity extends Entity {
     }
 
     public BlockPos getOriginPos() {
-        return originPos;
+        return this.originPos;
     }
 
-    // ✅ Charging control
+    /** Launched, or still charging: frozen, upright, not tumbling, solid. */
     public void setLaunched(boolean launched) {
         this.dataTracker.set(LAUNCHED, launched);
-
         if (!launched) {
-            // charging: no spin + straight
-            setSpinFactorX(0f);
-            setSpinFactorY(0f);
-            setSpinFactorZ(0f);
-            setInitialRotation(0f, 0f, 0f);
-
+            setSpinFactorX(0.0F);
+            setSpinFactorY(0.0F);
+            setSpinFactorZ(0.0F);
+            setInitialRotation(0.0F, 0.0F, 0.0F);
             this.noClipTicks = 0;
             this.noClip = false;
         }
-
         this.rotationInitialized = false;
     }
 
@@ -217,17 +263,28 @@ public class FallingSpinningBlockEntity extends Entity {
         return this.dataTracker.get(LAUNCHED);
     }
 
+    /** For this many ticks it passes through blocks. */
     public void setNoClipTicks(int ticks) {
         this.noClipTicks = Math.max(0, ticks);
         this.noClip = this.noClipTicks > 0;
     }
 
+    /** Placed where it lands instead of its own block (fire for a thrown torch), as far down as {@code searchDepth}. */
     public void setLandingReplacement(@Nullable BlockState state, int searchDepth) {
         this.landingReplacementState = state;
         this.landingReplacementSearchDepth = Math.max(0, searchDepth);
     }
 
-    // ✅ Tremor setters/getters
+    /** Whether it drops itself and what it held when it breaks, or only crumbles (Sorcery's debris). */
+    public void setBreaksIntoItems(boolean breaksIntoItems) {
+        this.breaksIntoItems = breaksIntoItems;
+    }
+
+    /** How many ticks it may be in the air before it breaks. */
+    public void setMaxAge(int ticks) {
+        this.maxAge = Math.max(1, ticks);
+    }
+
     public void setChargeTremorData(BlockPos center, int radius, long startTime, int durationTicks, int seed) {
         this.dataTracker.set(CHARGE_CENTER, center == null ? BlockPos.ORIGIN : center.toImmutable());
         this.dataTracker.set(CHARGE_RADIUS, Math.max(1, radius));
@@ -236,250 +293,191 @@ public class FallingSpinningBlockEntity extends Entity {
         this.dataTracker.set(TREMOR_SEED, seed);
     }
 
-    public BlockPos getChargeCenter() { return this.dataTracker.get(CHARGE_CENTER); }
-    public int getChargeRadius() { return Math.max(1, this.dataTracker.get(CHARGE_RADIUS)); }
-    public long getChargeStartTime() { return this.dataTracker.get(CHARGE_START_TIME); }
-    public int getChargeDuration() { return Math.max(1, this.dataTracker.get(CHARGE_DURATION)); }
-    public int getTremorSeed() { return this.dataTracker.get(TREMOR_SEED); }
-    private void setTremorSeed(int seed) { this.dataTracker.set(TREMOR_SEED, seed); }
+    public BlockPos getChargeCenter() {
+        return this.dataTracker.get(CHARGE_CENTER);
+    }
+
+    public int getChargeRadius() {
+        return Math.max(1, this.dataTracker.get(CHARGE_RADIUS));
+    }
+
+    public long getChargeStartTime() {
+        return this.dataTracker.get(CHARGE_START_TIME);
+    }
+
+    public int getChargeDuration() {
+        return Math.max(1, this.dataTracker.get(CHARGE_DURATION));
+    }
+
+    public int getTremorSeed() {
+        return this.dataTracker.get(TREMOR_SEED);
+    }
+
+    private void setTremorSeed(int seed) {
+        this.dataTracker.set(TREMOR_SEED, seed);
+    }
 
     public float getRenderYaw(float tickDelta) {
-        return MathHelper.lerpAngleDegrees(tickDelta, prevRotYaw, rotYaw);
+        return MathHelper.lerpAngleDegrees(tickDelta, this.prevRotYaw, this.rotYaw);
     }
+
     public float getRenderPitch(float tickDelta) {
-        return MathHelper.lerpAngleDegrees(tickDelta, prevRotPitch, rotPitch);
+        return MathHelper.lerpAngleDegrees(tickDelta, this.prevRotPitch, this.rotPitch);
     }
+
     public float getRenderRoll(float tickDelta) {
-        return MathHelper.lerpAngleDegrees(tickDelta, prevRotRoll, rotRoll);
+        return MathHelper.lerpAngleDegrees(tickDelta, this.prevRotRoll, this.rotRoll);
     }
 
     @Override
     public void tick() {
         super.tick();
 
-        if (noClipTicks > 0) {
-            noClipTicks--;
+        if (this.noClipTicks > 0) {
+            this.noClipTicks--;
             this.noClip = true;
         } else {
             this.noClip = false;
         }
 
-        if (getWorld().isClient) {
-            tickClientRotation();
-        }
+        if (getWorld().isClient) tickClientRotation();
 
-        age++;
-
-        // charging: visual-only, frozen
+        // Charging: frozen where it is, for the renderer to shake.
         if (!isLaunched()) {
             setVelocity(Vec3d.ZERO);
-            this.velocityModified = true;
-            updateBoundingBox();
             return;
         }
 
-        if (!isOnGround()) {
-            setVelocity(getVelocity().add(0, -0.03, 0));
-        }
-
+        if (!isOnGround() && !hasNoGravity()) setVelocity(getVelocity().add(0.0D, -GRAVITY, 0.0D));
         move(MovementType.SELF, getVelocity());
-        updateBoundingBox();
 
         if (isOnGround()) {
-            timeOnGround++;
-
             setVelocity(Vec3d.ZERO);
-
-            setSpinFactorX(getSpinFactorX() * 0.8f);
-            setSpinFactorY(getSpinFactorY() * 0.8f);
-            setSpinFactorZ(getSpinFactorZ() * 0.8f);
-
-            if (!getWorld().isClient) {
-                ServerWorld sw = (ServerWorld) getWorld();
-                BlockState state = getTrackedBlockState();
-                BlockPos landPos = getBlockPos();
-
-                // 💥 TNT
-                if (isTnt(state)) {
-                    explodeAsPrimedTnt(sw, landPos);
-                    discard();
-                    return;
-                }
-
-                // 💥 Respawn Anchor
-                if (shouldAnchorExplodeOnLanding(sw, state)) {
-                    explodeLikeBadRespawn(sw, landPos);
-                    discard();
-                    return;
-                }
-
-                // 💥 Bed
-                if (shouldBedExplodeOnLanding(sw, state)) {
-                    explodeLikeBadRespawn(sw, landPos);
-                    discard();
-                    return;
-                }
-
-                // 🔥 Campfire special: fire leaves the campfire and lands around it
-                if (isLitCampfire(state)) {
-                    boolean soul = isSoulCampfire(state);
-                    BlockState unlit = makeCampfireUnlit(state);
-
-                    BlockPos placed = placeCampfireUnlit(sw, unlit, landPos);
-                    if (placed != null) {
-                        scatterCampfireFire(sw, placed, soul);
-                        discard();
-                        return;
-                    }
-
-                    dropAsBroken(state, landPos);
-                    return;
-                }
-
-                // 🔥 Landing replacement
-                if (landingReplacementState != null) {
-                    placeLandingReplacement(sw, landPos, landingReplacementState, landingReplacementSearchDepth);
-                    discard();
-                    return;
-                }
-
-                // 🛏️ Bed in overworld: place
-                if (isBed(state)) {
-                    if (tryPlaceOrDrop(state, landPos)) return;
-                    dropSingleItem(sw, landPos, new ItemStack(state.getBlock()));
-                    discard();
-                    return;
-                }
-
-                // Normal blocks: place-or-drop
-                if (tryPlaceOrDrop(state, landPos)) {
-                    return;
-                }
-            }
+            if (getWorld() instanceof ServerWorld world && land(world)) return;
         } else {
-            timeOnGround = 0;
-            setVelocity(getVelocity().multiply(0.98));
+            setVelocity(getVelocity().multiply(AIR_DRAG));
         }
 
-        if (!getWorld().isClient && (age > 200 || getY() < getWorld().getBottomY())) {
+        if (!getWorld().isClient && (this.age > this.maxAge || getY() < getWorld().getBottomY())) {
             dropAsBroken(getTrackedBlockState(), getBlockPos());
         }
     }
 
+    /** On the ground: whatever its block does on landing, done. True if it is gone. */
+    private boolean land(ServerWorld world) {
+        BlockState state = getTrackedBlockState();
+        BlockPos landPos = getBlockPos();
+
+        if (isTnt(state)) {
+            explodeAsPrimedTnt(world, landPos);
+            discard();
+            return true;
+        }
+        if (shouldAnchorExplodeOnLanding(world, state) || shouldBedExplodeOnLanding(world, state)) {
+            explodeLikeBadRespawn(world, landPos);
+            discard();
+            return true;
+        }
+        // A lit campfire lands unlit, and its fire scatters round it.
+        if (isLitCampfire(state)) {
+            BlockPos placed = placeCampfireUnlit(world, makeCampfireUnlit(state), landPos);
+            if (placed != null) {
+                scatterCampfireFire(world, placed);
+                discard();
+            } else {
+                dropAsBroken(state, landPos);
+            }
+            return true;
+        }
+        if (this.landingReplacementState != null) {
+            placeLandingReplacement(world, landPos, this.landingReplacementState, this.landingReplacementSearchDepth);
+            discard();
+            return true;
+        }
+        if (isBed(state)) {
+            if (tryPlaceOrDrop(state, landPos)) return true;
+            dropSingleItem(world, landPos, new ItemStack(state.getBlock()));
+            discard();
+            return true;
+        }
+        return tryPlaceOrDrop(state, landPos);
+    }
+
+    /** Its tumble, by its spin factors, from the way it was turned as it set off. */
     private void tickClientRotation() {
-        if (!rotationInitialized) {
-            rotYaw = dataTracker.get(INIT_YAW);
-            rotPitch = dataTracker.get(INIT_PITCH);
-            rotRoll = dataTracker.get(INIT_ROLL);
-
-            prevRotYaw = rotYaw;
-            prevRotPitch = rotPitch;
-            prevRotRoll = rotRoll;
-
-            rotationInitialized = true;
+        if (!this.rotationInitialized) {
+            this.rotYaw = this.dataTracker.get(INIT_YAW);
+            this.rotPitch = this.dataTracker.get(INIT_PITCH);
+            this.rotRoll = this.dataTracker.get(INIT_ROLL);
+            this.rotationInitialized = true;
         }
-
-        prevRotYaw = rotYaw;
-        prevRotPitch = rotPitch;
-        prevRotRoll = rotRoll;
-
-        if (!isLaunched()) return;
-
-        if (!isOnGround()) {
-            rotYaw = MathHelper.wrapDegrees(rotYaw + getSpinFactorX());
-            rotPitch = MathHelper.wrapDegrees(rotPitch + getSpinFactorY());
-            rotRoll = MathHelper.wrapDegrees(rotRoll + getSpinFactorZ());
-        } else {
-            rotYaw = MathHelper.wrapDegrees(rotYaw * 0.98f);
-            rotPitch = MathHelper.wrapDegrees(rotPitch * 0.98f);
-            rotRoll = MathHelper.wrapDegrees(rotRoll * 0.98f);
-        }
-    }
-
-    private void updateBoundingBox() {
-        double x = getX();
-        double y = getY();
-        double z = getZ();
-        this.setBoundingBox(new Box(x - 0.5, y, z - 0.5, x + 0.5, y + 1.0, z + 0.5));
+        this.prevRotYaw = this.rotYaw;
+        this.prevRotPitch = this.rotPitch;
+        this.prevRotRoll = this.rotRoll;
+        if (!isLaunched() || isOnGround()) return;
+        this.rotYaw = MathHelper.wrapDegrees(this.rotYaw + getSpinFactorX());
+        this.rotPitch = MathHelper.wrapDegrees(this.rotPitch + getSpinFactorY());
+        this.rotRoll = MathHelper.wrapDegrees(this.rotRoll + getSpinFactorZ());
     }
 
     @Override
-    public boolean isCollidable() { return false; }
+    public boolean isCollidable() {
+        return false;
+    }
 
     @Override
-    public boolean isPushable() { return false; }
+    public boolean isPushable() {
+        return false;
+    }
 
-    // -----------------------------------------
-    // Campfire landing behavior
-    // -----------------------------------------
+    // -------------------------------------------------------------------------
+    // A lit campfire landing
+    // -------------------------------------------------------------------------
 
     private static boolean isLitCampfire(BlockState state) {
-        return state.getBlock() instanceof CampfireBlock
-                && state.contains(CampfireBlock.LIT)
-                && state.get(CampfireBlock.LIT);
-    }
-
-    private static boolean isSoulCampfire(BlockState state) {
-        return state.getBlock() == Blocks.SOUL_CAMPFIRE;
+        return state.getBlock() instanceof CampfireBlock && state.contains(CampfireBlock.LIT) && state.get(CampfireBlock.LIT);
     }
 
     private static BlockState makeCampfireUnlit(BlockState state) {
-        if (state.contains(CampfireBlock.LIT)) {
-            return state.with(CampfireBlock.LIT, false);
-        }
-        return state;
+        return state.contains(CampfireBlock.LIT) ? state.with(CampfireBlock.LIT, false) : state;
     }
 
     @Nullable
     private BlockPos placeCampfireUnlit(ServerWorld world, BlockState unlitState, BlockPos startPos) {
         ItemStack stack = new ItemStack(unlitState.getBlock());
-
         List<BlockPos> candidates = new ArrayList<>();
         candidates.add(startPos);
         candidates.add(startPos.down());
-
         for (Direction dir : Direction.Type.HORIZONTAL) candidates.add(startPos.offset(dir));
         for (Direction dir : Direction.Type.HORIZONTAL) candidates.add(startPos.offset(dir).down());
         for (int i = 1; i <= 10; i++) candidates.add(startPos.down(i));
 
-        int flags = Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD;
-
-        for (BlockPos p : candidates) {
-            if (!world.getFluidState(p).isEmpty()) continue;
-            if (!canReplaceAt(world, p, stack)) continue;
-            if (!unlitState.canPlaceAt(world, p)) continue;
-
-            world.setBlockState(p, unlitState, flags);
-            return p.toImmutable();
+        for (BlockPos at : candidates) {
+            if (!world.getFluidState(at).isEmpty() || !canReplaceAt(world, at, stack) || !unlitState.canPlaceAt(world, at)) continue;
+            world.setBlockState(at, unlitState, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+            return at.toImmutable();
         }
-
         return null;
     }
 
-    private static void scatterCampfireFire(ServerWorld world, BlockPos campfirePos, boolean soul) {
-        // ✅ Resolve fire at placement time so:
-        // - normal campfire can place SOUL_FIRE on soul sand/soil
-        // - soul campfire places FIRE on normal blocks (instead of placing SOUL_FIRE that instantly dies)
-        java.util.Random r = new java.util.Random((long) campfirePos.asLong() ^ world.getTime());
-
+    /**
+     * The fire scattered round a campfire that landed: each where it is placed decides between fire and
+     * soul fire by what is under it, as fire does.
+     */
+    private static void scatterCampfireFire(ServerWorld world, BlockPos campfirePos) {
+        java.util.Random random = new java.util.Random(campfirePos.asLong() ^ world.getTime());
         int placed = 0;
-
         for (int i = 0; i < CAMPFIRE_FIRE_TRIES && placed < CAMPFIRE_FIRE_MAX_PLACED; i++) {
-            int dx = r.nextInt(CAMPFIRE_FIRE_RADIUS * 2 + 1) - CAMPFIRE_FIRE_RADIUS;
-            int dz = r.nextInt(CAMPFIRE_FIRE_RADIUS * 2 + 1) - CAMPFIRE_FIRE_RADIUS;
+            int dx = random.nextInt(CAMPFIRE_FIRE_RADIUS * 2 + 1) - CAMPFIRE_FIRE_RADIUS;
+            int dz = random.nextInt(CAMPFIRE_FIRE_RADIUS * 2 + 1) - CAMPFIRE_FIRE_RADIUS;
             if (dx == 0 && dz == 0) continue;
-
-            BlockPos p = campfirePos.add(dx, 0, dz);
-
+            BlockPos column = campfirePos.add(dx, 0, dz);
             for (int dy = 0; dy <= 1; dy++) {
-                BlockPos at = p.up(dy);
-
-                if (!world.getBlockState(at).isAir()) continue;
-                if (!world.getFluidState(at).isEmpty()) continue;
-
-                BlockState resolved = AbstractFireBlock.getState(world, at);
-                if (resolved.canPlaceAt(world, at)) {
-                    world.setBlockState(at, resolved, Block.NOTIFY_ALL);
+                BlockPos at = column.up(dy);
+                if (!world.getBlockState(at).isAir() || !world.getFluidState(at).isEmpty()) continue;
+                BlockState fire = AbstractFireBlock.getState(world, at);
+                if (fire.canPlaceAt(world, at)) {
+                    world.setBlockState(at, fire, Block.NOTIFY_ALL);
                     placed++;
                     break;
                 }
@@ -487,294 +485,199 @@ public class FallingSpinningBlockEntity extends Entity {
         }
     }
 
-    // -----------------------------------------
-    // Placement / landing helpers
-    // -----------------------------------------
+    // -------------------------------------------------------------------------
+    // Placing it again
+    // -------------------------------------------------------------------------
 
-    private static boolean isFireState(BlockState s) {
-        return s != null && (s.isOf(Blocks.FIRE) || s.isOf(Blocks.SOUL_FIRE));
+    private static boolean isFireState(BlockState state) {
+        return state != null && (state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE));
     }
 
+    /** The landing replacement, at the first free spot down from {@code origin}; fire as soul fire where it would be. */
     private static void placeLandingReplacement(World world, BlockPos origin, BlockState placeState, int maxDown) {
-        int bottomY = world.getBottomY();
-
         for (int i = 0; i <= maxDown; i++) {
-            BlockPos p = origin.down(i);
-            if (p.getY() < bottomY) break;
-
-            if (!world.getFluidState(p).isEmpty()) continue;
-            if (!world.getBlockState(p).isAir()) continue;
-
-            BlockState resolved = placeState;
-
-            // ✅ This is the key: decide FIRE vs SOUL_FIRE based on the block under p
-            if (isFireState(placeState)) {
-                resolved = AbstractFireBlock.getState(world, p);
-            }
-
-            if (resolved.canPlaceAt(world, p)) {
-                world.setBlockState(p, resolved, Block.NOTIFY_ALL);
+            BlockPos at = origin.down(i);
+            if (at.getY() < world.getBottomY()) break;
+            if (!world.getFluidState(at).isEmpty() || !world.getBlockState(at).isAir()) continue;
+            BlockState resolved = isFireState(placeState) ? AbstractFireBlock.getState(world, at) : placeState;
+            if (resolved.canPlaceAt(world, at)) {
+                world.setBlockState(at, resolved, Block.NOTIFY_ALL);
                 return;
             }
         }
     }
 
+    /**
+     * Placed where it landed, or just below, beside, diagonally below, or anywhere ten blocks down; failing
+     * all of that it breaks. Always true: either way it is gone.
+     */
     private boolean tryPlaceOrDrop(BlockState state, BlockPos pos) {
         World world = getWorld();
-
-        if (tryPlaceSpecial(world, state, pos)) return true;
-
-        if (canPlaceOn(world, pos, state) && tryPlace(state, pos)) return true;
-
-        BlockPos below = pos.down();
-        if (tryPlaceSpecial(world, state, below)) return true;
-        if (canPlaceOn(world, below, state) && tryPlace(state, below)) return true;
-
-        for (Direction dir : Direction.Type.HORIZONTAL) {
-            BlockPos sidePos = pos.offset(dir);
-            if (tryPlaceSpecial(world, state, sidePos)) return true;
-            if (canPlaceOn(world, sidePos, state) && tryPlace(state, sidePos)) return true;
+        List<BlockPos> tries = new ArrayList<>();
+        tries.add(pos);
+        tries.add(pos.down());
+        for (Direction dir : Direction.Type.HORIZONTAL) tries.add(pos.offset(dir));
+        for (Direction dir : Direction.Type.HORIZONTAL) tries.add(pos.offset(dir).down());
+        for (int i = 1; i <= 10; i++) tries.add(pos.down(i));
+        for (BlockPos at : tries) {
+            if (tryPlaceSpecial(world, state, at)) return true;
+            if (canPlaceOn(world, at, state) && tryPlace(state, at)) return true;
         }
 
-        for (Direction dir : Direction.Type.HORIZONTAL) {
-            BlockPos diagonalPos = pos.offset(dir).down();
-            if (tryPlaceSpecial(world, state, diagonalPos)) return true;
-            if (canPlaceOn(world, diagonalPos, state) && tryPlace(state, diagonalPos)) return true;
+        if (world instanceof ServerWorld serverWorld && (isBed(state) || isDoor(state))) {
+            if (this.breaksIntoItems) dropSingleItem(serverWorld, pos, new ItemStack(state.getBlock()));
+            discard();
+            return true;
         }
-
-        for (int i = 1; i <= 10; i++) {
-            BlockPos checkPos = pos.down(i);
-            if (tryPlaceSpecial(world, state, checkPos)) return true;
-            if (canPlaceOn(world, checkPos, state) && tryPlace(state, checkPos)) return true;
-        }
-
-        if (!world.isClient && world instanceof ServerWorld sw) {
-            if (isBed(state) || isDoor(state)) {
-                dropSingleItem(sw, pos, new ItemStack(state.getBlock()));
-                discard();
-                return true;
-            }
-        }
-
         dropAsBroken(state, pos);
         return true;
     }
 
+    /** A door or (in the overworld) a bed: both halves, or nothing. */
     private boolean tryPlaceSpecial(World world, BlockState state, BlockPos pos) {
-        if (world.isClient) return false;
-
-        if (isDoor(state)) return tryPlaceDoor((ServerWorld) world, pos, state);
-
-        if (isBed(state)) {
-            if (((ServerWorld) world).getRegistryKey() == World.OVERWORLD) {
-                return tryPlaceBed((ServerWorld) world, pos, state);
-            }
-        }
+        if (!(world instanceof ServerWorld serverWorld)) return false;
+        if (isDoor(state)) return tryPlaceDoor(serverWorld, pos, state);
+        if (isBed(state) && serverWorld.getRegistryKey() == World.OVERWORLD) return tryPlaceBed(serverWorld, pos, state);
         return false;
     }
 
     private boolean tryPlaceDoor(ServerWorld world, BlockPos lowerPos, BlockState state) {
         if (!(state.getBlock() instanceof DoorBlock)) return false;
-
         BlockPos upperPos = lowerPos.up();
         if (upperPos.getY() >= world.getTopY()) return false;
-
         BlockPos below = lowerPos.down();
         if (!world.getBlockState(below).isSideSolidFullSquare(world, below, Direction.UP)) return false;
-
         ItemStack stack = new ItemStack(state.getBlock());
-        if (!canReplaceAt(world, lowerPos, stack)) return false;
-        if (!canReplaceAt(world, upperPos, stack)) return false;
+        if (!canReplaceAt(world, lowerPos, stack) || !canReplaceAt(world, upperPos, stack)) return false;
 
-        BlockState randomized = randomizeOrientationState(state, world.random);
-
-        BlockState lower = randomized.with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
-        BlockState upper = randomized.with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
-
+        BlockState turned = randomizeOrientationState(state, world.random);
         int flags = Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD;
-        world.setBlockState(lowerPos, lower, flags);
-        world.setBlockState(upperPos, upper, flags);
-
+        world.setBlockState(lowerPos, turned.with(DoorBlock.HALF, DoubleBlockHalf.LOWER), flags);
+        world.setBlockState(upperPos, turned.with(DoorBlock.HALF, DoubleBlockHalf.UPPER), flags);
         discard();
         return true;
     }
 
     private boolean tryPlaceBed(ServerWorld world, BlockPos anyPos, BlockState state) {
-        if (!(state.getBlock() instanceof BedBlock)) return false;
-        if (!state.contains(BedBlock.FACING) || !state.contains(BedBlock.PART)) return false;
-
-        BlockState randomized = randomizeOrientationState(state, world.random);
-
-        Direction facing = randomized.get(BedBlock.FACING);
-        BedPart part = randomized.get(BedBlock.PART);
-
-        BlockPos footPos = (part == BedPart.FOOT) ? anyPos : anyPos.offset(facing.getOpposite());
+        if (!(state.getBlock() instanceof BedBlock) || !state.contains(BedBlock.FACING) || !state.contains(BedBlock.PART)) return false;
+        BlockState turned = randomizeOrientationState(state, world.random);
+        Direction facing = turned.get(BedBlock.FACING);
+        BlockPos footPos = turned.get(BedBlock.PART) == BedPart.FOOT ? anyPos : anyPos.offset(facing.getOpposite());
         BlockPos headPos = footPos.offset(facing);
-
         if (headPos.getY() >= world.getTopY()) return false;
-
         BlockPos below = footPos.down();
         if (!world.getBlockState(below).isSideSolidFullSquare(world, below, Direction.UP)) return false;
+        ItemStack stack = new ItemStack(turned.getBlock());
+        if (!canReplaceAt(world, footPos, stack) || !canReplaceAt(world, headPos, stack)) return false;
 
-        ItemStack stack = new ItemStack(randomized.getBlock());
-        if (!canReplaceAt(world, footPos, stack)) return false;
-        if (!canReplaceAt(world, headPos, stack)) return false;
-
-        BlockState base = randomized;
-        if (base.contains(BedBlock.OCCUPIED)) base = base.with(BedBlock.OCCUPIED, false);
-
-        BlockState foot = base.with(BedBlock.PART, BedPart.FOOT).with(BedBlock.FACING, facing);
-        BlockState head = base.with(BedBlock.PART, BedPart.HEAD).with(BedBlock.FACING, facing);
-
+        BlockState base = turned.contains(BedBlock.OCCUPIED) ? turned.with(BedBlock.OCCUPIED, false) : turned;
         int flags = Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD;
-        world.setBlockState(footPos, foot, flags);
-        world.setBlockState(headPos, head, flags);
-
+        world.setBlockState(footPos, base.with(BedBlock.PART, BedPart.FOOT).with(BedBlock.FACING, facing), flags);
+        world.setBlockState(headPos, base.with(BedBlock.PART, BedPart.HEAD).with(BedBlock.FACING, facing), flags);
         discard();
         return true;
     }
 
     private boolean canReplaceAt(World world, BlockPos pos, ItemStack stack) {
         BlockState at = world.getBlockState(pos);
-        ItemPlacementContext context = new ItemPlacementContext(
-                world,
-                null,
-                Hand.MAIN_HAND,
-                stack,
-                new BlockHitResult(Vec3d.ofCenter(pos), Direction.UP, pos, false)
-        );
+        ItemPlacementContext context = new ItemPlacementContext(world, null, Hand.MAIN_HAND, stack,
+                new BlockHitResult(Vec3d.ofCenter(pos), Direction.UP, pos, false));
         return at.isAir() || at.canReplace(context);
     }
 
+    /**
+     * Broken: what it is and what it held dropped there, the way a block mined is; or, told not to drop
+     * anything, only the crumble of it breaking.
+     */
     private void dropAsBroken(BlockState state, BlockPos pos) {
-        World world = getWorld();
-        if (!(world instanceof ServerWorld sw)) {
+        if (!(getWorld() instanceof ServerWorld world)) {
             discard();
             return;
         }
-
-        dropStoredBlockEntityContents(pos);
-        Block.dropStacks(state, sw, pos, null, null, ItemStack.EMPTY);
+        if (this.breaksIntoItems) {
+            dropStoredBlockEntityContents(pos);
+            Block.dropStacks(state, world, pos, null, null, ItemStack.EMPTY);
+        } else {
+            world.syncWorldEvent(WorldEvents.BLOCK_BROKEN, pos, Block.getRawIdFromState(state));
+        }
         discard();
     }
 
+    /** Somewhere it can stand: something solid and whole under it (not leaves), and room where it goes. */
     private boolean canPlaceOn(World world, BlockPos pos, BlockState state) {
         BlockPos below = pos.down();
         BlockState belowState = world.getBlockState(below);
-
-        if (belowState.isAir()
-                || belowState.getBlock() instanceof LeavesBlock
+        if (belowState.isAir() || belowState.getBlock() instanceof LeavesBlock
                 || !belowState.isSideSolidFullSquare(world, below, Direction.UP)) {
             return false;
         }
-
-        BlockState at = world.getBlockState(pos);
-        ItemPlacementContext context = new ItemPlacementContext(
-                world,
-                null,
-                Hand.MAIN_HAND,
-                new ItemStack(state.getBlock()),
-                new BlockHitResult(this.getPos(), Direction.UP, pos, false)
-        );
-
-        return at.isAir() || at.canReplace(context);
+        return canReplaceAt(world, pos, new ItemStack(state.getBlock()));
     }
 
+    /** Placed at {@code pos}, turned a new way, its block entity's contents put back. */
     private boolean tryPlace(BlockState state, BlockPos pos) {
         World world = getWorld();
-        BlockState at = world.getBlockState(pos);
-
-        ItemPlacementContext context = new ItemPlacementContext(
-                world,
-                null,
-                Hand.MAIN_HAND,
-                new ItemStack(state.getBlock()),
-                new BlockHitResult(this.getPos(), Direction.UP, pos, false)
-        );
-
-        if (at.isAir() || at.canReplace(context)) {
-            BlockState placeState = randomizeOrientationState(state, world.random);
-
-            world.setBlockState(pos, placeState, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
-
-            if (storedBlockEntityNbt != null && placeState.hasBlockEntity()) {
-                BlockEntity be = world.getBlockEntity(pos);
-                if (be != null) {
-                    NbtCompound nbt = storedBlockEntityNbt.copy();
-                    nbt.putInt("x", pos.getX());
-                    nbt.putInt("y", pos.getY());
-                    nbt.putInt("z", pos.getZ());
-
-                    be.readNbt(nbt);
-                    be.markDirty();
-                    world.updateListeners(pos, placeState, placeState, Block.NOTIFY_ALL);
-                }
-            }
-
-            discard();
-            return true;
-        }
-
-        return false;
-    }
-
-    private static BlockState randomizeOrientationState(BlockState in, Random rand) {
-        BlockState s = in;
-
-        for (Property<?> prop : in.getProperties()) {
-            if (prop == Properties.WATERLOGGED) continue;
-
-            if (prop instanceof DirectionProperty dp) {
-                Direction chosen = pickRandom(dp.getValues(), rand);
-                s = s.with(dp, chosen);
-                continue;
-            }
-
-            if (prop instanceof EnumProperty<?> ep) {
-                if (looksLikeAxisProperty(ep)) {
-                    @SuppressWarnings("unchecked")
-                    EnumProperty<Direction.Axis> axisProp = (EnumProperty<Direction.Axis>) ep;
-                    Direction.Axis chosen = pickRandom(axisProp.getValues(), rand);
-                    s = s.with(axisProp, chosen);
-                }
-                continue;
-            }
-
-            if (prop instanceof IntProperty ip && prop == Properties.ROTATION) {
-                Integer chosen = pickRandom(ip.getValues(), rand);
-                s = s.with(ip, chosen);
+        if (!canReplaceAt(world, pos, new ItemStack(state.getBlock()))) return false;
+        BlockState placeState = randomizeOrientationState(state, world.random);
+        world.setBlockState(pos, placeState, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+        if (this.storedBlockEntityNbt != null && placeState.hasBlockEntity()) {
+            BlockEntity blockEntity = world.getBlockEntity(pos);
+            if (blockEntity != null) {
+                NbtCompound nbt = this.storedBlockEntityNbt.copy();
+                nbt.putInt("x", pos.getX());
+                nbt.putInt("y", pos.getY());
+                nbt.putInt("z", pos.getZ());
+                blockEntity.readNbt(nbt);
+                blockEntity.markDirty();
+                world.updateListeners(pos, placeState, placeState, Block.NOTIFY_ALL);
             }
         }
-
-        return s;
+        discard();
+        return true;
     }
 
-    private static boolean looksLikeAxisProperty(EnumProperty<?> ep) {
-        if (ep == Properties.AXIS || ep == Properties.HORIZONTAL_AXIS) return true;
-        for (Object v : ep.getValues()) {
-            if (v instanceof Direction.Axis) return true;
+    /** Facing, axis and rotation each picked anew at random; waterlogging left as it is. */
+    private static BlockState randomizeOrientationState(BlockState in, Random random) {
+        BlockState out = in;
+        for (Property<?> property : in.getProperties()) {
+            if (property == Properties.WATERLOGGED) continue;
+            if (property instanceof DirectionProperty directions) {
+                out = out.with(directions, pickRandom(directions.getValues(), random));
+            } else if (property instanceof EnumProperty<?> values && looksLikeAxisProperty(values)) {
+                @SuppressWarnings("unchecked")
+                EnumProperty<Direction.Axis> axes = (EnumProperty<Direction.Axis>) values;
+                out = out.with(axes, pickRandom(axes.getValues(), random));
+            } else if (property instanceof IntProperty rotation && property == Properties.ROTATION) {
+                out = out.with(rotation, pickRandom(rotation.getValues(), random));
+            }
+        }
+        return out;
+    }
+
+    private static boolean looksLikeAxisProperty(EnumProperty<?> property) {
+        if (property == Properties.AXIS || property == Properties.HORIZONTAL_AXIS) return true;
+        for (Object value : property.getValues()) {
+            if (value instanceof Direction.Axis) return true;
         }
         return false;
     }
 
-    private static <T> T pickRandom(Iterable<T> values, Random rand) {
-        int size = 0;
-        for (T ignored : values) size++;
-        if (size <= 1) {
-            for (T v : values) return v;
-        }
-
-        int target = rand.nextInt(size);
+    private static <T> T pickRandom(java.util.Collection<T> values, Random random) {
+        if (values.isEmpty()) throw new IllegalStateException("No values to pick from");
+        int target = random.nextInt(values.size());
         int i = 0;
-        for (T v : values) {
-            if (i++ == target) return v;
+        for (T value : values) {
+            if (i++ == target) return value;
         }
-        for (T v : values) return v;
-        throw new IllegalStateException("No values to pick from");
+        return values.iterator().next();
     }
+
+    // -------------------------------------------------------------------------
+    // Blocks that do something as they land
+    // -------------------------------------------------------------------------
 
     private static boolean isTnt(BlockState state) {
-        return state.getBlock() == Blocks.TNT;
+        return state.isOf(Blocks.TNT);
     }
 
     private static boolean isDoor(BlockState state) {
@@ -786,216 +689,150 @@ public class FallingSpinningBlockEntity extends Entity {
     }
 
     private static boolean isFullyChargedAnchor(BlockState state) {
-        if (!(state.getBlock() instanceof RespawnAnchorBlock)) return false;
-        return state.contains(RespawnAnchorBlock.CHARGES) && state.get(RespawnAnchorBlock.CHARGES) >= 4;
+        return state.getBlock() instanceof RespawnAnchorBlock && state.contains(RespawnAnchorBlock.CHARGES)
+                && state.get(RespawnAnchorBlock.CHARGES) >= 4;
     }
 
+    /** A charged anchor explodes where it cannot set a spawn: outside the nether. */
     private static boolean shouldAnchorExplodeOnLanding(ServerWorld world, BlockState state) {
         return isFullyChargedAnchor(state) && (world.getRegistryKey() == World.OVERWORLD || world.getRegistryKey() == World.END);
     }
 
+    /** A bed explodes where it cannot be slept in: the nether and the end. */
     private static boolean shouldBedExplodeOnLanding(ServerWorld world, BlockState state) {
         return isBed(state) && (world.getRegistryKey() == World.NETHER || world.getRegistryKey() == World.END);
     }
 
     private static void explodeAsPrimedTnt(ServerWorld world, BlockPos pos) {
-        TntEntity tnt = new TntEntity(world,
-                pos.getX() + 0.5,
-                pos.getY() + 0.0,
-                pos.getZ() + 0.5,
-                null
-        );
+        TntEntity tnt = new TntEntity(world, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, null);
         tnt.setFuse(0);
         world.spawnEntity(tnt);
     }
 
     private static void explodeLikeBadRespawn(ServerWorld world, BlockPos pos) {
-        world.createExplosion(
-                null,
-                pos.getX() + 0.5,
-                pos.getY() + 0.5,
-                pos.getZ() + 0.5,
-                BAD_RESPAWN_EXPLOSION_POWER,
-                true,
-                World.ExplosionSourceType.BLOCK
-        );
+        world.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, BAD_RESPAWN_EXPLOSION_POWER, true,
+                World.ExplosionSourceType.BLOCK);
     }
 
     private static void dropSingleItem(ServerWorld world, BlockPos pos, ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return;
-        Block.dropStack(world, pos, stack);
+        if (stack != null && !stack.isEmpty()) Block.dropStack(world, pos, stack);
     }
 
-    private void preGenerateLootIfNeeded(ServerWorld world, BlockPos originPos) {
-        if (storedBlockEntityNbt == null) return;
-
-        if (storedBlockEntityNbt.contains("Items", NbtElement.LIST_TYPE)) return;
-        if (!storedBlockEntityNbt.contains("LootTable", NbtElement.STRING_TYPE)) return;
-
-        String lootTableStr = storedBlockEntityNbt.getString("LootTable");
-        if (lootTableStr == null || lootTableStr.isEmpty()) return;
-
-        Identifier lootId;
-        try {
-            lootId = new Identifier(lootTableStr);
-        } catch (Exception ignored) {
-            return;
-        }
+    /**
+     * A chest whose loot was still to be rolled: rolled now, so what it drops or is placed with is the
+     * loot, not an empty chest that rolls again.
+     */
+    private void preGenerateLootIfNeeded(ServerWorld world, BlockPos origin) {
+        if (this.storedBlockEntityNbt == null) return;
+        if (this.storedBlockEntityNbt.contains("Items", NbtElement.LIST_TYPE)) return;
+        if (!this.storedBlockEntityNbt.contains("LootTable", NbtElement.STRING_TYPE)) return;
+        Identifier lootId = Identifier.tryParse(this.storedBlockEntityNbt.getString("LootTable"));
+        if (lootId == null) return;
 
         LootTable table = world.getServer().getLootManager().getLootTable(lootId);
-
-        long seed = 0L;
-        if (storedBlockEntityNbt.contains("LootTableSeed", NbtElement.LONG_TYPE)) {
-            seed = storedBlockEntityNbt.getLong("LootTableSeed");
-        }
-
-        LootContextParameterSet params = new LootContextParameterSet.Builder(world)
-                .add(LootContextParameters.ORIGIN, Vec3d.ofCenter(originPos))
+        long seed = this.storedBlockEntityNbt.contains("LootTableSeed", NbtElement.LONG_TYPE)
+                ? this.storedBlockEntityNbt.getLong("LootTableSeed") : 0L;
+        LootContextParameterSet parameters = new LootContextParameterSet.Builder(world)
+                .add(LootContextParameters.ORIGIN, Vec3d.ofCenter(origin))
                 .build(LootContextTypes.CHEST);
-
         List<ItemStack> generated = new ArrayList<>();
-        table.generateLoot(params, seed, generated::add);
-
+        table.generateLoot(parameters, seed, generated::add);
         if (generated.isEmpty()) return;
 
-        NbtList itemsList = new NbtList();
+        NbtList items = new NbtList();
         int slot = 0;
-
         for (ItemStack stack : generated) {
             if (stack.isEmpty()) continue;
-
-            NbtCompound itemTag = new NbtCompound();
-            itemTag.putByte("Slot", (byte) (slot & 255));
-            stack.writeNbt(itemTag);
-            itemsList.add(itemTag);
-
-            slot++;
-            if (slot >= 256) break;
+            NbtCompound item = new NbtCompound();
+            item.putByte("Slot", (byte) (slot & 255));
+            stack.writeNbt(item);
+            items.add(item);
+            if (++slot >= 256) break;
         }
-
-        storedBlockEntityNbt.put("Items", itemsList);
-        storedBlockEntityNbt.remove("LootTable");
-        storedBlockEntityNbt.remove("LootTableSeed");
+        this.storedBlockEntityNbt.put("Items", items);
+        this.storedBlockEntityNbt.remove("LootTable");
+        this.storedBlockEntityNbt.remove("LootTableSeed");
     }
 
     private void dropStoredBlockEntityContents(BlockPos dropPos) {
-        if (storedBlockEntityNbt == null) return;
-        if (!storedBlockEntityNbt.contains("Items", NbtElement.LIST_TYPE)) return;
-
-        NbtList items = storedBlockEntityNbt.getList("Items", NbtElement.COMPOUND_TYPE);
-        if (items.isEmpty()) return;
-
-        World world = getWorld();
-
+        if (this.storedBlockEntityNbt == null || !this.storedBlockEntityNbt.contains("Items", NbtElement.LIST_TYPE)) return;
+        NbtList items = this.storedBlockEntityNbt.getList("Items", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < items.size(); i++) {
-            NbtCompound itemTag = items.getCompound(i);
-            ItemStack stack = ItemStack.fromNbt(itemTag);
-            if (!stack.isEmpty()) {
-                Block.dropStack(world, dropPos, stack);
-            }
+            ItemStack stack = ItemStack.fromNbt(items.getCompound(i));
+            if (!stack.isEmpty()) Block.dropStack(getWorld(), dropPos, stack);
         }
-
-        storedBlockEntityNbt.remove("Items");
+        this.storedBlockEntityNbt.remove("Items");
     }
+
+    // -------------------------------------------------------------------------
+    // Saving
+    // -------------------------------------------------------------------------
 
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
-        age = nbt.getInt("Age");
-        noClipTicks = nbt.getInt("NoClipTicks");
-
-        if (nbt.contains("OriginPos", NbtElement.LONG_TYPE)) {
-            originPos = BlockPos.fromLong(nbt.getLong("OriginPos"));
-        }
+        this.age = nbt.getInt("Age");
+        this.noClipTicks = nbt.getInt("NoClipTicks");
+        if (nbt.contains("MaxAge", NbtElement.INT_TYPE)) this.maxAge = Math.max(1, nbt.getInt("MaxAge"));
+        if (nbt.contains("BreaksIntoItems", NbtElement.BYTE_TYPE)) this.breaksIntoItems = nbt.getBoolean("BreaksIntoItems");
+        if (nbt.contains("OriginPos", NbtElement.LONG_TYPE)) this.originPos = BlockPos.fromLong(nbt.getLong("OriginPos"));
 
         setSpinFactorX(nbt.getFloat("SpinX"));
         setSpinFactorY(nbt.getFloat("SpinY"));
         setSpinFactorZ(nbt.getFloat("SpinZ"));
+        setInitialRotation(nbt.getFloat("InitYaw"), nbt.getFloat("InitPitch"), nbt.getFloat("InitRoll"));
 
-        setInitialRotation(
-                nbt.getFloat("InitYaw"),
-                nbt.getFloat("InitPitch"),
-                nbt.getFloat("InitRoll")
-        );
-
-        if (nbt.contains("BlockState")) {
-            BlockState state = NbtHelper.toBlockState(
-                    getWorld().createCommandRegistryWrapper(RegistryKeys.BLOCK),
-                    nbt.getCompound("BlockState")
-            );
-            setTrackedBlockState(state);
+        if (nbt.contains("BlockState", NbtElement.COMPOUND_TYPE)) {
+            setTrackedBlockState(NbtHelper.toBlockState(getWorld().createCommandRegistryWrapper(RegistryKeys.BLOCK),
+                    nbt.getCompound("BlockState")));
         }
-
-        storedBlockEntityNbt = nbt.contains("BlockEntityNbt") ? nbt.getCompound("BlockEntityNbt").copy() : null;
+        this.storedBlockEntityNbt = nbt.contains("BlockEntityNbt", NbtElement.COMPOUND_TYPE) ? nbt.getCompound("BlockEntityNbt").copy() : null;
 
         if (nbt.contains("LandingReplacement", NbtElement.COMPOUND_TYPE)) {
-            NbtCompound lr = nbt.getCompound("LandingReplacement");
-            if (lr.contains("State", NbtElement.COMPOUND_TYPE)) {
-                BlockState rs = NbtHelper.toBlockState(
-                        getWorld().createCommandRegistryWrapper(RegistryKeys.BLOCK),
-                        lr.getCompound("State")
-                );
-                landingReplacementState = rs;
-                landingReplacementSearchDepth = lr.getInt("Depth");
+            NbtCompound replacement = nbt.getCompound("LandingReplacement");
+            if (replacement.contains("State", NbtElement.COMPOUND_TYPE)) {
+                this.landingReplacementState = NbtHelper.toBlockState(getWorld().createCommandRegistryWrapper(RegistryKeys.BLOCK),
+                        replacement.getCompound("State"));
+                this.landingReplacementSearchDepth = replacement.getInt("Depth");
             }
         }
 
-        if (nbt.contains("Launched", NbtElement.BYTE_TYPE)) {
-            setLaunched(nbt.getBoolean("Launched"));
-        }
-
-        if (nbt.contains("ChargeCenter", NbtElement.LONG_TYPE)) {
-            dataTracker.set(CHARGE_CENTER, BlockPos.fromLong(nbt.getLong("ChargeCenter")));
-        }
-        if (nbt.contains("ChargeRadius", NbtElement.INT_TYPE)) {
-            dataTracker.set(CHARGE_RADIUS, Math.max(1, nbt.getInt("ChargeRadius")));
-        }
-        if (nbt.contains("ChargeStart", NbtElement.LONG_TYPE)) {
-            dataTracker.set(CHARGE_START_TIME, Math.max(0L, nbt.getLong("ChargeStart")));
-        }
-        if (nbt.contains("ChargeDuration", NbtElement.INT_TYPE)) {
-            dataTracker.set(CHARGE_DURATION, Math.max(1, nbt.getInt("ChargeDuration")));
-        }
-        if (nbt.contains("TremorSeed", NbtElement.INT_TYPE)) {
-            dataTracker.set(TREMOR_SEED, nbt.getInt("TremorSeed"));
-        }
+        if (nbt.contains("Launched", NbtElement.BYTE_TYPE)) setLaunched(nbt.getBoolean("Launched"));
+        if (nbt.contains("ChargeCenter", NbtElement.LONG_TYPE)) this.dataTracker.set(CHARGE_CENTER, BlockPos.fromLong(nbt.getLong("ChargeCenter")));
+        if (nbt.contains("ChargeRadius", NbtElement.INT_TYPE)) this.dataTracker.set(CHARGE_RADIUS, Math.max(1, nbt.getInt("ChargeRadius")));
+        if (nbt.contains("ChargeStart", NbtElement.LONG_TYPE)) this.dataTracker.set(CHARGE_START_TIME, Math.max(0L, nbt.getLong("ChargeStart")));
+        if (nbt.contains("ChargeDuration", NbtElement.INT_TYPE)) this.dataTracker.set(CHARGE_DURATION, Math.max(1, nbt.getInt("ChargeDuration")));
+        if (nbt.contains("TremorSeed", NbtElement.INT_TYPE)) this.dataTracker.set(TREMOR_SEED, nbt.getInt("TremorSeed"));
     }
 
     @Override
     protected void writeCustomDataToNbt(NbtCompound nbt) {
-        nbt.putInt("Age", age);
-        nbt.putInt("NoClipTicks", noClipTicks);
-        nbt.putLong("OriginPos", originPos.asLong());
+        nbt.putInt("Age", this.age);
+        nbt.putInt("NoClipTicks", this.noClipTicks);
+        nbt.putInt("MaxAge", this.maxAge);
+        nbt.putBoolean("BreaksIntoItems", this.breaksIntoItems);
+        nbt.putLong("OriginPos", this.originPos.asLong());
 
         nbt.putFloat("SpinX", getSpinFactorX());
         nbt.putFloat("SpinY", getSpinFactorY());
         nbt.putFloat("SpinZ", getSpinFactorZ());
-
-        nbt.putFloat("InitYaw", dataTracker.get(INIT_YAW));
-        nbt.putFloat("InitPitch", dataTracker.get(INIT_PITCH));
-        nbt.putFloat("InitRoll", dataTracker.get(INIT_ROLL));
+        nbt.putFloat("InitYaw", this.dataTracker.get(INIT_YAW));
+        nbt.putFloat("InitPitch", this.dataTracker.get(INIT_PITCH));
+        nbt.putFloat("InitRoll", this.dataTracker.get(INIT_ROLL));
 
         nbt.put("BlockState", NbtHelper.fromBlockState(getTrackedBlockState()));
-
-        if (storedBlockEntityNbt != null) {
-            nbt.put("BlockEntityNbt", storedBlockEntityNbt);
-        }
-
-        if (landingReplacementState != null) {
-            NbtCompound lr = new NbtCompound();
-            lr.put("State", NbtHelper.fromBlockState(landingReplacementState));
-            lr.putInt("Depth", landingReplacementSearchDepth);
-            nbt.put("LandingReplacement", lr);
+        if (this.storedBlockEntityNbt != null) nbt.put("BlockEntityNbt", this.storedBlockEntityNbt);
+        if (this.landingReplacementState != null) {
+            NbtCompound replacement = new NbtCompound();
+            replacement.put("State", NbtHelper.fromBlockState(this.landingReplacementState));
+            replacement.putInt("Depth", this.landingReplacementSearchDepth);
+            nbt.put("LandingReplacement", replacement);
         }
 
         nbt.putBoolean("Launched", isLaunched());
-
         nbt.putLong("ChargeCenter", getChargeCenter().asLong());
         nbt.putInt("ChargeRadius", getChargeRadius());
         nbt.putLong("ChargeStart", getChargeStartTime());
         nbt.putInt("ChargeDuration", getChargeDuration());
         nbt.putInt("TremorSeed", getTremorSeed());
     }
-
-    @Override
-    public boolean isAttackable() { return true; }
 }

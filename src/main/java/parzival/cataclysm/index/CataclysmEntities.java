@@ -65,6 +65,22 @@ public class CataclysmEntities {
 
 
 
+    /**
+     * Sorcery's bolt: fast, and curving (its velocity changes every tick), so position and velocity go to
+     * the clients every tick.
+     */
+    public static final EntityType<parzival.cataclysm.character.sorcery.EnergyBoltEntity> ENERGY_BOLT = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(Cataclysm.MOD_ID, "energy_bolt"),
+            FabricEntityTypeBuilder.<parzival.cataclysm.character.sorcery.EnergyBoltEntity>create(SpawnGroup.MISC,
+                            parzival.cataclysm.character.sorcery.EnergyBoltEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.3f, 0.3f))
+                    .trackRangeBlocks(96)
+                    .trackedUpdateRate(1)
+                    .forceTrackedVelocityUpdates(true)
+                    .build()
+    );
+
     public static void register() {
     }
 }

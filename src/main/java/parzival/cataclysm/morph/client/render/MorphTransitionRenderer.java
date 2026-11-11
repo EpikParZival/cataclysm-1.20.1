@@ -122,7 +122,7 @@ public final class MorphTransitionRenderer {
         parzival.cataclysm.morph.config.MorphSwayConfig.Style look = sway.style();
 
         return new BandVertexConsumer(buffer, toEntitySpace, rims, window, sway, shapes,
-                intensity, look.rimRgb(), look.rimColorStrength, profile);
+                intensity, sway.tint(), look.rimColorStrength, sway.edge(), profile);
     }
 
     /**

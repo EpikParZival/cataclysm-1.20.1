@@ -71,7 +71,7 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("370a2ab3-3d02-440f-bc6b-97ba80007942"), "Kjenta", "Krafty_Kjenta");
         register(UUID.fromString("29a8f068-b0e6-465d-be85-6f96ba9682d9"), "Valtr", "valtrbeton");
         register(UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"), "Illager", "Illager9");
-        register(UUID.fromString("a7ab8227-d991-493c-94e4-44a5a3b1ee96"), "Ace", "acenunski");
+        register(UUID.fromString("a7ab8227-d991-493c-94e4-44a5a3b1ee96"), "Ace", "Acenunski");
         register(UUID.fromString("b8968031-ee3e-468f-8d16-33168787dfe0"), "Axel", "SuperAxelDoom");
         register(UUID.fromString("1aa2bccb-ff81-4b7c-b658-28e67cd3568e"), "Scott", "scottpower12");
         register(UUID.fromString("8638b93a-1f8a-4900-b7a8-0602315de950"), "Katya", "MajorKatya");
@@ -79,8 +79,8 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("3e4dffc1-e008-491a-8194-cd2d6e3a5c09"), "Wett", "Wettpoes67");
         register(UUID.fromString("be2c12ba-7f16-4f98-8215-60edb35c183e"), "Lucina", "DreamingLucina");
         register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "Lavizrap", "LavizrapKipe");
-    } */
-
+    }
+/*
     /** This static is uncommented in testing. Allowing me to easily test all characters in game. */
 
     static {
@@ -97,7 +97,7 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Yurehhh", "JustYurehhh");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Wett", "Wettpoes67");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Lucina", "DreamingLucina");
-        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Lavizrap", "LavizrapKipe");
+        register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "Lavizrap", "LavizrapKipe");
     }
 
 

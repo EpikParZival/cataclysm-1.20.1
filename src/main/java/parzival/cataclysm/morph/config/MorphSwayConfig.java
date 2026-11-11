@@ -52,7 +52,7 @@ public final class MorphSwayConfig {
 
     private static final long FILE_CHECK_INTERVAL_MILLIS = 2000L;
 
-    private static final int VERSION = 15;
+    private static final int VERSION = 17;
 
     private static MorphSwayConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
@@ -231,7 +231,7 @@ public final class MorphSwayConfig {
          *
          * <p>Anything unreadable falls back to white, so a typo cannot dim the effect to nothing.</p>
          */
-        public String rimColor = "#BFFF00";
+        public String rimColor = "#62EB69";
 
         /**
          * How far the <b>middle</b> of the line is taken towards {@link #rimColor}, 0 to 1.
@@ -245,12 +245,20 @@ public final class MorphSwayConfig {
         public float rimColorStrength = 0.7F;
 
         /**
+         * What the line's top and bottom go to, away from its coloured middle, as {@code #RRGGBB}: white for a
+         * white-edged line with colour through its core; mischief's is Parzival's lime, so his line is green
+         * shading into lime and nothing of it white (2026-10-21: "green and white, it should be green and
+         * lime"). Same fallback.
+         */
+        public String rimEdgeColor = "#C4EE3A";
+
+        /**
          * The colour of the light rays, and of the plate they stand on, as {@code #RRGGBB}.
          *
          * <p>Kept apart from the edge on purpose: the rays are the soft half of the effect, and the same
          * tint reads very differently on them than it does on a hard line. Same multiply, same fallback.</p>
          */
-        public String lightRayColor = "#FFFF00";
+        public String lightRayColor = "#C4EE3A";
 
         /**
          * How far the rays and the plate are taken towards {@link #lightRayColor}, 0 to 1.
@@ -258,10 +266,11 @@ public final class MorphSwayConfig {
          * <p>Flat across them, unlike the edge: the rays are already a soft gradient that fades out along
          * its own length, and shaping the colour a second way inside that only muddies it.</p>
          */
-        public float lightRayColorStrength = 0.2F;
+        public float lightRayColorStrength = 0.6F;
 
-        /** Parsed from the two strings above on first use, and dropped whenever the file is re-read. */
+        /** Parsed from the strings above on first use, and dropped whenever the file is re-read. */
         private transient float[] rimRgb;
+        private transient float[] rimEdgeRgb;
         private transient float[] lightRayRgb;
 
         /**
@@ -330,6 +339,7 @@ public final class MorphSwayConfig {
             chaos.lightRayOpacity = 0.14F;
             chaos.rimColor = "#C878FF";
             chaos.rimColorStrength = 0.85F;
+            chaos.rimEdgeColor = "#FFFFFF";
             chaos.lightRayColor = "#FF3CF0";
             chaos.lightRayColorStrength = 0.5F;
             chaos.jagged = 0.85F;
@@ -344,6 +354,26 @@ public final class MorphSwayConfig {
         public float[] rimRgb() {
             if (rimRgb == null) rimRgb = rgb(rimColor);
             return rimRgb;
+        }
+
+        /** What the line's top and bottom go to, as {@code {r, g, b}}, each 0 to 1. */
+        public float[] rimEdgeRgb() {
+            if (rimEdgeRgb == null) rimEdgeRgb = rgb(rimEdgeColor);
+            return rimEdgeRgb;
+        }
+
+        /**
+         * The rays' and the plate's colour in {@code colour} ({@code 0xRRGGBB}: the changer's accent), taken
+         * towards white by {@link #lightRayColorStrength} as {@link #lightRayColor} is; the look's own for -1.
+         */
+        public float[] lightRayRgb(int colour) {
+            if (colour < 0) return lightRayRgb();
+            float[] rgb = MorphSwayConfig.rgb(colour);
+            return new float[] {
+                    1.0F + (rgb[0] - 1.0F) * lightRayColorStrength,
+                    1.0F + (rgb[1] - 1.0F) * lightRayColorStrength,
+                    1.0F + (rgb[2] - 1.0F) * lightRayColorStrength
+            };
         }
 
         /**
@@ -415,6 +445,7 @@ public final class MorphSwayConfig {
 
             // Re-parsed on next use, since the file this came from may have changed them.
             rimRgb = null;
+            rimEdgeRgb = null;
             lightRayRgb = null;
         }
     }
@@ -445,6 +476,11 @@ public final class MorphSwayConfig {
         if (bookKey == null) return MISCHIEF;
         String name = get().characters.get(bookKey.toLowerCase(Locale.ROOT));
         return name == null || name.isBlank() ? MISCHIEF : name;
+    }
+
+    /** {@code 0xRRGGBB} as three floats, each 0 to 1. */
+    public static float[] rgb(int colour) {
+        return new float[] {(colour >> 16 & 0xFF) / 255.0F, (colour >> 8 & 0xFF) / 255.0F, (colour & 0xFF) / 255.0F};
     }
 
     private static float[] rgb(String value) {
@@ -542,6 +578,21 @@ public final class MorphSwayConfig {
                     if (chaos.scatter == 0.0F) chaos.scatter = 0.45F;
                     if (chaos.pace == 1.0F) chaos.pace = 2.0F;
                 }
+                // Mischief went from lime to Parzival's green in version 16, with the rest of his powers. A
+                // colour still on the old default moves with it; one set by hand is left alone.
+                Style mischief = config.styles.get(MISCHIEF);
+                if (mischief != null && config.configVersion < 16) {
+                    if ("#BFFF00".equalsIgnoreCase(mischief.rimColor)) mischief.rimColor = "#62EB69";
+                    if ("#FFFF00".equalsIgnoreCase(mischief.lightRayColor)) mischief.lightRayColor = "#C6FFC0";
+                }
+                // And in version 17 to his green and lime, nothing of it white: the rays lime and stronger,
+                // the line shading into lime. Chaos keeps its white-edged line (a file from before has no edge
+                // colour, and would take mischief's lime).
+                if (mischief != null && config.configVersion < 17) {
+                    if ("#C6FFC0".equalsIgnoreCase(mischief.lightRayColor)) mischief.lightRayColor = "#C4EE3A";
+                    if (mischief.lightRayColorStrength == 0.2F) mischief.lightRayColorStrength = 0.6F;
+                }
+                if (chaos != null && config.configVersion < 17) chaos.rimEdgeColor = "#FFFFFF";
             }
             return config;
         }

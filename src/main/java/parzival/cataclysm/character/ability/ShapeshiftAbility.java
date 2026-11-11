@@ -6,16 +6,17 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.spell_engine.internals.casting.SpellCasterEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import net.spell_engine.api.spell.SpellContainer;
-import net.spell_engine.internals.SpellContainerHelper;
+import net.spell_engine.api.item.SpellItemData;
+import net.spell_engine.api.spell.container.SpellContainer;
+import net.spell_engine.api.spell.container.SpellContainerHelper;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.power.CharacterPower;
 import parzival.cataclysm.character.power.PowerNetworking;
+import parzival.cataclysm.character.power.PowerSpellSource;
 import parzival.cataclysm.morph.MorphHolder;
 import parzival.cataclysm.morph.MorphManager;
 import parzival.cataclysm.morph.MorphPlayerRoster;
@@ -64,9 +65,6 @@ public final class ShapeshiftAbility implements CharacterPower {
     /** Names the menu the secondary key opens, for {@code PowerNetworking.POWER_MENU}. */
     public static final Identifier FORM_PICKER = Cataclysm.id("form_picker");
 
-    /** The form selector's container on the spell hotbar. See {@link #secondaryIcon}. */
-    public static final Identifier FORM_SELECTOR_ICON = Cataclysm.id("textures/spell/form_selector.png");
-
     private ShapeshiftAbility() {}
 
     @Override
@@ -78,12 +76,6 @@ public final class ShapeshiftAbility implements CharacterPower {
     @Override
     public Identifier spellId() {
         return SPELL_ID;
-    }
-
-    /** Picking a form gets its own container next to wearing one, on the secondary key. */
-    @Override
-    public Identifier secondaryIcon() {
-        return FORM_SELECTOR_ICON;
     }
 
     /** Wear the chosen form, or take it off. */
@@ -103,8 +95,7 @@ public final class ShapeshiftAbility implements CharacterPower {
         // Enforced, not merely drawn. Setting a cooldown that nothing checks gives a sweeping icon
         // over a power that still fires every time the key is tapped — which is worse than no
         // cooldown, because it looks like a rule and behaves like none.
-        if (player instanceof SpellCasterEntity caster
-                && caster.getCooldownManager().isCoolingDown(SPELL_ID)) {
+        if (PowerSpellSource.coolingDown(player, SPELL_ID)) {
             return;
         }
 
@@ -191,12 +182,10 @@ public final class ShapeshiftAbility implements CharacterPower {
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, SoundCategory.PLAYERS, 1.0F, 1.0F);
 
-        if (player instanceof SpellCasterEntity caster) {
-            caster.getCooldownManager().set(SPELL_ID, COOLDOWN_TICKS);
-        }
+        PowerSpellSource.cooldown(player, SPELL_ID, COOLDOWN_TICKS);
     }
 
-    /** Matches {@code cooldown_duration} in {@code spells/shapeshift.json}. */
+    /** Matches {@code cost.cooldown.duration} in {@code spell/shapeshift.json}. */
     private static final int COOLDOWN_TICKS = 20 * 2;
 
     /**
@@ -245,7 +234,7 @@ public final class ShapeshiftAbility implements CharacterPower {
      * <p>An earlier version wrote {@code cataclysm:shapeshift} into the book's NBT container, copying
      * {@code ScorchedEarth.ensureGrantedOnBook}. That was cargo-culted rather than reasoned: Scorched
      * Earth needs it because its trigger <em>is</em> a Spell Engine cast from a held sword, and this
-     * one's is a hotbar slot. The icon here comes from {@code SpellContainerSlotPowerMixin} injecting
+     * one's is a hotbar slot. The icon here comes from {@code PowerSpellSource} offering
      * the selected slot's spell, which never consults the book at all.</p>
      *
      * <p>And putting it on the book actively broke things. The sword {@code spell_assignments} that
@@ -262,15 +251,12 @@ public final class ShapeshiftAbility implements CharacterPower {
         if (book == null || book.isEmpty()) return;
 
         SpellContainer container = SpellContainerHelper.containerFromItemStack(book);
-        if (container == null || container.spell_ids == null) return;
+        if (container == null) return;
 
-        List<String> ids = new ArrayList<>(container.spell_ids);
+        List<String> ids = new ArrayList<>(container.spell_ids());
         if (!ids.remove(SPELL_ID.toString())) return;
 
-        SpellContainerHelper.addContainerToItemStack(
-                new SpellContainer(container.content, container.is_proxy, container.pool,
-                        container.max_spell_count, ids),
-                book);
+        SpellItemData.setSpellContainer(book, container.copyWith(ids));
         CharacterSpellBookAssigner.markSpellBookSlotDirty(player);
 
         Cataclysm.LOGGER.info("[Shapeshift] removed the stale book grant from {}'s book",

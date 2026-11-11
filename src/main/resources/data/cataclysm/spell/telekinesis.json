@@ -1,0 +1,23 @@
+{
+  "school": "spell_power:arcane",
+  "range": 24,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.0
+    }
+  },
+  "release": {},
+  "target": {
+    "type": "CASTER"
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0.0,
+    "durability": 0,
+    "cooldown": {
+      "duration": 0.0,
+      "hosting_item": false
+    }
+  }
+}

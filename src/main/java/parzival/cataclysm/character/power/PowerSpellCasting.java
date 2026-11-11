@@ -2,20 +2,20 @@ package parzival.cataclysm.character.power;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.spell_engine.api.event.CombatEvents;
+import net.spell_engine.api.spell.event.SpellEvents;
 import net.spell_engine.internals.casting.SpellCast;
+import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.sorcery.Sorcery;
 
 /**
  * Turns a Spell Engine cast into a character power's primary action.
  *
  * <h2>This is the security gate, not a convenience</h2>
- * <p>It would be reasonable to assume that a player who casts {@code cataclysm:shapeshift} must
- * have had it — they had to see it on the bar to press the key. That assumption is false.
- * {@code SpellHelper.performSpell} calls {@code attemptCasting}, which checks three things: the
- * spell exists in the registry, it is not on cooldown, and any ammo it needs is present. <b>It
- * never asks whether the caster owns the spell.</b> So the server will happily perform any
- * registered spell a hand-written packet names, and the only thing standing between a stranger and
- * Parzival's powers is the check below.</p>
+ * <p>Spell Engine 1.10 does ask now whether the caster has the spell at all: it must be in one of the
+ * caster's spell containers. But for a power that container is ours ({@code PowerSpellSource}), built from
+ * the very slot and book this checks, so the check below is still the gate that means it: the book of a
+ * character that owns this power, and the slot it sits on, selected. (Under 0.15 it was the only one:
+ * the server performed any registered spell a hand-written packet named.)</p>
  *
  * <p>{@link PowerSlots#resolveSpell} answers both halves at once: the player has the assigned book
  * for a character that owns this power, <em>and</em> the slot they have selected is the one it sits
@@ -29,10 +29,10 @@ public final class PowerSpellCasting {
     private PowerSpellCasting() {}
 
     public static void register() {
-        CombatEvents.SPELL_CAST.register(PowerSpellCasting::onSpellCast);
+        SpellEvents.SPELL_CAST.register(PowerSpellCasting::onSpellCast);
     }
 
-    private static void onSpellCast(CombatEvents.SpellCast.Args args) {
+    private static void onSpellCast(SpellEvents.SpellCastEvent.Args args) {
         if (args.spell() == null) return;
 
         // RELEASE is the completed cast. An instant spell still reports it, so nothing here has to
@@ -42,7 +42,13 @@ public final class PowerSpellCasting {
         PlayerEntity caster = args.caster();
         if (!(caster instanceof ServerPlayerEntity player)) return;
 
-        PowerSlots.resolveSpell(player, args.spell().id())
-                .ifPresent(power -> power.onPrimary(player));
+        args.spell().getKey().ifPresent(key -> {
+            // Anyone else's spell, a weapon's own ability, goes off with a sorcerer's flourish.
+            if (!Cataclysm.MOD_ID.equals(key.getValue().getNamespace())) {
+                Sorcery.flair(player);
+                return;
+            }
+            PowerSlots.resolveSpell(player, key.getValue()).ifPresent(power -> power.onPrimary(player));
+        });
     }
 }

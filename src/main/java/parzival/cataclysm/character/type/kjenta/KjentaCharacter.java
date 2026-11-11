@@ -31,6 +31,10 @@ public final class KjentaCharacter {
         // Shapeshifting, on the last hotbar slot as Parzival has it: the two power keys there pick a
         // form and wear it. Her changes are drawn as chaos (MorphSwayConfig's character map).
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
+        // Sorcery on the first slot: bolts, the beam, the parry and the bubble. See Sorcery.
+        PowerSlots.assign(BOOK_KEY, 0, parzival.cataclysm.character.sorcery.Sorcery.INSTANCE);
+        // Telekinesis on the second, beside it and on its chain (2026-10-22). See Telekinesis.
+        PowerSlots.assign(BOOK_KEY, 1, parzival.cataclysm.character.telekinesis.Telekinesis.INSTANCE);
         // And changing other people, beside it: see ChaosMorph.
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT - 1, ChaosMorph.INSTANCE);
         ChaosMorph.register();

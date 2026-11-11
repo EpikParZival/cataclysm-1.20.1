@@ -36,12 +36,12 @@ import parzival.cataclysm.character.power.client.PowerKeybindHandler;
  * is what {@code SpellViewModel} stores — {@code iconId} is {@code SpellRender.iconTexture(spellId)}
  * and not the spell id, which is a difference that fails silently rather than loudly.</p>
  *
- * <h2>Two containers for a power that is two actions</h2>
- * <p>A power that declares a {@code secondaryIcon} (shapeshift: pick a form, wear it) is drawn as
- * two containers instead of one icon with two key caps, each carrying its own key. It is purely a
- * drawing. This list only feeds {@code render}, the widget sizes its frame from the list's length,
- * and Spell Engine's input still sees the one spell it built. The secondary container fires nothing
- * through Spell Engine; its key is ours, as it always was.</p>
+ * <h2>One container, one key</h2>
+ * <p>Every power is one container with one key cap on it, the primary's ({@code X}), and its own
+ * spell's icon: Sorcery's sparkle, shapeshifting's morph (2026-10-20: two containers, and two caps on
+ * one, were more than the bar needed). The secondary ({@code Z}) is still there and still fires; it is
+ * just not drawn, the hidden second half of the power. A power with a menu on it opens it on Z as
+ * ever. The frame sizes itself from this list's length, so the bar is one slot narrower too.</p>
  */
 @Mixin(SpellHotBarWidget.class)
 public class SpellHotbarPowerKeysMixin {
@@ -74,20 +74,6 @@ public class SpellHotbarPowerKeysMixin {
             }
 
             KeyBindingViewModel primary = KeyBindingViewModel.from(PowerKeybindHandler.primary());
-            KeyBindingViewModel secondary = KeyBindingViewModel.from(PowerKeybindHandler.secondary());
-
-            Identifier secondaryIcon = ClientPowerSlots.secondaryIconFor(spell.iconId());
-            if (secondaryIcon == null) {
-                // One container carrying both keys.
-                rebuilt.add(new SpellViewModel(
-                        spell.iconId(), spell.itemStack(), spell.cooldown(), primary, secondary));
-                continue;
-            }
-
-            // Two containers. Choosing comes before wearing, so it reads left to right, and with the
-            // default keys Z sits left of X as well. The secondary gets no cooldown sweep: it is a
-            // menu, not a cast, and the sweep belongs to the power it was drawn next to.
-            rebuilt.add(new SpellViewModel(secondaryIcon, spell.itemStack(), 0.0F, secondary, null));
             rebuilt.add(new SpellViewModel(spell.iconId(), spell.itemStack(), spell.cooldown(), primary, null));
         }
 

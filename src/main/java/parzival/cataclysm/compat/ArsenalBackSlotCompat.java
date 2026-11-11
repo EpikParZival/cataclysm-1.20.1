@@ -1,12 +1,12 @@
 package parzival.cataclysm.compat;
 
-import dev.doctor4t.arsenal.cca.BackWeaponComponent;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import org.jetbrains.annotations.Nullable;
+import parzival.cataclysm.compat.arsenal.ArsenalBridge;
 
 /**
  * Reads what a player carries on their back, whether or not they are online.
@@ -28,10 +28,11 @@ import org.jetbrains.annotations.Nullable;
  * </pre>
  *
  * <h2>Guarded, not reflective</h2>
- * <p>Arsenal is a compile dependency here — this pack already mixes into its renderer directly — so
- * unlike {@link ArmorHideCompat} there is nothing to gain from reflection. The mod-loaded check is still
- * needed: without it the first call would load a class that is not there. Every method answers "nothing
- * on the back" when Arsenal is absent, which is the truth in that case.</p>
+ * <p>Arsenal is compiled against but not required (2026-10-21), so unlike {@link ArmorHideCompat} there is
+ * nothing to gain from reflection: every call that names an Arsenal class is in {@link ArsenalBridge}, and
+ * this asks it only once {@link #present} says Arsenal is there, so without it no Arsenal class is ever
+ * loaded. Every method answers "no back slot, nothing on it" when Arsenal is absent, which is the truth in
+ * that case. The hurling and loyalty helpers go through here too.</p>
  */
 public final class ArsenalBackSlotCompat {
 
@@ -47,9 +48,24 @@ public final class ArsenalBackSlotCompat {
         return FabricLoader.getInstance().isModLoaded(MOD);
     }
 
+    /** Whether this player has a back slot at all: Arsenal is here, and gave them one. */
+    public static boolean hasBackSlot(@Nullable PlayerEntity player) {
+        return player != null && present() && ArsenalBridge.hasBackSlot(player);
+    }
+
+    /** What this player carries on their back, the very stack (not a copy); empty without a back slot. */
+    public static ItemStack backWeapon(@Nullable PlayerEntity player) {
+        return hasBackSlot(player) ? ArsenalBridge.backWeapon(player) : ItemStack.EMPTY;
+    }
+
+    /** Puts {@code stack} on this player's back, if they have a back slot. */
+    public static void setBackWeapon(@Nullable PlayerEntity player, ItemStack stack) {
+        if (hasBackSlot(player)) ArsenalBridge.setBackWeapon(player, stack);
+    }
+
     /** Whether this player has drawn their back weapon into their hands. */
-    public static boolean isHoldingBackWeapon(PlayerEntity player) {
-        return present() && BackWeaponComponent.isHoldingBackWeapon(player);
+    public static boolean isHoldingBackWeapon(@Nullable PlayerEntity player) {
+        return hasBackSlot(player) && ArsenalBridge.holdingBackWeapon(player);
     }
 
     /** What this online player carries on their back, or null when Arsenal is not installed. */
@@ -57,7 +73,7 @@ public final class ArsenalBackSlotCompat {
     public static ItemStack ofLive(PlayerEntity player) {
         if (!present()) return null;
 
-        ItemStack carried = BackWeaponComponent.getBackWeapon(player);
+        ItemStack carried = backWeapon(player);
         // Copied because it is about to be sent to clients and held for the length of a disguise,
         // while the original is still being mutated by whoever owns it.
         return carried == null ? ItemStack.EMPTY : carried.copy();

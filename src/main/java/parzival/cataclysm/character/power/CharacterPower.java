@@ -53,20 +53,6 @@ public interface CharacterPower {
     }
 
     /**
-     * The texture for the secondary action's own container on the spell hotbar, or null.
-     *
-     * <p>With one, the power's slot is drawn as <b>two</b> containers side by side: this icon on the
-     * secondary key, then the spell's own icon on the primary. A power that is really two actions
-     * then looks like two. It is only a drawing. The secondary is still a keypress, nothing is cast
-     * and nothing gets a cooldown. Without one, the spell's icon carries both key hints, which suits
-     * a power whose secondary does little or nothing.</p>
-     */
-    @Nullable
-    default Identifier secondaryIcon() {
-        return null;
-    }
-
-    /**
      * The power's main action — fired by casting {@link #spellId()}, and by the primary power key
      * for powers that declare no spell.
      */
@@ -89,5 +75,45 @@ public interface CharacterPower {
      * and requiring an empty override on every one of them would be noise.
      */
     default void onSecondary(ServerPlayerEntity player) {
+    }
+
+    /**
+     * The first power key went down. For a power that acts on the press rather than the release
+     * (Sorcery throws a bolt); nothing by default. {@link #onPrimary(ServerPlayerEntity, int)} still
+     * follows on release, and a tap inside a single tick sends the release alone.
+     */
+    default void onPrimaryDown(ServerPlayerEntity player) {
+    }
+
+    /** The second power key came back up after {@code heldTicks}. For a power held on it (a beam). */
+    default void onSecondaryUp(ServerPlayerEntity player, int heldTicks) {
+    }
+
+    /**
+     * Right-click on this power's slot that nothing else took: a door, food, a block to place and the
+     * like all go first. {@code down} on the press, then once more on release.
+     */
+    default void onUse(ServerPlayerEntity player, boolean down) {
+    }
+
+    /**
+     * Middle mouse (the pick-block key) on this power's slot, {@code down} on the press and once more
+     * on release. Only Sorcery's slot takes it (charging a bolt); everywhere else it picks blocks.
+     */
+    default void onMiddle(ServerPlayerEntity player, boolean down) {
+    }
+
+    /**
+     * The mouse wheel turned while middle mouse was held on this power's slot, {@code steps} notches,
+     * up positive. The hotbar does not scroll meanwhile.
+     */
+    default void onScroll(ServerPlayerEntity player, int steps) {
+    }
+
+    /**
+     * A timed press, judged on the presser's own screen, where the timing is: {@code quality} 0 for a
+     * perfect one, higher for worse. Sorcery's clash. Whoever acts on it limits how often.
+     */
+    default void onStrike(ServerPlayerEntity player, int quality) {
     }
 }

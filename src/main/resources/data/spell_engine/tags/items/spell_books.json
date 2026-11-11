@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "cataclysm:character/parzival_spell_book",
+    "cataclysm:character/illager_spell_book",
+    "cataclysm:character/grand_spell_book",
+    "cataclysm:character/mackenzie_spell_book",
+    "cataclysm:character/valtr_spell_book",
+    "cataclysm:character/katya_spell_book",
+    "cataclysm:character/kjenta_spell_book",
+    "cataclysm:character/lucina_spell_book",
+    "cataclysm:character/ace_spell_book",
+    "cataclysm:character/axel_spell_book",
+    "cataclysm:character/scott_spell_book",
+    "cataclysm:character/yurehhh_spell_book",
+    "cataclysm:character/wett_spell_book",
+    "cataclysm:character/lavizrap_spell_book"
+  ]
+}

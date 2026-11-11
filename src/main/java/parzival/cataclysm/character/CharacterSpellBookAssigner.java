@@ -32,6 +32,7 @@ import parzival.cataclysm.character.type.parzival.ParzivalCharacter;
 import parzival.cataclysm.character.type.illager.IllagerCharacter;
 import parzival.cataclysm.character.type.scott.ScottCharacter;
 import parzival.cataclysm.character.type.valtr.ValtrCharacter;
+import parzival.cataclysm.dreamscape.Dreamscape;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -46,15 +47,16 @@ public final class CharacterSpellBookAssigner {
     private static final String BOOK_KEY_TAG = "CataclysmSpellBookKey";
     private static final String OWNER_UUID_TAG = "CataclysmBoundOwner";
 
-    private static final String SPELL_ENGINE_BOOK_GROUP = "charm";
-    private static final String SPELL_ENGINE_BOOK_SLOT = "spell_book";
-    private static final String LEGACY_BOOK_GROUP = "spell";
-    private static final String LEGACY_BOOK_SLOT = "book";
+    /** Spell Engine 1.10's spell book slot; and 0.15's, still looked for in case a pack keeps it. */
+    private static final String SPELL_ENGINE_BOOK_GROUP = "spell";
+    private static final String SPELL_ENGINE_BOOK_SLOT = "book";
+    private static final String LEGACY_BOOK_GROUP = "charm";
+    private static final String LEGACY_BOOK_SLOT = "spell_book";
 
     private static final int MAX_ASSIGNMENT_RETRIES = 600;
     private static final int REDUNDANCY_CHECK_INTERVAL = 20;
 
-    private static final Identifier SPELL_ENGINE_BOOK_ID = new Identifier("spell_engine", "book");
+    private static final Identifier SPELL_ENGINE_BOOK_ID = new Identifier("spell_engine", "spell_book");
 
     private static final Map<UUID, Integer> PENDING_ASSIGNMENTS = new HashMap<>();
 
@@ -236,6 +238,11 @@ public final class CharacterSpellBookAssigner {
     }
 
     public static boolean hasEquippedAssignedBook(ServerPlayerEntity player, String bookKey) {
+        // Nobody is their character in a dream: no powers, abilities or disabilities.
+        if (Dreamscape.isDreaming(player)) {
+            return false;
+        }
+
         Optional<Item> maybeBookItem = resolveSpellBookItem(bookKey);
         if (maybeBookItem.isEmpty()) {
             return false;
@@ -342,6 +349,11 @@ public final class CharacterSpellBookAssigner {
     }
 
     private static boolean ensureAssignedBook(ServerPlayerEntity player) {
+        // The book is in the dream's stash with everything else, and comes back with it.
+        if (Dreamscape.isDreaming(player)) {
+            return true;
+        }
+
         Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
         if (maybeBookKey.isEmpty()) {
             return false;
@@ -430,10 +442,9 @@ public final class CharacterSpellBookAssigner {
 
     private static Optional<Item> lookUpSpellBookItem(String key) {
         Identifier[] candidates = new Identifier[] {
-                // CataclysmSpellBooks registers "character/<key>" through Spell
-                // Engine's SpellBooks.createAndRegister, which runs the id through
-                // itemIdFor() — that APPENDS "_spell_book" to the path. So the real
-                // item is cataclysm:character/<key>_spell_book. Keep it first.
+                // CataclysmSpellBooks registers each book as cataclysm:character/<key>_spell_book
+                // (the id Spell Engine 0.15's SpellBooks.createAndRegister made, kept so existing
+                // books still count). Keep it first.
                 new Identifier(Cataclysm.MOD_ID, "character/" + key + "_spell_book"),
                 new Identifier(Cataclysm.MOD_ID, key + "_spell_book"),
                 new Identifier(Cataclysm.MOD_ID, key),
@@ -454,12 +465,8 @@ public final class CharacterSpellBookAssigner {
     /**
      * The stack currently in the player's spell book trinket slot, if any.
      *
-     * <p>Exposed so a character's own code can edit its book — {@code ScorchedEarth} uses
-     * it to write a spell into the book's NBT container. That has to happen on the stack
-     * because {@code SpellRegistry.loadContainers} applies {@code book_containers} (the
-     * programmatic containers from {@code SpellBooks.createAndRegister}) <em>after</em> the
-     * data-driven {@code spell_assignments}, so a data file can never grant spells to a
-     * registered spell book — it is overwritten every reload.</p>
+     * <p>Exposed so a character's own code can edit its book: {@code ShapeshiftAbility.removeFromBook}
+     * takes a spell an older build wrote into the book's container back out of it.</p>
      */
     public static Optional<ItemStack> getEquippedSpellBookStack(ServerPlayerEntity player) {
         return findSpellBookSlot(player).map(SpellBookSlotTarget::getStack);

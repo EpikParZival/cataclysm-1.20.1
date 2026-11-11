@@ -39,7 +39,6 @@ import parzival.cataclysm.explosion.cataclysmexplosion.CataclysmExplosion;
 import parzival.cataclysm.index.*;
 import parzival.cataclysm.index.CataclysmItemGroups;
 import parzival.cataclysm.loyalty.LoyaltyDeathHandler;
-import parzival.cataclysm.quirks.SpinKnockbackHandler;
 import parzival.cataclysm.fix.villager.VillagerFoodSharing;
 import parzival.cataclysm.hurling.HurlingDeathHandler;
 import parzival.cataclysm.hurling.network.HurlingRecallNetworking;
@@ -64,13 +63,13 @@ public class Cataclysm implements ModInitializer {
 
         CataclysmSpellBooks.register();
         CataclysmItemGroups.registerModItemGroups();
-        SpinKnockbackHandler.register();
         VillagerFoodSharing.register();
         CataclysmItems.registerCataclysmItems();
         CataclysmEnchants.registerEnchants();
         CataclysmEntities.register();
         CataclysmParticles.register();
         CataclysmEffects.registerCataclysmEffects();
+        parzival.cataclysm.character.sorcery.SorceryEffects.register();
         DragonEggWhisperer.register();
         EggHunt.register();
         CataclysmSounds.init();
@@ -112,15 +111,23 @@ public class Cataclysm implements ModInitializer {
         // Casting a power's spell is what fires its primary action, and this is where ownership is
         // actually checked — Spell Engine's own cast path never verifies it.
         PowerSpellCasting.register();
+        parzival.cataclysm.character.power.PowerSpellSource.register();
         // Tells each client which of their slots casts what, so the spell hotbar can be built from
         // the selected slot instead of the held item.
         PowerSync.register();
         ShapeshiftSelection.register();
+        parzival.cataclysm.combat.kinetic.KineticBlocks.register();
+        parzival.cataclysm.combat.kinetic.KineticSounds.register();
+        parzival.cataclysm.combat.kinetic.Kinetics.register();
+        parzival.cataclysm.combat.Combo.register();
+        parzival.cataclysm.character.telekinesis.Telekinesis.register();
+        parzival.cataclysm.character.sorcery.Sorcery.register();
         ServerLifecycleEvents.SERVER_STARTED.register(CharacterSelectionManager::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(CharacterSelectionManager::save);
         // Keeps the look of each character — what it wore, and the skin it wore it with — so the one an
         // account is not playing can still be worn as a face. See CharacterAppearances.
         parzival.cataclysm.character.CharacterAppearances.register();
+        parzival.cataclysm.dreamscape.Dreamscape.register();
 
 
 	/*	EggHuntHandler.register();

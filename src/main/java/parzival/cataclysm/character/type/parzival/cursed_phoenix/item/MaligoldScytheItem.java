@@ -13,6 +13,10 @@ import net.minecraft.item.ToolMaterial;
 import java.util.UUID;
 
 
+/**
+ * The Maligold Scythe as one of Arsenal's scythes. Only ever made where Arsenal is installed
+ * ({@code CataclysmWeapons}); without it the scythe is a plain tool with the same touch.
+ */
 public class MaligoldScytheItem extends ScytheItem {
 
     private static final UUID REACH_MODIFIER_UUID = UUID.fromString("911af262-067d-4da2-854c-20f03cc2dd8b");
@@ -28,16 +32,7 @@ public class MaligoldScytheItem extends ScytheItem {
 
     @Override
     public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (attacker.getWorld().isClient()) {
-            double x = target.getX();
-            double y = target.getBodyY(0.5);
-            double z = target.getZ();
-
-            attacker.getWorld().addParticle(net.minecraft.particle.ParticleTypes.ENTITY_EFFECT, x, y, z, 0, 0.1, 0);
-            attacker.getWorld().addParticle(net.minecraft.particle.ParticleTypes.END_ROD, x + 0.1, y, z, 0, 0.1, 0);
-            attacker.getWorld().addParticle(net.minecraft.particle.ParticleTypes.PORTAL, x - 0.1, y, z, 0, 0.1, 0);
-            attacker.getWorld().addParticle(net.minecraft.particle.ParticleTypes.DRAGON_BREATH, x, y + 0.1, z, 0, 0.1, 0);
-        }
+        parzival.cataclysm.item.CataclysmWeapons.maligoldHit(target, attacker);
         return false;
     }
 }

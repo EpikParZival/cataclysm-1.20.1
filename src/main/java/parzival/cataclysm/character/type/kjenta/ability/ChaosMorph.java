@@ -37,7 +37,7 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.spell_engine.internals.casting.SpellCasterEntity;
+import parzival.cataclysm.character.power.PowerSpellSource;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterFaces;
@@ -177,13 +177,8 @@ public final class ChaosMorph implements CharacterPower {
     }
 
     @Override
-    public Identifier secondaryIcon() {
-        return ShapeshiftAbility.FORM_SELECTOR_ICON;
-    }
-
-    @Override
     public void onPrimary(ServerPlayerEntity caster) {
-        if (caster instanceof SpellCasterEntity spells && spells.getCooldownManager().isCoolingDown(SPELL_ID)) {
+        if (PowerSpellSource.coolingDown(caster, SPELL_ID)) {
             return;
         }
 
@@ -369,9 +364,7 @@ public final class ChaosMorph implements CharacterPower {
     }
 
     private static void cooldown(ServerPlayerEntity caster, int ticks) {
-        if (caster instanceof SpellCasterEntity spells) {
-            spells.getCooldownManager().set(SPELL_ID, ticks);
-        }
+        PowerSpellSource.cooldown(caster, SPELL_ID, ticks);
     }
 
     private static void tell(ServerPlayerEntity player, Text message) {

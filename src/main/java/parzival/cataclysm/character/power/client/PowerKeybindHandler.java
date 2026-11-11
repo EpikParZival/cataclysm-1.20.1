@@ -46,6 +46,8 @@ public final class PowerKeybindHandler {
     /** Whether the primary was down last tick, and how many ticks it has been down for. */
     private static boolean primaryDown;
     private static int primaryTicks;
+    private static boolean secondaryDown;
+    private static int secondaryTicks;
 
     private PowerKeybindHandler() {}
 
@@ -91,6 +93,8 @@ public final class PowerKeybindHandler {
                 } else {
                     primaryDown = true;
                     primaryTicks = 0;
+                    // For a power that acts while held; the release below still says how long.
+                    send(PowerNetworking.BUTTON_PRIMARY_DOWN, 0);
                 }
             } else if (primaryDown) {
                 primaryDown = false;
@@ -100,8 +104,30 @@ public final class PowerKeybindHandler {
                 send(PowerNetworking.BUTTON_PRIMARY, 0);
             }
 
+            // A fresh press only. Held down, the key repeats, and wasPressed() counts every repeat: held on
+            // after the stun blast that started a clash, Z broke it straight off again (2026-10-20). A tap
+            // inside one tick is still a press: it was not down last tick.
+            int secondaryQueued = 0;
             while (secondaryKey.wasPressed()) {
+                secondaryQueued++;
+            }
+            if (secondaryQueued > 0 && !secondaryDown) {
                 send(PowerNetworking.BUTTON_SECONDARY, 0);
+            }
+
+            // The second key's release too, for a power held on it. A press and release inside one
+            // tick is seen only as a press, so it is released straight away.
+            if (secondaryKey.isPressed()) {
+                if (secondaryDown) {
+                    secondaryTicks++;
+                } else {
+                    secondaryDown = true;
+                    secondaryTicks = 0;
+                }
+            } else if (secondaryDown || secondaryQueued > 0) {
+                secondaryDown = false;
+                send(PowerNetworking.BUTTON_SECONDARY_UP, secondaryTicks);
+                secondaryTicks = 0;
             }
         });
 
@@ -135,7 +161,8 @@ public final class PowerKeybindHandler {
         return secondaryKey;
     }
 
-    private static void send(byte button, int heldTicks) {
+    /** Sends one key event for the power on the selected slot. Also used for right-click (Sorcery). */
+    public static void send(byte button, int heldTicks) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeByte(button);
         buf.writeVarInt(Math.max(0, heldTicks));

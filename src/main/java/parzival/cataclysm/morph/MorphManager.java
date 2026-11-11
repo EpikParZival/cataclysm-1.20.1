@@ -427,10 +427,9 @@ public final class MorphManager {
 
         // Drawn as the changer's own transformation: Parzival's mischief, Kjenta's chaos, by the
         // character map in the look config. Decided here, once, so every viewer draws the same one.
+        String character = parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid()).orElse(null);
         if (look == null) {
-            look = parzival.cataclysm.morph.config.MorphSwayConfig.styleFor(
-                    parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid())
-                            .orElse(null));
+            look = parzival.cataclysm.morph.config.MorphSwayConfig.styleFor(character);
         }
         MorphTransition transition = heldTicks == EJECTED
                 ? MorphTransition.ofEject(current, target)
@@ -440,6 +439,9 @@ public final class MorphManager {
                         // A look can run faster than the derived length: chaos runs at twice it.
                         .paced(parzival.cataclysm.morph.config.MorphSwayConfig.style(look).pace);
         transition.styled(look);
+        // In the changer's own colours, when their character has them: the line in both, the light in the accent.
+        parzival.cataclysm.character.sorcery.SorceryTheme theme = parzival.cataclysm.character.sorcery.SorceryThemes.of(character);
+        if (theme != null) transition.coloured(theme.primary(), theme.secondary());
         ((MorphHolder) player).cataclysm$setTransition(transition);
 
         // The camera's distance is Pehkui's, and it was being moved when the form applied — partway

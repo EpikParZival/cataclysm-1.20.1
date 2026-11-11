@@ -40,6 +40,21 @@ public final class PowerNetworking {
 
     public static final byte BUTTON_PRIMARY = 0;
     public static final byte BUTTON_SECONDARY = 1;
+    /** The first key going down, ahead of its release. */
+    public static final byte BUTTON_PRIMARY_DOWN = 2;
+    /** The second key coming up. */
+    public static final byte BUTTON_SECONDARY_UP = 3;
+    /** Right-click nothing else used, pressed and released. */
+    public static final byte BUTTON_USE_DOWN = 4;
+    public static final byte BUTTON_USE_UP = 5;
+    /** Middle mouse on a power's slot that takes it, pressed and released. */
+    public static final byte BUTTON_MIDDLE_DOWN = 6;
+    public static final byte BUTTON_MIDDLE_UP = 7;
+    /** The wheel turned while middle mouse was held; the notches go where the held ticks usually do. */
+    public static final byte BUTTON_SCROLL_UP = 8;
+    public static final byte BUTTON_SCROLL_DOWN = 9;
+    /** A timed press, judged by the client; the quality goes where the held ticks usually do. */
+    public static final byte BUTTON_STRIKE = 10;
 
     private PowerNetworking() {}
 
@@ -57,6 +72,15 @@ public final class PowerNetworking {
                 switch (button) {
                     case BUTTON_PRIMARY -> power.onPrimary(player, heldTicks);
                     case BUTTON_SECONDARY -> power.onSecondary(player);
+                    case BUTTON_PRIMARY_DOWN -> power.onPrimaryDown(player);
+                    case BUTTON_SECONDARY_UP -> power.onSecondaryUp(player, heldTicks);
+                    case BUTTON_USE_DOWN -> power.onUse(player, true);
+                    case BUTTON_USE_UP -> power.onUse(player, false);
+                    case BUTTON_MIDDLE_DOWN -> power.onMiddle(player, true);
+                    case BUTTON_MIDDLE_UP -> power.onMiddle(player, false);
+                    case BUTTON_SCROLL_UP -> power.onScroll(player, Math.min(heldTicks, 8));
+                    case BUTTON_SCROLL_DOWN -> power.onScroll(player, -Math.min(heldTicks, 8));
+                    case BUTTON_STRIKE -> power.onStrike(player, Math.min(heldTicks, 3));
                     default -> { }
                 }
             }));

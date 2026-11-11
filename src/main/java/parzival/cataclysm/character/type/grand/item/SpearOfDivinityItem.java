@@ -5,6 +5,7 @@ import net.minecraft.item.ToolMaterial;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 
+/** The Spear of Divinity as Arsenal's anchorblade; only ever made where Arsenal is installed ({@code CataclysmWeapons}). */
 public class SpearOfDivinityItem extends AnchorbladeItem {
 
     // === Hardcoded model + texture references ===

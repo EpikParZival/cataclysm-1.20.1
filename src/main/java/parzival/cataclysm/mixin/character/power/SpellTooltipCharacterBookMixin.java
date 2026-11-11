@@ -1,6 +1,7 @@
 package parzival.cataclysm.mixin.character.power;
 
 import java.util.List;
+import net.minecraft.client.item.TooltipContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.spell_engine.client.gui.SpellTooltip;
@@ -33,8 +34,8 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
 @Mixin(SpellTooltip.class)
 public abstract class SpellTooltipCharacterBookMixin {
 
-    @Inject(method = "addSpellInfo", at = @At("HEAD"), cancellable = true)
-    private static void cataclysm$leaveCharacterBooksAlone(ItemStack stack, List<Text> lines,
+    @Inject(method = "addSpellLines", at = @At("HEAD"), cancellable = true)
+    private static void cataclysm$leaveCharacterBooksAlone(ItemStack stack, TooltipContext context, List<Text> lines,
                                                            CallbackInfo ci) {
         if (CharacterSpellBookAssigner.bookKeyOf(stack) != null) {
             ci.cancel();

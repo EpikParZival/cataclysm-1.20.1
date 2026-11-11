@@ -12,7 +12,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.spell_engine.internals.casting.SpellCast;
-import net.spell_engine.internals.casting.SpellCasterEntity;
+import net.spell_engine.internals.casting.SpellCaster;
 import parzival.cataclysm.character.type.grand.war_god.scorched_earth.ScorchedEarth;
 import parzival.cataclysm.client.fx.CataclysmParticleHooks;
 import team.lodestar.lodestone.registry.common.particle.LodestoneParticleRegistry;
@@ -43,7 +43,7 @@ import java.util.UUID;
  * is no per-tick progress to hang a charge effect on, and Lodestone's builders are
  * client-only regardless.</p>
  *
- * <p>Spell Engine mixes {@link SpellCasterEntity} into every player, so the client reads
+ * <p>Spell Engine mixes {@link SpellCaster.Entity} into every player, so the client reads
  * {@code getSpellCastProcess()} straight off any player it can see — the caster and everyone
  * watching. No packet needed.</p>
  *
@@ -345,7 +345,7 @@ public final class ScorchedEarthChargeVfx {
 
     /** 0 when this player isn't charging Scorched Earth, else 0..1 through the cast. */
     private static float chargeRatio(PlayerEntity player, ClientWorld world) {
-        if (!(player instanceof SpellCasterEntity caster)) return 0.0F;
+        if (!(player instanceof SpellCaster.Entity caster)) return 0.0F;
 
         SpellCast.Process process = caster.getSpellCastProcess();
         if (process == null) return 0.0F;

@@ -8,7 +8,6 @@
       }
     ]
   },
-
   "cataclysm_explosion_1": {
     "sounds": [
       {
@@ -18,7 +17,6 @@
       }
     ]
   },
-
   "cataclysm_explosion_2": {
     "sounds": [
       {
@@ -27,5 +25,200 @@
         "stream": true
       }
     ]
+  },
+  "sorcery.clash_ambience": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/clash_ambience",
+        "stream": true
+      }
+    ]
+  },
+  "sorcery.clash_riser": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/clash_riser",
+        "stream": true
+      }
+    ]
+  },
+  "sorcery.clash_start": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/clash_start"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.clash_start"
+  },
+  "sorcery.clash_lost": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/clash_lost"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.clash_lost"
+  },
+  "sorcery.overload_charge": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/overload_charge"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.overload_charge"
+  },
+  "sorcery.overload_blast": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/overload_blast",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.overload_blast"
+  },
+  "sorcery.beam_hum": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/beam_hum",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.beam_hum"
+  },
+  "sorcery.mend": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/mend"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.mend"
+  },
+  "sorcery.hit_perfect": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/hit_perfect"
+      }
+    ]
+  },
+  "sorcery.hit_good": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/hit_good"
+      }
+    ]
+  },
+  "sorcery.hit_ok": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/hit_ok"
+      }
+    ]
+  },
+  "sorcery.hit_miss": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/hit_miss"
+      }
+    ]
+  },
+  "sorcery.riposte": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/riposte"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.riposte"
+  },
+  "sorcery.combo": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/combo"
+      }
+    ]
+  },
+  "sorcery.combo_rank": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/combo_rank"
+      }
+    ]
+  },
+  "sorcery.combo_break": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/combo_break"
+      }
+    ]
+  },
+  "sorcery.impact": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/impact"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.impact"
+  },
+  "sorcery.finale": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/finale",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.finale"
+  },
+  "sorcery.finale_rain": {
+    "sounds": [
+      {
+        "name": "cataclysm:sorcery/finale_rain",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.sorcery.finale_rain"
+  },
+  "kinetic.impact": {
+    "sounds": [
+      {
+        "name": "cataclysm:kinetic/impact1"
+      },
+      {
+        "name": "cataclysm:kinetic/impact2"
+      },
+      {
+        "name": "cataclysm:kinetic/impact3"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.kinetic.impact"
+  },
+  "kinetic.grab": {
+    "sounds": [
+      {
+        "name": "cataclysm:kinetic/grab"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.kinetic.grab"
+  },
+  "kinetic.hold": {
+    "sounds": [
+      {
+        "name": "cataclysm:kinetic/hold"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.kinetic.hold"
+  },
+  "kinetic.throw": {
+    "sounds": [
+      {
+        "name": "cataclysm:kinetic/throw"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.kinetic.throw"
+  },
+  "kinetic.push": {
+    "sounds": [
+      {
+        "name": "cataclysm:kinetic/push"
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.kinetic.push"
   }
 }

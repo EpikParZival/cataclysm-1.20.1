@@ -52,6 +52,39 @@ public final class PowerSlots {
     /** Each character's power colour, {@code 0xRRGGBB}. See {@link #colour}. */
     private static final Map<String, Integer> COLOURS = new HashMap<>();
 
+    /**
+     * A power given some other way than a character's book: Sorcery's status effect is one. Asked before
+     * the book, slot by slot, so what it gives takes that slot whatever the book has there.
+     */
+    public interface Grant {
+        /** The power this gives {@code player} on {@code slot}, or null for none. */
+        @org.jetbrains.annotations.Nullable
+        CharacterPower power(ServerPlayerEntity player, int slot);
+
+        /** The icon colour for a player with this and no character colour of their own. */
+        default int colour(ServerPlayerEntity player) {
+            return NO_COLOUR;
+        }
+    }
+
+    private static final List<Grant> GRANTS = new ArrayList<>();
+
+    /** Adds a way of having powers without the book. Call from a power's {@code register()}. */
+    public static void grant(Grant grant) {
+        GRANTS.add(grant);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static CharacterPower granted(ServerPlayerEntity player, int slot) {
+        // A grant is a power too, and nobody has one in a dream.
+        if (parzival.cataclysm.dreamscape.Dreamscape.isDreaming(player)) return null;
+        for (Grant grant : GRANTS) {
+            CharacterPower power = grant.power(player, slot);
+            if (power != null) return power;
+        }
+        return null;
+    }
+
     private PowerSlots() {}
 
     /**
@@ -68,12 +101,18 @@ public final class PowerSlots {
         COLOURS.put(normalise(bookKey), rgb & 0xFFFFFF);
     }
 
-    /** The colour for this player's power icons, or {@link #NO_COLOUR}. */
+    /** The colour for this player's power icons, or {@link #NO_COLOUR}: their character's, else a grant's. */
     public static int colourFor(ServerPlayerEntity player) {
-        return CharacterSelectionManager.getActiveBookKey(player.getUuid())
+        int colour = CharacterSelectionManager.getActiveBookKey(player.getUuid())
                 .map(PowerSlots::normalise)
                 .map(COLOURS::get)
                 .orElse(NO_COLOUR);
+        if (colour != NO_COLOUR) return colour;
+        for (Grant grant : GRANTS) {
+            int given = grant.colour(player);
+            if (given != NO_COLOUR) return given;
+        }
+        return NO_COLOUR;
     }
 
     /**
@@ -141,6 +180,9 @@ public final class PowerSlots {
     public static Optional<CharacterPower> resolve(ServerPlayerEntity player, int slot) {
         if (slot < 0 || slot >= HOTBAR_SIZE) return Optional.empty();
 
+        CharacterPower granted = granted(player, slot);
+        if (granted != null) return Optional.of(granted);
+
         return CharacterSelectionManager.getActiveBookKey(player.getUuid())
                 .map(PowerSlots::normalise)
                 .map(BY_BOOK::get)
@@ -157,6 +199,9 @@ public final class PowerSlots {
      * question there — "is it selected right now" would refuse a legitimate pick.</p>
      */
     public static boolean owns(ServerPlayerEntity player, CharacterPower power) {
+        for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+            if (granted(player, slot) == power) return true;
+        }
         if (!hasBook(player)) return false;
 
         CharacterPower[] slots = CharacterSelectionManager.getActiveBookKey(player.getUuid())
@@ -183,19 +228,25 @@ public final class PowerSlots {
      * @return an empty map if they have no character, no book, or no spell-backed powers
      */
     public static Map<Integer, Identifier> spellSlotsFor(ServerPlayerEntity player) {
+        // Granted powers first: they take their slot whatever the book has there.
+        Map<Integer, Identifier> spells = new LinkedHashMap<>();
+        for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+            CharacterPower granted = granted(player, slot);
+            if (granted != null && granted.spellId() != null) spells.put(slot, granted.spellId());
+        }
+
         String bookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid())
                 .map(PowerSlots::normalise)
                 .orElse(null);
-        if (bookKey == null) return Map.of();
+        if (bookKey == null) return spells;
 
         CharacterPower[] slots = BY_BOOK.get(bookKey);
-        if (slots == null) return Map.of();
+        if (slots == null) return spells;
 
-        if (!CharacterSpellBookAssigner.hasEquippedAssignedBook(player, bookKey)) return Map.of();
+        if (!CharacterSpellBookAssigner.hasEquippedAssignedBook(player, bookKey)) return spells;
 
-        Map<Integer, Identifier> spells = new LinkedHashMap<>();
         for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
-            if (slots[slot] == null) continue;
+            if (slots[slot] == null || spells.containsKey(slot)) continue;
 
             Identifier spell = slots[slot].spellId();
             if (spell != null) {

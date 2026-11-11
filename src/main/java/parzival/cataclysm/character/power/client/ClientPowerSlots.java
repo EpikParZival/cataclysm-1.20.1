@@ -1,9 +1,7 @@
 package parzival.cataclysm.character.power.client;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -13,19 +11,17 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.spell_engine.api.spell.SpellContainer;
 import net.spell_engine.client.util.SpellRender;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.power.CharacterPower;
 import parzival.cataclysm.character.power.PowerSlots;
+import parzival.cataclysm.character.power.PowerSpellSource;
 import parzival.cataclysm.character.power.PowerSync;
 
 /**
- * The client's copy of "which of my hotbar slots casts what", and the merge that puts it in front
- * of Spell Engine.
+ * The client's copy of "which of my hotbar slots casts what", for Spell Engine's spell bar.
  *
  * <h2>Why the slot and not the item</h2>
  * <p>Spell Engine ties spells to what you are <em>holding</em>: {@code SpellHotbar.update} reads
@@ -36,8 +32,9 @@ import parzival.cataclysm.character.power.PowerSync;
  * the hotbar as what it already is, a row of nine things you switch between, and leaves the item in
  * that slot free to be whatever you like.</p>
  *
- * <p>The merge is here rather than in the mixin on purpose: the mixin should be the smallest
- * possible statement of <em>where</em> we interpose, and this is the <em>what</em>.</p>
+ * <p>Since Spell Engine 1.10 the server says what can be cast, and the client only predicts it until
+ * the server's word arrives: this copy is what that prediction reads ({@link PowerSpellSource#clientSpell}),
+ * so the bar changes the moment the slot does. The server's own answer comes from {@code PowerSlots}.</p>
  */
 public final class ClientPowerSlots {
 
@@ -49,24 +46,8 @@ public final class ClientPowerSlots {
      */
     /** The icon texture of every power spell on this player's bar. */
     private static final Set<Identifier> POWER_ICONS = new HashSet<>();
-    /** A power's spell icon -> the icon of its secondary action's container, where it has one. */
-    private static final Map<Identifier, Identifier> SECONDARY_ICONS = new HashMap<>();
     /** This player's power colour, {@code 0xRRGGBB}, or {@link PowerSlots#NO_COLOUR}. */
     private static int colour = PowerSlots.NO_COLOUR;
-
-    /**
-     * The last container handed to Spell Engine, and the inputs it was built from.
-     *
-     * <p><b>Not an optimisation.</b> {@code SpellHotbar.update} runs every client tick and compares
-     * what it built against what it had; handing it a fresh {@code SpellContainer} each time makes
-     * every tick look like a change, so the hotbar is torn down and rebuilt continuously and a cast
-     * never survives long enough to start — while the use key stays claimed, because the binding is
-     * reapplied just as often. The symptom is precise and misleading: the icon says right-click, the
-     * key is taken away from placing blocks, and pressing it does nothing.</p>
-     */
-    private static SpellContainer cached;
-    private static SpellContainer cachedFrom;
-    private static Identifier cachedSpell;
 
     private ClientPowerSlots() {}
 
@@ -87,7 +68,6 @@ public final class ClientPowerSlots {
                         SLOTS.putAll(received);
                         colour = receivedColour;
                         rebuildIcons();
-                        invalidate();
                     });
                 });
 
@@ -95,8 +75,11 @@ public final class ClientPowerSlots {
             SLOTS.clear();
             colour = PowerSlots.NO_COLOUR;
             rebuildIcons();
-            invalidate();
         });
+
+        // What the local player's selected slot casts, for Spell Engine's prediction; nobody else's.
+        PowerSpellSource.clientSpell = player -> player == MinecraftClient.getInstance().player
+                ? spellFor(player.getInventory().selectedSlot) : null;
 
         // The coloured icons are copies of the files; a resource reload may have replaced a file,
         // so the copies go and are rebuilt from the new one on the next draw.
@@ -116,39 +99,19 @@ public final class ClientPowerSlots {
 
     private static void rebuildIcons() {
         POWER_ICONS.clear();
-        SECONDARY_ICONS.clear();
-
-        for (Identifier spellId : SLOTS.values()) {
-            Identifier icon = SpellRender.iconTexture(spellId);
-            POWER_ICONS.add(icon);
-
-            PowerSlots.forSpell(spellId)
-                    .map(CharacterPower::secondaryIcon)
-                    .ifPresent(secondary -> SECONDARY_ICONS.put(icon, secondary));
-        }
-    }
-
-    /**
-     * The icon for the secondary action's own container beside this power spell's icon, or null
-     * if the power draws as one container. See {@link CharacterPower#secondaryIcon}.
-     */
-    @Nullable
-    public static Identifier secondaryIconFor(Identifier spellIcon) {
-        return SECONDARY_ICONS.get(spellIcon);
+        for (Identifier spellId : SLOTS.values()) POWER_ICONS.add(SpellRender.iconTexture(spellId));
     }
 
     /**
      * The colour to draw this texture in, or {@link PowerSlots#NO_COLOUR} to leave it alone.
      *
-     * <p>Only this player's power icons, primary and secondary, are ever tinted. The hotbar's own
+     * <p>Only this player's power icons are ever tinted. The hotbar's own
      * frames and any held weapon's spells go through the same draw call and must come out
      * untouched.</p>
      */
     public static int tintFor(Identifier texture) {
         if (colour == PowerSlots.NO_COLOUR || texture == null) return PowerSlots.NO_COLOUR;
-        return POWER_ICONS.contains(texture) || SECONDARY_ICONS.containsValue(texture)
-                ? colour
-                : PowerSlots.NO_COLOUR;
+        return POWER_ICONS.contains(texture) ? colour : PowerSlots.NO_COLOUR;
     }
 
     /** The spell this hotbar slot casts, or null. */
@@ -176,63 +139,5 @@ public final class ClientPowerSlots {
      */
     public static boolean isPowerSpellIcon(Identifier iconTexture) {
         return iconTexture != null && POWER_ICONS.contains(iconTexture);
-    }
-
-    /**
-     * Adds the selected slot's spell to whatever Spell Engine resolved from the held item.
-     *
-     * <p>Only ever acts on the local player. {@code getEquipped} is reached from the client's own
-     * hotbar build, so that is already the only caller in practice — but the guard means a future
-     * caller asking about somebody else cannot be answered with our player's powers.</p>
-     *
-     * <p>Unions rather than replaces, so a genuine spell weapon held in a power slot keeps its own
-     * spells; a duplicate id is dropped because holding the item that grants a spell you already
-     * have from the slot should not put it on the bar twice.</p>
-     *
-     * @return the container to use, or null to leave Spell Engine's answer alone
-     */
-    @Nullable
-    public static SpellContainer merge(PlayerEntity player, @Nullable SpellContainer existing) {
-        if (SLOTS.isEmpty()) return null;
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || player != client.player) return null;
-
-        Identifier slotSpell = spellFor(player.getInventory().selectedSlot);
-        if (slotSpell == null) return null;
-
-        // Same slot, same spell, same container underneath: hand back the very same object.
-        if (cached != null && cachedFrom == existing && slotSpell.equals(cachedSpell)) {
-            return cached;
-        }
-
-        String id = slotSpell.toString();
-
-        List<String> ids = new ArrayList<>();
-        if (existing != null && existing.spell_ids != null) {
-            ids.addAll(existing.spell_ids);
-        }
-        if (!ids.contains(id)) {
-            ids.add(id);
-        }
-
-        // is_proxy false: this is the final content, and re-running the book merge over it would
-        // only re-add what the book already contributed through the slot.
-        cached = new SpellContainer(
-                existing != null && existing.content != null ? existing.content : SpellContainer.ContentType.MAGIC,
-                false,
-                existing != null ? existing.pool : null,
-                Math.max(existing != null ? existing.max_spell_count : 0, ids.size()),
-                ids);
-        cachedFrom = existing;
-        cachedSpell = slotSpell;
-        return cached;
-    }
-
-    /** Drops the memoised container, so the next build starts clean. */
-    private static void invalidate() {
-        cached = null;
-        cachedFrom = null;
-        cachedSpell = null;
     }
 }

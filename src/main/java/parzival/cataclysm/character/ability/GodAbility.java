@@ -9,6 +9,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.damage.MagicDamage;
+import parzival.cataclysm.combat.kinetic.Kinetics;
 
 import java.util.function.Predicate;
 
@@ -23,7 +24,8 @@ import java.util.function.Predicate;
  *       compare Valtr/Alys's full immunity);</li>
  *   <li><b>kinetic death protection</b>: a fall or elytra-collision hit that would
  *       drop them below half a heart is clamped to leave them at exactly half a
- *       heart, but a second such hit while already there can still kill.</li>
+ *       heart, but a second such hit while already there can still kill; slammed into a
+ *       wall (kinetic damage), never at all.</li>
  * </ul>
  *
  * <p>Each character registers its owner predicate with {@link #register}; the
@@ -78,13 +80,17 @@ public final class GodAbility {
         return amount;
     }
 
-    /** From {@code LivingEntityGodDamageMixin}: clamps a lethal fall/kinetic hit to leave half a heart. */
+    /**
+     * From {@code LivingEntityGodDamageMixin}: clamps a lethal fall/kinetic hit to leave half a heart. Slammed into a
+     * wall ({@code cataclysm:kinetic}), never below it at all, however often (2026-10-23: "wall hits shouldn't be
+     * able to kill gods").
+     */
     public static float modifyKineticDamage(LivingEntity victim, DamageSource source, float amount) {
         if (victim instanceof ServerPlayerEntity player
-                && isGod.test(player)
-                && isKinetic(source)) {
+                && isGod.test(player)) {
             float health = player.getHealth();
-            if (health > MIN_HEALTH) {
+            if (source.isOf(Kinetics.DAMAGE)) return Math.max(0.0F, Math.min(amount, health - MIN_HEALTH));
+            if (isKinetic(source) && health > MIN_HEALTH) {
                 return Math.min(amount, health - MIN_HEALTH);
             }
         }

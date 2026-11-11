@@ -3,7 +3,6 @@ import net.fabricmc.loom.task.RunGameTask
 plugins {
     id 'fabric-loom' version "${loom_version}"
     id 'maven-publish'
-    id 'org.jetbrains.kotlin.jvm'
 }
 
 version = project.mod_version
@@ -66,10 +65,6 @@ dependencies {
     modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
     modImplementation "eu.pb4:common-protection-api:1.0.0"
 
-    modImplementation "dev.upcraft.datasync:datasync-minecraft-1.20.1-fabric:0.6.1"
-    modImplementation "com.terraformersmc.terraform-api:terraform-wood-api-v1:7.0.3"
-    modImplementation "com.jamieswhiteshirt:reach-entity-attributes:2.4.0"
-
     modImplementation "dev.emi:trinkets:3.7.2"
 
     // Pehkui, for the size of a mob form: hitbox, eye height, reach, and the camera that follows them.
@@ -77,19 +72,25 @@ dependencies {
     // this is here to fix, so there is no version of the mob forms worth shipping without it.
     modImplementation "maven.modrinth:pehkui:3.8.3+1.14.4-1.21"
 
-    modImplementation "maven.modrinth:spell-engine:0.15.12+1.20.1"
-    modImplementation "maven.modrinth:spell-power:0.12.0+1.20.1"
+    // Spell Engine 1.10 (the rewrite, ported back to 1.20.1) and the Spell Power it needs. Spell Engine
+    // brings its own TinyConfig now, so there is none of ours beside it.
+    modImplementation "maven.modrinth:spell-engine:1.10.10+1.20.1-fabric"
+    modImplementation "maven.modrinth:spell-power:1.6.1+1.20.1-fabric"
+    // Both bundle TinyConfig 3.1.0 inside their jars, which a real install loads and a dev run does not
+    // (nested jars of dependencies are not read in dev): so the dev runs get it here. Not in our jar.
+    modLocalRuntime "maven.modrinth:tiny-config:3.1.0+1.20.1-fabric"
     modImplementation "maven.modrinth:playeranimator:1.0.2-rc1+1.20-fabric"
     modImplementation "maven.modrinth:cloth-config:11.1.136+fabric"
 
-    implementation include("com.github.ZsoltMolnarrr:TinyConfig:2.3.2")
+    // Lodestone draws several of our effects (Scorched Earth's charge, Bloodspark's lightning, the hurling
+    // trails) and holds the block forms' multiblocks: required.
+    modImplementation files("libs/lodestone-1.20.1-1.6.2.3f-fabric.jar")
 
-    modImplementation files(
-            "libs/ratatouille-1.0.9-1.20.1.jar",
-            "libs/arsenal-0.1.5-1.20.1.jar",
-            "libs/lodestone-1.20.1-1.6.2.3f-fabric.jar",
-            "libs/malum-1.20.1-1.6.3.0b-fabric.jar"
-    )
+    // Arsenal is optional (2026-10-21): compiled against, never required. Everything that names it is in
+    // compat/arsenal and cataclysm.arsenal.mixins.json, used only where it is installed. Ratatouille only
+    // because Arsenal's scythe is built on its interfaces. Neither is in the dev runs unless it is put in
+    // run/*/mods; the Test profile has both.
+    modCompileOnly files("libs/arsenal-0.1.5-1.20.1.jar", "libs/ratatouille-1.0.9-1.20.1.jar")
 
     // Scott's vampire side talks to Bewitchment (its sun-burn and heal events, the blood component,
     // and one mixin into its damage handling). Compile-only: it comes from the mods folder wherever it is
@@ -115,8 +116,6 @@ dependencies {
     modImplementation "io.github.fabricators_of_create.Porting-Lib:base:${portingLibVersion}"
     modImplementation "io.github.fabricators_of_create.Porting-Lib:registries:${portingLibVersion}"
     modImplementation "io.github.fabricators_of_create.Porting-Lib:lazy_registration:${portingLibVersion}"
-
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }
 
 configurations.configureEach {

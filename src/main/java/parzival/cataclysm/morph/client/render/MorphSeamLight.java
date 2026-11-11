@@ -201,7 +201,7 @@ public final class MorphSeamLight {
                               float[] rims, MorphSway.Rim[] shapes, MorphSway sway, float intensity,
                               UUID wearer, MorphPoseFrame.Frame frame, float crossing) {
         MorphSwayConfig.Style config = MorphSwayConfig.style(transition.style());
-        MorphTransitionRenderTypes.seamColour(config.lightRayRgb());
+        MorphTransitionRenderTypes.seamColour(config.lightRayRgb(transition.secondary()));
         boolean plate = config.seamPlate && config.plateOpacity > 0.0F && config.plateReach > 0.0F;
         boolean rays = config.lightRays && config.lightRayCount > 0
                 && config.lightRayOpacity > 0.0F && config.lightRayLength > 0.0F;
@@ -292,7 +292,7 @@ public final class MorphSeamLight {
                                  MorphTransition transition, float tickDelta, float[] rims,
                                  float intensity, float crossing, float bottom, float top) {
         MorphSwayConfig.Style config = MorphSwayConfig.style(transition.style());
-        MorphTransitionRenderTypes.seamColour(config.lightRayRgb());
+        MorphTransitionRenderTypes.seamColour(config.lightRayRgb(transition.secondary()));
         boolean plate = config.seamPlate && config.plateOpacity > 0.0F && config.plateReach > 0.0F;
         boolean rays = config.lightRays && config.lightRayCount > 0
                 && config.lightRayOpacity > 0.0F && config.lightRayLength > 0.0F;

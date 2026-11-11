@@ -1,41 +1,28 @@
 package parzival.cataclysm.character.type.grand.war_god.scorched_earth;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import net.spell_engine.api.event.CombatEvents;
-import net.spell_engine.api.spell.SpellContainer;
-import net.spell_engine.internals.SpellContainerHelper;
-import net.spell_engine.internals.casting.SpellCast;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.power.CharacterPower;
 import parzival.cataclysm.character.type.grand.GrandCharacter;
 import parzival.cataclysm.config.CataclysmPowersConfig;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Grand's ultimate: a five-second charge that releases an expanding blast wave.
  *
  * <h2>How it is triggered</h2>
- * <p>Entirely through Spell Engine. {@code data/cataclysm/spells/scorched_earth.json}
- * defines the five-second charge, and {@code data/minecraft/spell_assignments/} binds it to
- * diamond and netherite swords with {@code is_proxy: true} — meaning the sword grants
- * nothing by itself and only lets the spell be cast if it is already in the caster's
- * equipped spell book. Grand's book gets it from
- * {@code spell_pools/character/grand.json}.</p>
+ * <p>Through Spell Engine, on the hotbar slot it is assigned to. {@code data/cataclysm/spell/scorched_earth.json}
+ * defines the five-second charge (Spell Engine draws the cast bar and the cooldown sweep); the slot's
+ * spell is offered by {@code PowerSpellSource}.</p>
  *
  * <p>The blast cannot live in the spell JSON: Spell Engine's impact actions are a closed
  * enum ({@code DAMAGE, HEAL, STATUS_EFFECT, FIRE, SPAWN, TELEPORT}) with no custom type, so
- * terrain work is impossible there. We listen on {@link CombatEvents#SPELL_CAST} and act on
- * {@code RELEASE}.</p>
+ * terrain work is impossible there. {@code PowerSpellCasting} listens on Spell Engine's
+ * {@code SpellEvents.SPELL_CAST} and calls {@link #onPrimary} on {@code RELEASE}.</p>
  *
  * <h2>Release hands off to the wave</h2>
  * <p>Release detonates immediately — an earlier two-second delay was removed, since the
@@ -71,7 +58,7 @@ public final class ScorchedEarth implements CharacterPower {
     }
 
     public static void register() {
-        // No CombatEvents listener of its own any more: PowerSpellCasting already listens once for
+        // No cast listener of its own any more: PowerSpellCasting already listens once for
         // every power and dispatches by spell id through PowerSlots, which is also where the
         // "is this yours" check lives. Keeping a second listener here would fire the wave twice.
         ScorchedEarthWave.register();

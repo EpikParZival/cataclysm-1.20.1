@@ -21,8 +21,13 @@ public final class  ParzivalCharacter {
         // hotbar slot: the two power keys there pick a form and wear it, and the slot stays usable for
         // whatever item is sitting in it. His changes are drawn as mischief (MorphSwayConfig).
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
-        // Mischief is lime: green with a dash of yellow.
-        PowerSlots.colour(BOOK_KEY, 0xC4EE3A);
+        // Sorcery on the first slot: bolts, the beam, the parry and the bubble. See Sorcery.
+        PowerSlots.assign(BOOK_KEY, 0, parzival.cataclysm.character.sorcery.Sorcery.INSTANCE);
+        // Telekinesis on the second, beside it and on its chain (2026-10-22). See Telekinesis.
+        PowerSlots.assign(BOOK_KEY, 1, parzival.cataclysm.character.telekinesis.Telekinesis.INSTANCE);
+        // Mischief is green: the emerald his arm glowed when the lime was put through the charged creeper's
+        // swirl, which he liked better than the lime (2026-10-19), so everything of his went that way.
+        PowerSlots.colour(BOOK_KEY, 0x62EB69);
     }
 
     public static void tick(ServerPlayerEntity player) {

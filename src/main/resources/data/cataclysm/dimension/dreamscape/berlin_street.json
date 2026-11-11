@@ -1,0 +1,13 @@
+{
+  "type": "cataclysm:dreamscape/berlin_street",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "cataclysm:dreamscape/berlin_street",
+      "layers": [],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

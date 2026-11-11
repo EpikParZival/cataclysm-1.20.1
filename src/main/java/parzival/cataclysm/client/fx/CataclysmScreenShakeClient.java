@@ -161,6 +161,20 @@ public final class CataclysmScreenShakeClient {
         appliedThisFrame = false;
     }
 
+    /**
+     * {@code relative} (from the camera) moved to where it must be drawn this frame to come out where it
+     * would without the shake: for what is held still on screen while the world shakes, as your own hand
+     * is. The shake is the world matrix's translation, then its x and z turns, so this undoes them in the
+     * other order.
+     */
+    public static org.joml.Vector3f unshaken(org.joml.Vector3f relative) {
+        if (!appliedThisFrame) return relative;
+        relative.sub(lastTx, lastTy, lastTz);
+        relative.rotate(RotationAxis.POSITIVE_X.rotationDegrees(-lastRx));
+        relative.rotate(RotationAxis.POSITIVE_Z.rotationDegrees(-lastRz));
+        return relative;
+    }
+
     private static double seedMix(int salt) {
         long s = 0L;
         for (Shake sh : SHAKES) s ^= sh.seed + (salt * 0x9E3779B97F4A7C15L);

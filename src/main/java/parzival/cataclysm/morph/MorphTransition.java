@@ -160,6 +160,14 @@ public final class MorphTransition {
      */
     private String style = MorphSwayConfig.MISCHIEF;
 
+    /**
+     * The changer's two colours, {@code 0xRRGGBB}, from their character's theme (2026-10-22: the line in the
+     * main colour and the accent, the light in the accent); -1 for a character with none, drawn in the look's
+     * own colours. Chosen on the server and sent, as the look is.
+     */
+    private int primary = -1;
+    private int secondary = -1;
+
     /** Distance to clear the old body, and to clear both. Derived once; the forms cannot change. */
     private final float consumeReach;
     private final float totalReach;
@@ -378,7 +386,28 @@ public final class MorphTransition {
         int swap = MathHelper.clamp(Math.round(swapTick / pace), 1, length);
         MorphTransition paced = of(from, to, length, swap, seed);
         paced.style = style;
+        paced.primary = primary;
+        paced.secondary = secondary;
         return paced;
+    }
+
+    /** This change, drawn in a character's two colours ({@code 0xRRGGBB}). {@link #NONE} stays as it is. */
+    public MorphTransition coloured(int primary, int secondary) {
+        if (this != NONE) {
+            this.primary = primary;
+            this.secondary = secondary;
+        }
+        return this;
+    }
+
+    /** The changer's main colour, or -1 for the look's own. */
+    public int primary() {
+        return primary;
+    }
+
+    /** The changer's accent, or -1 for the look's own. */
+    public int secondary() {
+        return secondary;
     }
 
     /** This change, drawn as the look called {@code style}. {@link #NONE} stays as it is. */
@@ -606,6 +635,8 @@ public final class MorphTransition {
         // re-rolled per client.
         buf.writeInt(seed);
         buf.writeString(style, 64);
+        buf.writeInt(primary);
+        buf.writeInt(secondary);
     }
 
     public static MorphTransition read(PacketByteBuf buf) {
@@ -616,11 +647,14 @@ public final class MorphTransition {
         int ticks = buf.readVarInt();
         int seed = buf.readInt();
         String style = buf.readString(64);
+        int primary = buf.readInt();
+        int secondary = buf.readInt();
 
         MorphTransition transition = of(from, to, duration, swapTick, seed);
         if (transition != NONE) {
             transition.ticks = MathHelper.clamp(ticks, 0, duration);
             transition.styled(style);
+            transition.coloured(primary, secondary);
         }
         return transition;
     }

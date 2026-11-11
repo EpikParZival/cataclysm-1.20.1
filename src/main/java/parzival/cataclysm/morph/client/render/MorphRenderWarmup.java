@@ -70,7 +70,8 @@ public final class MorphRenderWarmup {
         MorphSway sway = new MorphSway(0.2F, 3, 0.5F, pixel, 0.2F, 0.25F,
                 1.0F / 16.0F, 1.0F / 8.0F, true, 8, 0.0F, 0.0F,
                 parzival.cataclysm.morph.config.MorphSwayConfig.style(
-                        parzival.cataclysm.morph.config.MorphSwayConfig.MISCHIEF));
+                        parzival.cataclysm.morph.config.MorphSwayConfig.MISCHIEF),
+                new float[] {1.0F, 1.0F, 1.0F}, new float[] {1.0F, 1.0F, 1.0F});
 
         MorphSway.Rim lowerShape = sway.lower(0.4F, 0x5EED);
         MorphSway.Rim upperShape = sway.upper(0.4F, 0x5EED);
@@ -95,7 +96,7 @@ public final class MorphRenderWarmup {
         clipper.band(new BandVertexConsumer(recorder, identity,
                 new float[] {lower, upper}, 4.0F, sway,
                 new MorphSway.Rim[] {lowerShape, upperShape},
-                1.0F, new float[] {1.0F, 1.0F, 1.0F}, 1.0F, null));
+                1.0F, new float[] {1.0F, 1.0F, 1.0F}, 1.0F, new float[] {1.0F, 1.0F, 1.0F}, null));
 
         for (int i = 0; i < QUADS; i++) {
             // Swept up the body and around it, so every face lands somewhere different relative to

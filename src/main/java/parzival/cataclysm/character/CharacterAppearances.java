@@ -99,6 +99,8 @@ public final class CharacterAppearances {
      */
     public static void capture(@Nullable ServerPlayerEntity player) {
         if (player == null || player.getServer() == null) return;
+        // A dreamer's kit is in the dream's stash; what they wear in there is not their character's look.
+        if (parzival.cataclysm.dreamscape.Dreamscape.isDreaming(player)) return;
 
         Optional<String> active = CharacterSelectionManager.getActiveBookKey(player.getUuid());
         if (active.isEmpty()) return;
