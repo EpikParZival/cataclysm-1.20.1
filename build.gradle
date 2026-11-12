@@ -54,6 +54,7 @@ ext.speechModels = [en: 'vosk-model-small-en-us-0.15', nl: 'vosk-model-small-nl-
 
 configurations {
     speechLibrary
+    essentialDistribution
 }
 
 dependencies {
@@ -98,6 +99,33 @@ dependencies {
     // BewitchmentCompat.present(). Unlike Artifacts this jar was built with an older Loom (1.7.4), so it
     // remaps and can be the real thing rather than a stub.
     modCompileOnly files("libs/bewitchment-1.20-10.jar")
+
+    // Essential 1.5.2 for Fabric 1.20.1, pinned to its exact Modrinth version.
+    // Development runtime only: it is not bundled into the Cataclysm release jar.
+    essentialDistribution "maven.modrinth:essential:Rjc0Nopo"
+    modLocalRuntime files(configurations.essentialDistribution)
+    // The published container nests its loader. Expose that loader explicitly
+    // in Loom; Essential then remaps itself to the development mappings.
+    modLocalRuntime files(provider {
+        zipTree(configurations.essentialDistribution.singleFile).matching {
+            include "essential-loader.jar"
+        }.files
+    })
+
+    // Loom dev runs need the Porting Lib umbrella mod and Pehkui's nested
+    // Kanos Config dependency explicitly on the runtime classpath.
+    // KanosConfig-0.4.1.jar is the unmodified nested library from Pehkui 3.8.3.
+    modLocalRuntime files("libs/porting_lib-2.3.9+1.20.1.jar", "libs/KanosConfig-0.4.1.jar")
+    // Loom does not automatically put nested local mod libraries on its dev
+    // classpath. Reuse the matching modules shipped in the Porting Lib jar;
+    // the five compile dependencies below and reach are already provided.
+    modLocalRuntime zipTree("libs/porting_lib-2.3.9+1.20.1.jar").matching {
+        include "META-INF/jars/*.jar"
+        exclude "META-INF/jars/porting_lib_core-*", "META-INF/jars/porting_lib_common-*",
+                "META-INF/jars/porting_lib_base-*", "META-INF/jars/porting_lib_registries-*",
+                "META-INF/jars/porting_lib_lazy_registration-*",
+                "META-INF/jars/reach-entity-attributes-*", "META-INF/jars/mixinextras-*"
+    }
 
     // Simple Voice Chat's plugin API, for asking at a door out loud. Plain Java with no Minecraft in it, so
     // the real artifact rather than a stub; Voice Chat itself provides it at runtime.
@@ -273,6 +301,10 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output + files(tasks.named('speechJar'))
     }
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += devrun.runtimeClasspath + devrun.output + output
+    }
 }
 
 loom {
@@ -285,8 +317,19 @@ loom {
         cataclysm_devrun {
             sourceSet sourceSets.devrun
         }
+        cataclysm_gametest {
+            sourceSet sourceSets.gametest
+        }
     }
     runs {
+        gameTest {
+            server()
+            name = "Cataclysm Game Tests"
+            runDir = "run/gametest"
+            source sourceSets.gametest
+            vmArg "-Dfabric-api.gametest=true"
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('reports/gametest.xml').get().asFile}"
+        }
         client {
             name = "Minecraft Client"
             runDir = "run/client"

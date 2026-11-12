@@ -10,7 +10,6 @@
   "item.cataclysm.egg_tracker": "Egg Tracker",
   "spell.cataclysm.scorched_earth.name": "Scorched Earth",
   "spell.cataclysm.scorched_earth.description": "Blow up.",
-
   "item.cataclysm.character.illager_spell_book": "Illager Character Book",
   "item.cataclysm.character.parzival_spell_book": "Parzival Character Book",
   "item.cataclysm.character.kjenta_spell_book": "Kjenta Character Book",
@@ -26,7 +25,6 @@
   "item.cataclysm.character.lavizrap_spell_book": "Lavizrap Character Book",
   "item.cataclysm.character.lucina_spell_book": "Lucina Character Book",
   "item.cataclysm.character.axel_spell_book": "Axel Character Book",
-
   "item.cataclysm.maligold_scythe": "Maligold Scythe",
   "item.cataclysm.spear_of_divinity": "Spear of Divinity",
   "item.cataclysm.wooden_scythe": "Wooden Scythe",
@@ -212,5 +210,8 @@
   "command.cataclysm.sorcery.spar.bolts": "A sparring echo stands before you, throwing bolts of every size: parry them, raise the shield and mend it, or throw yours into them. /sorcery spar again sends it away.",
   "command.cataclysm.sorcery.brawl.called": "%s sparring echoes are already in a clash ahead of you. Throw a stun blast (Z) into it to join; you would make %s. /sorcery dismiss sends them away.",
   "command.cataclysm.sorcery.dummy.called": "%s sparring dummies stand before you, to combo. On the Sorcery slot every third hit in a row is a kickback and a crouching hit a launcher; step on the air (jump again) and hit for the double- and triple-jump kicks; X in the air looking down smashes down; stun one (Z) and hit it to shatter it; bolt, stun, bolt for a blowout; Z while holding a bolt for a firework; hit while holding a bolt to punch it in. Over each, what every hit did. /sorcery dismiss sends them away.",
-  "command.cataclysm.sorcery.spar.gone": "The sparring echo fades."
+  "command.cataclysm.sorcery.spar.gone": "The sparring echo fades.",
+  "key.cataclysm.ravager_charge": "Ravager Charge",
+  "key.cataclysm.rts": "Open Illager Command Table",
+  "category.cataclysm.rts": "Cataclysm: Illager RTS"
 }

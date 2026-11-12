@@ -45,6 +45,9 @@ import parzival.cataclysm.fix.ItemBordersConfigFix;
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        parzival.cataclysm.character.type.illager.rts.client.RtsClient.register();
+        parzival.cataclysm.character.type.illager.rts.client.SettlementHatFeature.register();
+        parzival.cataclysm.character.type.illager.client.RavagerRidingClient.register();
         ClientMorphs.register();
         parzival.cataclysm.morph.client.render.BlockFormRenderer.register();
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(

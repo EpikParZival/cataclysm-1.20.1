@@ -70,7 +70,7 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("3e638c8b-6f1c-4458-9991-7162d57236b0"), "Mackenzie", "MackenzieTheGoat");
         register(UUID.fromString("370a2ab3-3d02-440f-bc6b-97ba80007942"), "Kjenta", "Krafty_Kjenta");
         register(UUID.fromString("29a8f068-b0e6-465d-be85-6f96ba9682d9"), "Valtr", "valtrbeton");
-        register(UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"), "Illager", "Illager9");
+        register(UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"), "Illager", "Rafiu9");
         register(UUID.fromString("a7ab8227-d991-493c-94e4-44a5a3b1ee96"), "Ace", "Acenunski");
         register(UUID.fromString("b8968031-ee3e-468f-8d16-33168787dfe0"), "Axel", "SuperAxelDoom");
         register(UUID.fromString("1aa2bccb-ff81-4b7c-b658-28e67cd3568e"), "Scott", "scottpower12");
@@ -89,7 +89,7 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Mackenzie", "MackenzieTheGoat");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Kjenta", "Krafty_Kjenta");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Valtr", "valtrbeton");
-        register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Illager", "Illager9");
+        register(UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"), "Illager", "Rafiu9");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Ace", "acenunski");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Axel", "SuperAxelDoom");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Scott", "scottpower12");

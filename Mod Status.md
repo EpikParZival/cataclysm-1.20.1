@@ -32,7 +32,7 @@ it and leave the original standing.
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
-| Pillager King (Rafiu) | Built; documented here only in outline |
+| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section |
 | Cataclysm Block · Loyalty return · Hurling · Egg Hunt | Built |
 | Bloodspark Rod (Mackenzie) | Built |
 | Scott — the Grand Vampire (Nyctophilia, Undead Aura, Threshold Curse, blood rework, Photoderm Capsules) | Built 2026-09-18. Threshold curse and asking out loud in English are played and working; the Dutch half of the speech pack (2026-09-20) has never been spoken to — see Open |
@@ -788,8 +788,7 @@ it and leave the original standing.
   re-entrancy hazard and is kept as hygiene, not as a fix.
 - **Transitional:** `BlockMorphHandler.onJoin` still clears `NoGravity` for block morphs, left over from the
   removed lock. Deletable once no save predates the removal.
-- **Documented only in outline:** Pillager King's royal raids (`character/type/rafiu/pillager_king`, about
-  two thousand lines).
+- **Illager RTS:** the active local system is documented below, including its integration baseline.
 
 ---
 
@@ -1161,22 +1160,167 @@ A five-second charge that releases an expanding blast wave.
   flung back out with the torn-up ground. It reads cast state directly, because `SPELL_CAST` only ever
   fires server-side.
 
-## Pillager King — Rafiu's royal raids (outline)
+## Arch-Illager / Illager RTS — Rafiu9
 
-Lives under `character/type/rafiu/pillager_king`. Not yet written up in detail.
+Local integration, 2026-11-12: `EpikParZival/cataclysm-1.20.1`, branch
+`fabric+1.20.1_dev`, commit `7df9b5fcc1ed10ea803662b89823dffad238a0b8`, merged with
+Rafiu9's local additions using the original downloaded sources as the merge base.
+All Minecraft-facing text remains English.
 
-- **Access** (`PillagerKingPower`): for Rafiu's holders, damage from any `RaiderEntity` is refused, raiders
-  within 32 blocks are pacified, and the raid horn items are granted and kept.
-- **Raid horns** (`PillagerRaidHornItem`, `RaidHornManager`, `RaidHornTier`): gold, diamond and netherite
-  tiers, each calling in a royal raid — "raiders, towers, and royal pressure".
-- **Royal raids** (`RoyalRaidManager`, `RoyalRaidInstance`, `RaidCallProfile`): per-dimension active raids
-  with a boss bar, waves defined per tier by a call profile, a 120-block exclusion radius between raids,
-  and tier logic classes (`GoldRoyalRaidTierLogic` and siblings).
-- **Siege mobs** (`entity/type`): Royal Pillager Guard, Prince's Guard, Royal Alchemist, Blackpowder
-  Breacher, Ashen Torchbearer, King's Illusioner, Pillager Prince, Deadguard, Banner Captain, Royal Vex —
-  registered with vanilla pillager/vindicator/witch/illusioner/zombie/vex renderers.
-- **King's Omen** status effect triggers the matching raid tier and removes itself.
-- **`/kingsraid start gold|diamond|netherite|…`** for testing.
+The active code lives under `character/type/illager`, especially `rts`, `raid`, and
+`ability`. The roster grants Rafiu9 an initial Illager book, but **all Illager permissions
+follow the actual equipped item, never Rafiu9's UUID or the book's former owner tag**.
+Spell Engine 1.10 uses the `spell/book` trinket slot; the old `charm/spell_book` slot is
+also recognised. Carrying the book in the inventory or hand does not activate it.
+
+The book is removable and transferable. Existing books migrate in place: Curse of Binding
+and `CataclysmBoundOwner` are removed while other data and enchantments stay. Automatic
+assignment grants the initial item only once (`cataclysm_illager_book_issued`, saved on the
+player and copied on respawn); it does not re-equip, delete or replace a removed/stored book.
+An explicit `/character` switch away stores the portable book in the player's inventory.
+Other characters retain their existing binding rules.
+
+The current wearer receives RTS controls and snapshots, Seek horn and raid-stop access,
+ravager control, raid protection, eligible kill credit and victory notifications. Removing
+the book revokes these permissions; the client closes its RTS menu/selection, and a mounted
+ravager dismounts its former wearer. Existing building buffs expire naturally within three
+seconds unless the player remains an eligible Pillager Plus ally. Normal OP administration
+is retained. Materials, population, settlements and ongoing raids belong to the shared
+Illager kingdom and survive changing wearers. A new wearer can stop an earlier wearer's
+Seek raid; handing over the book cannot bypass the one-active-Seek-raid limit.
+
+- **P menu:** materials, population, five raid tiers, Litematica imports, building placement,
+  and citizen settlement selection. Vanilla defaults allow testing without schematic files.
+- **Buildings:** Camp costs 150 materials, takes 5 minutes, has 4 builders; Outpost costs
+  300, takes 15 minutes, has 5; Big Outpost costs 500, takes 30 minutes, has 6. Camp grants
+  Haste and nearby 2x construction; Outpost Strength I; Big Outpost Strength I and
+  Regeneration I, for allied illagers, Pillager Plus and the owner.
+- **Builders:** place connected blocks floor first, then walls/details, then the next floor.
+  They walk along built stairs, may place through walls within reach, and hold the correct
+  block. No temporary oak-plank scaffolding. Idle builders eat bread and stroll, then resume;
+  they remain after completion and reload. Legacy surplus workers remain, while concurrent
+  assignments obey the crew cap.
+- **Settlements:** overlapping selections merge. Citizens and guards use bells and react
+  to attacks. Raid targeting, sabotage, raid fire and raid TNT respect schematic volumes
+  and exact settlement footprints, including concave merged areas.
+- **Economy:** natural population growth; at 1,000 population, 1 material per 20 seconds of
+  active server time. Eligible village victories award 150 materials. Free, Lesser, Mid,
+  Big and King's raids scale in cost and strength; Free needs no population.
+- **Seek horn:** commanded raids anywhere, allied-player protection, iron golem targeting,
+  firestarters and bombers. Only bomber TNT produces the extra fiery blast.
+- **Ravager:** mount, steer, horse-style jump, left-click bite, right-click roar, **V** charge.
+  Charge breaks logs/planks and stops at stone.
+- **Commands:** `/seekraid stop`, `/illagerrts materials add <amount>`,
+  `/illagerrts population add <amount>`, `/illagerrts timeskip [minutes]`. Time skip advances
+  budgets and growth; workers still physically place blocks.
+
+### Village victory and departure
+
+A Seek raid still starts the village campaign, near villagers with occupied village points
+of interest. **Who kills the villagers and golems no longer matters**: players, other mobs,
+raid mobs, TNT, fire and environmental deaths all count. The default survey radius is 64
+blocks. Keep the whole village area loaded; after five seconds with no living villagers or
+iron golems in that area, the kingdom receives 150 materials and current book wearers see
+VICTORY. Previously rewarded village areas cannot be farmed again. Old causal-failure flags
+no longer block the victory check. Dead-victim attribution is retained only for bookkeeping.
+
+Victory invalidates further raid waves and moves survivors into a persisted, peaceful
+procession (`RaidAftermath`). Some crossbow pillagers load real offhand rockets using the
+vanilla crossbow charging animation and ammunition loading, then aim upward and fire through
+`CrossbowItem.shootAll`. The shot consumes the loaded projectile and damages the crossbow.
+A narrowly scoped victory mixin supplies the upward aim without requiring a living target.
+Rockets use dark gray, muted red and pale gray. Up to three ominous banners are placed on clear ground near the
+village center, without replacing blocks or touching protected RTS structures. The remaining
+raiders seek nearby available adult livestock, attach real leads and walk out of the village.
+Existing leads and tamed pets are excluded. Carriers disappear with their attached livestock
+beyond the village radius plus 24 blocks. A two-minute cleanup bounds blocked processions;
+progress and participants survive reloads. A player taking a lead keeps that animal.
+Summoned vexes and remaining tagged raid TNT are cleared at victory.
+
+### Settlement life
+
+The Settlements tab's **Via Selected Area** button starts the existing two-corner selection
+flow. Residents may roam up to 24 blocks beyond the exact footprint before returning; fleeing
+and pursuing residents stay near the settlement as well.
+
+Normal resident rolls are **10% iron-sword pillager guards, 10% evokers, 30% vindicators,
+50% crossbow pillagers**. A spawn cycle has an additional 1-in-200 chance of a bonus vanilla
+illusioner if the population cap has room. No settlement resident can join a vanilla raid,
+and settlements never receive firestarter or TNT specialist tags.
+
+Residents must acquire a **job before trading**. A resident reserves a free, reachable
+vanilla workstation within 32 blocks and settlement roaming bounds, then physically walks
+to it before receiving a profession. Vanilla POI tickets prevent sharing an occupied job site
+with another resident or villager. All 13 vanilla workstation professions are supported:
+Composter/Farmer, Fletching Table/Fletcher, Barrel/Fisherman, Loom/Shepherd,
+Blast Furnace/Armorer, Smithing Table/Toolsmith, Grindstone/Weaponsmith, Smoker/Butcher,
+Cauldron/Leatherworker, Lectern/Librarian, Cartography Table/Cartographer,
+Brewing Stand/Cleric and Stonecutter/Mason. Offers are a small profession-specific selection;
+full vanilla merchant level progression is not implemented.
+
+Right-click an employed peaceful resident for the vanilla **Settlement <Profession>** screen.
+Unemployed residents show an English job-site message instead. Profession, claimed workstation,
+paid stock and experience persist. Stock can replenish after 12,000 ticks only when the resident
+returns to its workstation. Before the first trade, removing the workstation removes the job
+and offers; after trading, the profession is locked, but restocking still needs a matching site.
+Death/discard releases the claim; ordinary chunk unload preserves it. Existing generic traders
+must acquire a job. Damage/alarm or walking away closes the trade. Normal spawned pillagers
+have no trading interaction. Farmer pillagers alone render the vanilla straw hat, controlled
+by a synced profession ID. No synthetic leather helmet is equipped on new residents.
+The client appearance still needs manual in-game inspection.
+
+A threat first sends a resident (preferably a guard) to a reachable bell. **Nobody acquires an
+attack target until the messenger physically reaches and rings it.** Half the citizens then
+mobilize, using their own crossbows/axes/spells; the rest flee. Without a reachable bell,
+residents flee instead of silently switching to combat. A missing messenger is reassigned.
+The actual bell-rung state persists. Peace returns after the alarm expires.
+
+The addons are restricted to tagged settlement residents and Seek/King's commanded raids.
+`addSpecialists` explicitly rejects a vanilla raid, in addition to the existing commanded-raid
+check on the wave hook. The victory procession does not affect unrelated pillagers.
+
+Commanded raid target search and follow range extend to 96 blocks (previous search: 32).
+A dedicated advance goal brings distant raiders, including evokers, into combat range before
+their native weapon/spell AI takes over. Commanded targeting outranks revenge, preserving
+player priority and Pillager Plus/settlement protection. Normal uncommanded raids retain their
+vanilla target search. Solid barriers may still prevent navigation or ranged line of sight.
+
+Builders now prefer pause destinations on their current floor before considering lower
+floors. This avoids needlessly abandoning upstairs work between assignments.
+
+### Local build and verification
+
+The upstream upgrade needs a **Java 21 Gradle daemon** (Loom 1.17.21, Gradle 9.5.1);
+Minecraft and compiled classes still use **Java 17**. Essential and the local Porting Lib /
+Kanos Config runtime dependencies are retained. Game tests are a separate source set and
+must not ship in the release JAR.
+
+Use `./gradlew runGameTest remapJar --console=plain` with Java 21. Avoid `clean` and `build`
+for local verification: existing deployment finalizers target another installation.
+Tests use an isolated `run/gametest` world; never stop a user's running game.
+
+Integration and portable-book behaviour verified: all **39 Minecraft GameTests passed** with the upgraded dependencies;
+`remapJar` succeeded and the release JAR includes RTS and the new upstream systems, without
+test/dev-run classes. Client animation appearance still needs manual visual verification;
+compilation and server-side GameTests do not check it. A separate development client also
+initialized rendering and connected Essential as Rafiu9; no in-world visual check was made.
+
+The first run in the original project directory timed out in the walking/climbing fixture
+at 29/37 blocks. Failure messages now record worker positions, held items and assignments.
+The subsequent full run passed all 30 tests; treat the earlier timeout as an intermittent
+pathfinding/test-timing issue to investigate if it recurs, not as a proven fixed defect.
+Latest local verification log: `/tmp/cataclysm-jobs-tests.log`.
+The new job test checks walking before employment, exclusive workstation claims, loss of
+untraded jobs, profession locking, real worksite restocking and NBT persistence. The combat
+test verifies pillager, vindicator, evoker and illusioner target acquisition, movement and
+actual attacks on iron golems starting 48 blocks away. Victory tests now observe charging,
+loaded firework ammunition and a real shot before testing the departing caravan. Four settlement tests
+verify the roster and vanilla isolation, actual merchant payment/stock persistence, physical
+bell-before-combat ordering, and fireworks/banners/leashing/walking/despawn. The three new
+book tests cover item-based permissions, real survival unequip, old-book migration,
+no forced re-equipping/duplicate issuance after NBT reload, command handoff, and preserving
+the book during an explicit character switch.
+
 
 ## Scott — the Grand Vampire
 

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm_gametest",
+  "version": "1.0.0",
+  "name": "Cataclysm game tests",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-gametest": [
+      "parzival.cataclysm.gametest.BuilderBreakGameTest",
+      "parzival.cataclysm.gametest.StoreyProtectionGameTest",
+      "parzival.cataclysm.gametest.ChargeEconomyGameTest",
+      "parzival.cataclysm.gametest.RavagerRidingGameTest",
+      "parzival.cataclysm.gametest.SeekRaidGameTest",
+      "parzival.cataclysm.gametest.IllagerRtsGameTest",
+      "parzival.cataclysm.gametest.IllagerBookGameTest",
+      "parzival.cataclysm.gametest.SettlementLifeGameTest",
+      "parzival.cataclysm.gametest.IllagerJobsCombatGameTest"
+    ]
+  }
+}

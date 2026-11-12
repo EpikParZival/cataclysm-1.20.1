@@ -19,6 +19,17 @@
     "character.type.grand.GrandOnlyCraftingMixin",
     "character.type.illager.LivingEntityBadOmenMixin",
     "character.type.illager.LivingEntityPillagerTargetMixin",
+    "character.type.illager.RavagerMountMixin",
+    "character.type.illager.RavagerRiderAiMixin",
+    "character.type.illager.raid.RaidManagerAccessor",
+    "character.type.illager.raid.RaidTntFireMixin",
+    "character.type.illager.raid.RtsExplosionProtectionMixin",
+    "character.type.illager.raid.RtsRaidDoorProtectionMixin",
+    "character.type.illager.raid.RtsFireSpreadMixin",
+    "character.type.illager.raid.RtsWorldFireMixin",
+    "character.type.illager.raid.SeekHornItemMixin",
+    "character.type.illager.raid.SeekRaidMixin",
+    "character.type.illager.raid.SeekRaiderGoalsMixin",
     "character.type.scott.BlockItemThresholdMixin",
     "character.type.scott.EntityThresholdBarrierMixin",
     "character.type.scott.LivingEntityUndeadAuraTargetMixin",
@@ -86,7 +97,9 @@
     "dreamscape.WorldDreamSceneMixin",
     "dreamscape.FlowableFluidDreamMixin",
     "dreamscape.FallingBlockDreamMixin",
-    "dreamscape.ServerWorldDreamTickMixin"
+    "dreamscape.ServerWorldDreamTickMixin",
+    "character.type.illager.raid.SettlementTradeMixin",
+    "character.type.illager.raid.VictoryCrossbowMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -114,6 +127,9 @@
     "character.sorcery.EntitySorceryMixin",
     "character.sorcery.LivingEntityRendererSorceryMixin",
     "character.type.mackenzie.client.BloodsparkShockRenderMixin",
+    "character.type.illager.client.RavagerRiderInputMixin",
+    "character.type.illager.client.RtsInputMixin",
+    "character.type.illager.client.BuilderEatingModelMixin",
     "client.SkinInvisibleAlphaRepairMixin",
     "compat.CarryOnEnhancedBlockEntityModelMixin",
     "fix.BountyBoardClientNbtMixin",

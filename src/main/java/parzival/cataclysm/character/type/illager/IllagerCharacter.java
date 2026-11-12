@@ -36,6 +36,9 @@ public final class IllagerCharacter {
     // -------------------------------------------------------------------------
 
     public static void register() {
+        parzival.cataclysm.character.type.illager.rts.RtsEngine.register();
+        parzival.cataclysm.character.type.illager.raid.SeekHornRaid.register();
+        parzival.cataclysm.character.type.illager.ability.RavagerRiding.register();
         PillagerAura.register(IllagerCharacter::isProtected);
         PillagerPlusGlintTicking.register(IllagerCharacter::isAuraOwner);
     }
