@@ -42,7 +42,7 @@ public final class CataclysmPowersConfig {
     private static long lastKnownModifiedMillis = -1L;
     private static long nextFileCheckMillis = 0L;
 
-    public int configVersion = 1;
+    public int configVersion = 69;
 
     /**
      * Power key to enabled flag. LinkedHashMap so the file keeps a stable, readable
