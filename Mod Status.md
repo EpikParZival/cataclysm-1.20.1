@@ -1113,8 +1113,9 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 | `LockedCharacterSpellBookSlotMixin` | Locks the Trinkets slot object itself |
 | `character.ability.LivingEntityGodDamageMixin` | Applies both `GodAbility` damage modifiers (−50% magic, kinetic-death clamp) for every god in one pass |
 | `character.type.ace.LivingEntityCanTargetMixin` | Blocks mob target acquisition against Ace |
-| `character.type.rafiu.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
-| `character.type.rafiu.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
+| `character.type.illager.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
+| `character.type.illager.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
+| `character.type.illager.*` (sixteen more, Rafiu9's, merged 2026-11-12) | The Illager RTS: see its section below and the Mixin Count Summary |
 | `character.type.axel.LivingEntityFireDamageMixin` | Applies `FireDamageQuirk` to everyone, then Axel's own fire reduction |
 | `character.type.grand.GrandOnlyCraftingMixin` | Only Grand can take a Gerolstein helm out of a crafting grid (`Slot.canTakeItems`, which also covers shift-click) |
 | `character.type.mackenzie.client.BloodsparkShockRenderMixin` | Makes anything in a Bloodspark arc judder on the spot (client, render transform only) |
@@ -5659,7 +5660,8 @@ watched for a wall, knockback remembered), 141 (counted from the four json files
 the dreamscapes' four (2026-10-29: the stash in the player file, the visit's changes, still water, still
 gravel), 145 — counted from the four json files both ways, 145 entries and 145 classes, 85 common, 60 client;
 Berlin's second moon (the sky hook), 146 — again both ways, 85 common, 61 client; no random ticks in dream
-worlds (weather went into the existing `World` mixin), 147 — both ways, 86 common, 61 client.
+worlds (weather went into the existing `World` mixin), 147 — both ways, 86 common, 61 client; Rafiu9's Illager
+RTS (merged 2026-11-12), sixteen, 163 — both ways, 99 common, 64 client.
 
 | System | Common | Client | Total |
 |---|---|---|---|
@@ -5673,7 +5675,8 @@ worlds (weather went into the existing `World` mixin), 147 — both ways, 86 com
 | Villager farming | 5 | 0 | 5 |
 | Dreamscapes (the stash in the player file, a visit's changes and no weather, still fluids, still falling blocks, no random ticks; a scene's sky) | 5 | 1 | 6 |
 | Misc / compat / fixes (incl. Incapacitated, Discord-MC-Chat and Graves disguise compat, trinket slot numbering) | 10 | 7 | 17 |
-| **Total** | **86** | **61** | **147** |
+| Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; client: the ravager rider's input, the RTS input, builders eating) | 13 | 3 | 16 |
+| **Total** | **99** | **64** | **163** |
 
 **A mixin that is not listed in the json is completely silent.** `LivingEntityRendererMorphMixin` was
 written, compiled, documented and reasoned about for weeks while never being registered — `isFeature()` was
