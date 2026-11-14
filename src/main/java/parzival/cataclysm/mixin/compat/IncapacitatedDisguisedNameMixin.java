@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import parzival.cataclysm.morph.MorphDisguise;
+import parzival.cataclysm.character.build.power.morphing.MorphDisguise;
 
 /**
  * Incapacitated names a disguised player by the face they wear.

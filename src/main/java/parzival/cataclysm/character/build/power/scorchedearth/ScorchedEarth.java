@@ -1,0 +1,135 @@
+package parzival.cataclysm.character.build.power.scorchedearth;
+
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.build.power.CharacterPower;
+import parzival.cataclysm.character.type.GrandCharacter;
+import parzival.cataclysm.config.CataclysmPowersConfig;
+
+/**
+ * Grand's ultimate: a five-second charge that releases an expanding blast wave.
+ *
+ * <h2>How it is triggered</h2>
+ * <p>Through Spell Engine, on the hotbar slot it is assigned to. {@code data/cataclysm/spell/scorched_earth.json}
+ * defines the five-second charge (Spell Engine draws the cast bar and the cooldown sweep); the slot's
+ * spell is offered by {@code PowerSpellSource}.</p>
+ *
+ * <p>The blast cannot live in the spell JSON: Spell Engine's impact actions are a closed
+ * enum ({@code DAMAGE, HEAL, STATUS_EFFECT, FIRE, SPAWN, TELEPORT}) with no custom type, so
+ * terrain work is impossible there. {@code PowerSpellCasting} listens on Spell Engine's
+ * {@code SpellEvents.SPELL_CAST} and calls {@link #onPrimary} on {@code RELEASE}.</p>
+ *
+ * <h2>Release hands off to the wave</h2>
+ * <p>Release detonates immediately — an earlier two-second delay was removed, since the
+ * charge VFX already carries the build-up and the pause only read as lag. The blast itself
+ * lives in {@link ScorchedEarthWave}: a front expanding from 10 to 30 blocks over three
+ * seconds, leaving a standing platform at the centre. This class only handles the trigger,
+ * the gates and granting the spell.</p>
+ *
+ * <h2>Gates</h2>
+ * <ul>
+ *   <li>{@link CataclysmPowersConfig} — global kill switch, hot-reloadable.</li>
+ *   <li>{@link ScorchedEarthCooldown} — persisted 48h wall-clock cooldown.</li>
+ * </ul>
+ *
+ * <p>The cast event carries no cancellation, so a cast made while on cooldown still spends
+ * its channel — we decline to queue anything and say so.</p>
+ */
+public final class ScorchedEarth implements CharacterPower {
+
+    /** One instance; every gate it applies is read from the player it is handed. */
+    public static final ScorchedEarth INSTANCE = new ScorchedEarth();
+
+    public static final Identifier SPELL_ID = Cataclysm.id("scorched_earth");
+
+    /**
+     * What this spell was called before the rename. Books bound while it was
+     * {@code divine_cataclysm} still carry that id in their NBT; it is stripped on sight so
+     * the book does not keep a dead entry.
+     */
+    private static final String LEGACY_SPELL_ID = "cataclysm:divine_cataclysm";
+
+    private ScorchedEarth() {
+    }
+
+    public static void register() {
+        // No cast listener of its own any more: PowerSpellCasting already listens once for
+        // every power and dispatches by spell id through PowerSlots, which is also where the
+        // "is this yours" check lives. Keeping a second listener here would fire the wave twice.
+        ScorchedEarthWave.register();
+    }
+
+    @Override
+    public Text name() {
+        return Text.literal("Scorched Earth");
+    }
+
+    /** Declared, so Spell Engine draws the icon, the five-second cast bar and the cooldown sweep. */
+    @Override
+    public Identifier spellId() {
+        return SPELL_ID;
+    }
+
+    @Override
+    public void onSecondary(ServerPlayerEntity player) {
+        // Nothing to choose. See CharacterPower for why a power may leave this empty.
+    }
+
+    /**
+     * Fired by {@code PowerSpellCasting} when the cast of {@link #SPELL_ID} is released.
+     *
+     * <p>Reached through the hotbar slot this power is assigned to rather than through a sword.
+     * The proxy {@code spell_assignments} on diamond and netherite swords are gone, and with them
+     * the requirement to be holding one — a power bound to a slot needs <em>that slot</em> selected,
+     * so it could not also require a blade in the hand unless the blade lived in that exact slot.
+     * The two triggers were never compatible; this is the one that was asked for.</p>
+     */
+    @Override
+    public void onPrimary(ServerPlayerEntity player) {
+        if (!(player.getWorld() instanceof ServerWorld world)) return;
+
+        if (!CataclysmPowersConfig.isEnabled(CataclysmPowersConfig.Keys.GRAND_SCORCHED_EARTH)) {
+            player.sendMessage(Text.literal("That power is disabled.").formatted(Formatting.GRAY), true);
+            return;
+        }
+
+        // Grand only. Enforced here rather than trusting the spell data: a spell_assignment
+        // grants its listed spells to whoever holds the item outright — is_proxy unions the
+        // item's own spell_ids with the equipped book's, it does not gate on the book.
+        //
+        // This gate needs the book stamped by CharacterSpellBookAssigner (assigned flag,
+        // book key, owner UUID) — a raw book taken from the creative menu will not pass.
+        if (!CharacterSpellBookAssigner.hasEquippedAssignedBook(player, GrandCharacter.BOOK_KEY)) {
+            Cataclysm.LOGGER.info("[ScorchedEarth] blocked: {} has no assigned Grand book equipped",
+                    player.getName().getString());
+            player.sendMessage(Text.literal("Scorched Earth: Grand's book must be equipped and assigned to you.")
+                    .formatted(Formatting.GRAY), true);
+            return;
+        }
+
+        long remaining = ScorchedEarthCooldown.remainingMillis(player.getUuid());
+        if (remaining > 0L) {
+            // Logged as well as shown: this gate reads exactly like "the power is broken"
+            // from in-game, because the actionbar message is easy to miss and Spell Engine
+            // plays the spell's own release sound regardless.
+            Cataclysm.LOGGER.info("[ScorchedEarth] blocked: on cooldown, {} remaining",
+                    ScorchedEarthCooldown.formatRemaining(remaining));
+            player.sendMessage(Text.literal("Scorched Earth: ready in "
+                            + ScorchedEarthCooldown.formatRemaining(remaining))
+                    .formatted(Formatting.DARK_RED), true);
+            return;
+        }
+
+        // The wave plays its own detonation audio as it starts, so there's no cue here.
+        ScorchedEarthWave.start(world, player, player.getPos());
+        ScorchedEarthCooldown.markUsed(player.getUuid());
+        Cataclysm.LOGGER.info("[ScorchedEarth] wave started at {} in {}",
+                player.getPos(), world.getRegistryKey().getValue());
+    }
+
+}

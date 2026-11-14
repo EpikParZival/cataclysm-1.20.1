@@ -7,15 +7,15 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.api.ClientModInitializer;
 
-import parzival.cataclysm.morph.client.ClientMorphs;
-import parzival.cataclysm.morph.client.MorphDebugCommand;
-import parzival.cataclysm.morph.client.MorphRestKeybind;
-import parzival.cataclysm.morph.client.MorphWings;
-import parzival.cataclysm.morph.client.render.MorphTransitionRenderer;
-import parzival.cataclysm.morph.client.screen.PlayerFormPreview;
-import parzival.cataclysm.character.power.client.ClientPowerSlots;
-import parzival.cataclysm.character.type.scott.threshold.client.ClientThresholds;
-import parzival.cataclysm.character.power.client.PowerKeybindHandler;
+import parzival.cataclysm.character.build.power.morphing.client.ClientMorphs;
+import parzival.cataclysm.character.build.power.morphing.client.MorphDebugCommand;
+import parzival.cataclysm.character.build.power.morphing.client.MorphRestKeybind;
+import parzival.cataclysm.character.build.power.morphing.client.MorphWings;
+import parzival.cataclysm.character.build.power.morphing.client.render.MorphTransitionRenderer;
+import parzival.cataclysm.character.build.power.morphing.client.screen.PlayerFormPreview;
+import parzival.cataclysm.character.build.power.client.ClientPowerSlots;
+import parzival.cataclysm.character.build.domain.vampire.threshold.client.ClientThresholds;
+import parzival.cataclysm.character.build.power.client.PowerKeybindHandler;
 
 import parzival.cataclysm.hurling.client.render.HurlingTrailManager;
 
@@ -32,14 +32,14 @@ import parzival.cataclysm.client.fx.BloodsparkLightningRenderer;
 import parzival.cataclysm.client.fx.BloodsparkShockTracker;
 import parzival.cataclysm.client.fx.BlackSludgeParticle;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
-import parzival.cataclysm.character.type.grand.client.fx.ScorchedEarthChargeVfx;
+import parzival.cataclysm.character.build.power.scorchedearth.client.ScorchedEarthChargeVfx;
 import parzival.cataclysm.index.CataclysmParticles;
 import parzival.cataclysm.hurling.client.HurlingKeybindHandler;
 import parzival.cataclysm.index.CataclysmBlockEntities;
 import parzival.cataclysm.index.CataclysmEntities;
 import parzival.cataclysm.index.CataclysmBlocks;
 import parzival.cataclysm.client.render.*;
-import parzival.cataclysm.character.type.grand.client.render.GerolsteinHelmRenderer;
+import parzival.cataclysm.client.render.GerolsteinHelmRenderer;
 import parzival.cataclysm.fix.ItemBordersConfigFix;
 
 public class CataclysmClient implements ClientModInitializer {
@@ -49,21 +49,21 @@ public class CataclysmClient implements ClientModInitializer {
         parzival.cataclysm.character.type.illager.rts.client.SettlementHatFeature.register();
         parzival.cataclysm.character.type.illager.client.RavagerRidingClient.register();
         ClientMorphs.register();
-        parzival.cataclysm.morph.client.render.BlockFormRenderer.register();
+        parzival.cataclysm.character.build.power.morphing.client.render.BlockFormRenderer.register();
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(
-                parzival.cataclysm.morph.block.BlockFormPanelScreenHandler.TYPE,
-                parzival.cataclysm.morph.client.screen.BlockFormPanelScreen::new);
+                parzival.cataclysm.character.build.power.morphing.block.BlockFormPanelScreenHandler.TYPE,
+                parzival.cataclysm.character.build.power.morphing.client.screen.BlockFormPanelScreen::new);
         MorphRestKeybind.register();
         MorphWings.register();
         MorphTransitionRenderer.installProfiler();
         parzival.cataclysm.compat.EssentialCompat.report();
-        parzival.cataclysm.morph.client.render.MorphRenderWarmup.run();
+        parzival.cataclysm.character.build.power.morphing.client.render.MorphRenderWarmup.run();
         MorphDebugCommand.register();
-        parzival.cataclysm.character.type.kjenta.client.ChaosWaveEffect.register();
+        parzival.cataclysm.character.build.domain.chaosgod.client.ChaosWaveEffect.register();
 
         // The power keys, plus the menus the server opens through them.
         PowerKeybindHandler.register();
-        parzival.cataclysm.character.power.client.CharacterBookTooltip.register();
+        parzival.cataclysm.character.build.power.client.CharacterBookTooltip.register();
         // Feeds SpellContainerSlotPowerMixin, which puts the selected slot's spell on Spell
         // Engine's hotbar in place of whatever the held item would have offered.
         ClientPowerSlots.register();
@@ -78,15 +78,15 @@ public class CataclysmClient implements ClientModInitializer {
 
         EntityRendererRegistry.register(CataclysmEntities.HURLED_WEAPON, HurledWeaponRenderer::new);
         EntityRendererRegistry.register(CataclysmEntities.ENERGY_BOLT,
-                parzival.cataclysm.character.sorcery.client.SorceryVisuals.BoltRenderer::new);
-        parzival.cataclysm.character.sorcery.client.SorceryClient.register();
+                parzival.cataclysm.character.build.power.sorcery.client.SorceryVisuals.BoltRenderer::new);
+        parzival.cataclysm.character.build.power.sorcery.client.SorceryClient.register();
         parzival.cataclysm.combat.client.ComboClient.register();
         // Telekinesis: what it lifts, and the walls it is thrown into, crooked.
-        EntityRendererRegistry.register(parzival.cataclysm.character.telekinesis.TelekinesisEntities.LIFTED_BLOCK,
-                parzival.cataclysm.character.telekinesis.client.LiftedBlockRenderer::new);
+        EntityRendererRegistry.register(parzival.cataclysm.character.build.power.telekinesis.TelekinesisEntities.LIFTED_BLOCK,
+                parzival.cataclysm.character.build.power.telekinesis.client.LiftedBlockRenderer::new);
         BlockEntityRendererFactories.register(parzival.cataclysm.combat.kinetic.KineticBlocks.CROOKED_ENTITY,
                 context -> new parzival.cataclysm.combat.kinetic.client.CrookedBlockRenderer());
-        parzival.cataclysm.character.telekinesis.client.TelekinesisClient.register();
+        parzival.cataclysm.character.build.power.telekinesis.client.TelekinesisClient.register();
         parzival.cataclysm.dreamscape.client.DreamscapeClient.register();
 
         // The tip trail is sampled during the entity pass but DRAWN here, after
@@ -108,7 +108,7 @@ public class CataclysmClient implements ClientModInitializer {
         // It is still DRAWN late, though, with the plate and rays: recorded during the entity pass and
         // drawn at LAST, for the same reason as the trail above — clouds and water go down after
         // entities and were painting over a glow that writes no depth.
-        parzival.cataclysm.morph.client.render.MorphLateGlow.register();
+        parzival.cataclysm.character.build.power.morphing.client.render.MorphLateGlow.register();
         // Royal Illagers
 
 

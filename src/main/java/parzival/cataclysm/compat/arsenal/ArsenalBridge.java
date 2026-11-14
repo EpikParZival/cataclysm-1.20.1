@@ -8,8 +8,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ToolMaterial;
-import parzival.cataclysm.character.type.grand.item.SpearOfDivinityItem;
-import parzival.cataclysm.character.type.parzival.cursed_phoenix.item.MaligoldScytheItem;
+import parzival.cataclysm.item.SpearOfDivinityItem;
+import parzival.cataclysm.item.MaligoldScytheItem;
 
 /**
  * Everything outside the mixins that names an Arsenal class, in one place, so it can only be loaded where

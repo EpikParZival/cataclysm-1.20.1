@@ -7,7 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import parzival.cataclysm.character.type.mackenzie.item.BloodsparkRodItem;
+import parzival.cataclysm.item.BloodsparkRodItem;
 
 import java.util.HashSet;
 import java.util.Set;

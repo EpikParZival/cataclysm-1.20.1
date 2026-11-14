@@ -23,16 +23,16 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.world.World;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.type.ace.AceCharacter;
-import parzival.cataclysm.character.type.axel.AxelCharacter;
-import parzival.cataclysm.character.type.grand.GrandCharacter;
-import parzival.cataclysm.character.type.katya.KatyaCharacter;
-import parzival.cataclysm.character.type.kjenta.KjentaCharacter;
-import parzival.cataclysm.character.type.parzival.ParzivalCharacter;
+import parzival.cataclysm.character.type.AceCharacter;
+import parzival.cataclysm.character.type.AxelCharacter;
+import parzival.cataclysm.character.type.GrandCharacter;
+import parzival.cataclysm.character.type.KatyaCharacter;
+import parzival.cataclysm.character.type.KjentaCharacter;
+import parzival.cataclysm.character.type.ParzivalCharacter;
 import parzival.cataclysm.character.type.illager.IllagerCharacter;
 import parzival.cataclysm.character.type.illager.IllagerBook;
-import parzival.cataclysm.character.type.scott.ScottCharacter;
-import parzival.cataclysm.character.type.valtr.ValtrCharacter;
+import parzival.cataclysm.character.type.ScottCharacter;
+import parzival.cataclysm.character.type.ValtrCharacter;
 import parzival.cataclysm.dreamscape.Dreamscape;
 
 import java.util.HashMap;
@@ -250,10 +250,10 @@ public final class CharacterSpellBookAssigner {
 
         // The character just switched to is now the live one, and the one just left is now a saved copy;
         // both faces changed meaning for every client at once.
-        parzival.cataclysm.morph.MorphNetworking.broadcastCharacters(player.getServer());
+        parzival.cataclysm.character.build.power.morphing.MorphNetworking.broadcastCharacters(player.getServer());
 
         // And this player is now shown under the new character's name, in chat and in the tab list.
-        parzival.cataclysm.morph.MorphDisguise.refresh(player);
+        parzival.cataclysm.character.build.power.morphing.MorphDisguise.refresh(player);
         return true;
     }
 

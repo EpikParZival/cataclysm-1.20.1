@@ -2,6 +2,8 @@
 
 .gradle/
 build/
+# ...but not the character build system's packages (character/build, mixin/character/build), which are source.
+!/src/**/build/
 out/
 classes/
 

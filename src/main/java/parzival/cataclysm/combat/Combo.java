@@ -43,12 +43,12 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.power.CharacterPower;
-import parzival.cataclysm.character.power.PowerSlots;
-import parzival.cataclysm.character.sorcery.EnergyBoltEntity;
-import parzival.cataclysm.character.sorcery.Sorcery;
-import parzival.cataclysm.character.sorcery.SorcerySounds;
-import parzival.cataclysm.character.telekinesis.Telekinesis;
+import parzival.cataclysm.character.build.power.CharacterPower;
+import parzival.cataclysm.character.build.power.PowerSlots;
+import parzival.cataclysm.character.build.power.sorcery.EnergyBoltEntity;
+import parzival.cataclysm.character.build.power.sorcery.Sorcery;
+import parzival.cataclysm.character.build.power.sorcery.SorcerySounds;
+import parzival.cataclysm.character.build.power.telekinesis.Telekinesis;
 import parzival.cataclysm.combat.kinetic.Kinetics;
 
 /**

@@ -63,7 +63,7 @@ public final class CharacterSpellBookRegistry {
     /*
      * The live roster. The key in the middle is fixed by the code; the username on the right is free
      * to change, and changing it is the supported way to rename somebody.
-     */ /*
+     */
     static {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Parzival", "EpikParzival");
         register(UUID.fromString("8638b93a-1f8a-4900-b7a8-0602315de950"), "Grand", "KaiserGrand");
@@ -80,9 +80,9 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("be2c12ba-7f16-4f98-8215-60edb35c183e"), "Lucina", "DreamingLucina");
         register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "Lavizrap", "LavizrapKipe");
     }
-/*
-    /** This static is uncommented in testing. Allowing me to easily test all characters in game. */
 
+    /** This static is uncommented in testing. Allowing me to easily test all characters in game. */
+/*
     static {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Parzival", "EpikParzival");
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Grand", "KaiserGrand");
@@ -99,7 +99,7 @@ public final class CharacterSpellBookRegistry {
         register(UUID.fromString("c37deccd-59ad-438a-9b97-7db2816b92ea"), "Lucina", "DreamingLucina");
         register(UUID.fromString("5610ba5f-8417-4252-af3e-d16a04477ed9"), "Lavizrap", "LavizrapKipe");
     }
-
+*/
 
     private CharacterSpellBookRegistry() {
     }

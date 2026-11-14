@@ -10,7 +10,7 @@
   "client": [
     "hurling.client.DisabledArsenalBackWeaponFeatureRendererMixin",
     "loyalty.client.HiddenLoyaltyBackWeaponFeatureRendererMixin",
-    "morph.client.ArsenalBackSlotMorphMixin"
+    "character.build.power.morphing.client.ArsenalBackSlotMorphMixin"
   ],
   "injectors": {
     "defaultRequire": 1

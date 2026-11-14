@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import parzival.cataclysm.hurling.HurlingBackSlotHelper;
 
-import parzival.cataclysm.morph.client.render.MorphRenderScopes;
+import parzival.cataclysm.character.build.power.morphing.client.render.MorphRenderScopes;
 
 @Mixin(value = BackWeaponFeatureRenderer.class, remap = false)
 public abstract class DisabledArsenalBackWeaponFeatureRendererMixin {

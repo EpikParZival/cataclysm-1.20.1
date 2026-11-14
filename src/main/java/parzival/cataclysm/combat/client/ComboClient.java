@@ -18,9 +18,9 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import parzival.cataclysm.character.sorcery.client.SorceryClient;
-import parzival.cataclysm.character.sorcery.client.SorceryCooldowns;
-import parzival.cataclysm.character.telekinesis.client.TelekinesisClient;
+import parzival.cataclysm.character.build.power.sorcery.client.SorceryClient;
+import parzival.cataclysm.character.build.power.sorcery.client.SorceryCooldowns;
+import parzival.cataclysm.character.build.power.telekinesis.client.TelekinesisClient;
 import parzival.cataclysm.combat.Combo;
 
 /**

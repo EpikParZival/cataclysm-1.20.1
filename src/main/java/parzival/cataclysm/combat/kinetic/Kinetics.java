@@ -44,9 +44,9 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.sorcery.Sorcery;
-import parzival.cataclysm.character.telekinesis.LiftedBlockEntity;
-import parzival.cataclysm.character.telekinesis.Telekinesis;
+import parzival.cataclysm.character.build.power.sorcery.Sorcery;
+import parzival.cataclysm.character.build.power.telekinesis.LiftedBlockEntity;
+import parzival.cataclysm.character.build.power.telekinesis.Telekinesis;
 import parzival.cataclysm.combat.Combo;
 
 /**

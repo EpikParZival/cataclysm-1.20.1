@@ -19,8 +19,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.WorldSavePath;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.morph.MorphLoadout;
-import parzival.cataclysm.morph.MorphLoadouts;
+import parzival.cataclysm.character.build.power.morphing.MorphLoadout;
+import parzival.cataclysm.character.build.power.morphing.MorphLoadouts;
 
 /**
  * The last look each character was seen in: what they were wearing, and the skin they were wearing it with.
@@ -169,13 +169,13 @@ public final class CharacterAppearances {
         GameProfile owner = ownerOf(server, characterKey);
         if (owner == null) return face;
 
-        Property fallback = texturesOf(parzival.cataclysm.morph.MorphFaceProfiles.current(server, owner));
+        Property fallback = texturesOf(parzival.cataclysm.character.build.power.morphing.MorphFaceProfiles.current(server, owner));
         if (fallback != null) {
             face.getProperties().put(TEXTURES, fallback);
         } else {
             // Nothing to send this time; the client resolves it from the account's uuid meanwhile, and
             // this fills in for the next ask.
-            parzival.cataclysm.morph.MorphFaceProfiles.prefetch(server, owner);
+            parzival.cataclysm.character.build.power.morphing.MorphFaceProfiles.prefetch(server, owner);
         }
 
         return face;
@@ -244,7 +244,7 @@ public final class CharacterAppearances {
 
             // The clients draw these faces, so a look that has just changed has to reach them; nothing
             // else would tell them, since a character's UUID is not one Mojang can be asked about.
-            parzival.cataclysm.morph.MorphNetworking.broadcastCharacters(server);
+            parzival.cataclysm.character.build.power.morphing.MorphNetworking.broadcastCharacters(server);
         } catch (Exception failed) {
             Cataclysm.LOGGER.error("[Character] Could not save character appearances", failed);
         }

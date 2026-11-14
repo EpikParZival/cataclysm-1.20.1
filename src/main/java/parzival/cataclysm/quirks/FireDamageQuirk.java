@@ -19,7 +19,7 @@ import java.util.function.Predicate;
  * event can only allow or deny a hit, never change the number.</p>
  *
  * <p>This stacks multiplicatively with Axel's
- * {@link parzival.cataclysm.character.type.axel.ability.FireDamage} — Axel ends up
+ * {@link parzival.cataclysm.character.build.power.firedamage.FireDamage} — Axel ends up
  * on 0.5 × 0.25 = 0.125. Multiplication commutes, so the order the two are applied
  * in doesn't matter.</p>
  *

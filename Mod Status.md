@@ -28,6 +28,7 @@ it and leave the original standing.
 |---|---|
 | Character spell books and abilities | Built. **The registry is in its testing block — see Open** |
 | Hotbar powers (Shapeshift for Parzival and Kjenta, Kjenta's Chaos Morph, Grand's Scorched Earth) | Built |
+| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing reads a build yet. Builds, and a dev server starts with every common mixin; the client not yet launched |
 | Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played |
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
@@ -1043,6 +1044,157 @@ Each of these cost at least one full round of work, and each applies well beyond
 
 # Characters
 
+## Character build system (2026-11-13, user's requests): structure only
+
+What a character is built from, in `parzival.cataclysm.character.build`. Two passes the same day gave the pieces a place
+and sorted every character's powers, perks, skills and traits into it; a third put every item in `item/` and the
+character classes side by side in `character/type/` (`ParzivalCharacter` and the rest, no package each). No gameplay
+changed, no class was renamed, no string id changed
+(identifiers, NBT keys, channels, translation keys, config keys and files), and nothing reads a build yet. On branch
+`build-system`. Four kinds of pieces:
+
+- **Domain** (`Domain`): a shareable lens powers are seen through, plus perks only that domain gives; several
+  characters can share one. Two layers:
+  - **Base**: exactly one per character, the species (`WolfDomain`, `HumanDomain`, `PiglinDomain`, `ElfDomain`).
+    Only removable in very specific circumstances.
+  - **Overlays**: any number, stacked on the base, gained and lost (`MischiefGodDomain`, `ChaosGodDomain`,
+    `WarGodDomain`, `VampireDomain`, `WitherDomain`, `MageDomain`, `CursedPhoenixDomain`).
+  - Powers are seen through the base first, then each overlay in the order added
+    (`CharacterBuild.domainsInLensOrder`). Perks add up, and an overlay's perk replaces one with the same id from
+    below (`CharacterBuild.perks`). Losing an overlay falls back to what is underneath. An overlay too strong for its
+    base strains it (`Domain.strainOn`: none, light, heavy).
+  - **Perks** (`Perk`, physical or mental) belong to their domain and are declared in it, with any code that already
+    did them beside it: the wolf's Instinct and Hearing; the mischief god's Wit, Intellect and Languages; the
+    piglin's Piglin Aura and Lava and Fire Immunity (`PiglinAura`, `LavaFireImmunity`); the wither's Wither Immunity
+    and Nether Buffs (`WitherImmunity`, `NetherBuffs`); the mage's Magic Protection (`MagicProtection`); the
+    vampire's Nyctophilia, Undead Aura, Threshold Curse and Grand Vampire Blood (`Nyctophilia`, `UndeadAura`,
+    `ThresholdCurse` with the threshold in `threshold/`, `GrandVampireBlood`; its Photoderm Capsules are an item,
+    in `item/`).
+    Not traits.
+  - **The cursed phoenix** stays a status effect (`cataclysm:cursed_phoenix`, `CursedPhoenixEffect`, in the domain's
+    `effect/`; its Maligold Scythe is an item, in `item/`); `CursedPhoenixDomain` only names what it makes of whoever
+    has it.
+    No perks yet, and in no build yet: whether it is a standing overlay of Parzival's or comes and goes with the
+    effect is open.
+  - **Chaos Morph** (Kjenta changing other people, `ChaosMorph`, its wave `client/ChaosWaveEffect`) sits in the chaos
+    god's package: it is the chaos god's way of morphing, not a power of its own, and is in no build (Kjenta's has
+    Morphing and the Chaos God). Meant to come later from the domain as a style the powers are seen through, by a
+    design still to be made, so a new domain or power does not need its own version of every other.
+- **Power** (`Power`): a shared system, seen through the character's domains unless it opts out (god strength is not
+  tied to a domain). Its hotbar actions are the existing `CharacterPower`s; which slot each sits on is still
+  `PowerSlots.assign`. Built: god strength, Sorcery, Telekinesis, Morphing, Scorched Earth (Grand's ultimate), Fire
+  damage (far less damage from fire, `FireDamage`) and Ice protection (immune to freezing, `IceProtection`). Stubs,
+  not built yet: Illusion (decoys and fake sounds), Invisibility (unseen, slipping grabs and traps), Teleportation
+  (including swapping places), Theft (items or effects), Hexing (misfortune), Conjuration (daggers that vanish),
+  Pocket space (hidden weapon slots).
+- **Skill** (`Skill`): learned, the character's own, survives losing their powers; a proficiency, lacking, average,
+  skilled or exceptional.
+- **Trait** (`Trait`): what the body or mind is like, physical or mental, born with or acquired: perfectionism
+  (mental, born); cancer (physical, acquired; `CancerAttack`); arachnophobia (mental, born; weakened and slowed near
+  spiders, `SpiderWeakness`); tanker (physical, acquired from an experiment gone wrong; `Tanker`). Unrelated to
+  `MorphTraits`, which is about borrowed mob bodies.
+
+Perks and traits are descriptive only: an id, a name, a description (meant for the character book, not wired in yet)
+and a kind; their text is `Text.literal`, to be rewritten. Mental ones stay descriptive; physical ones may get
+behaviour later. What already does what one describes keeps doing it itself, switched on by its character's
+`register()` and `tick()` as before, whatever the build says.
+
+**The builds**, defined at the end of each character's `register()` (`CharacterBuilds.define(BOOK_KEY, …)`):
+
+| Character | Base | Overlays | Powers | Skills | Traits |
+|---|---|---|---|---|---|
+| Parzival | Wolf | Mischief God | God strength, Sorcery, Telekinesis, Morphing, Illusion, Invisibility, Teleportation, Theft, Hexing, Conjuration, Pocket space | Swimming, lacking | Perfectionism |
+| Kjenta | not decided | Chaos God | God strength, Sorcery, Telekinesis, Morphing | | |
+| Grand | not decided | War God | God strength, Scorched Earth | Swimming, exceptional | Cancer |
+| Katya | not decided | | | | Tanker |
+| Ace | Piglin | Wither | | | |
+| Axel | not decided | Mage | Fire damage, Ice protection | | |
+| Valtr | not decided | Mage | | | Arachnophobia |
+| Scott | not decided | Vampire | | | |
+
+Open: Axel's build has the mage's Magic Protection on paper, which his code does not give him (only Valtr's
+switches it on). The elf and the human are in no build yet.
+
+**Items** are none of the four kinds: every one is in `parzival.cataclysm.item`, beside `CataclysmWeapons` and the
+scythes that were there: Grand's Spear of Divinity and Gerolstein helms (`GerolsteinArmorMaterial`; the helm's
+renderer in `client/render/`, beside the other renderers), Mackenzie's Bloodspark Rod, the vampire's Photoderm
+Capsules, the cursed phoenix's Maligold Scythe, and the egg hunt's tracker (`EggTrackerItem`). Their two mixins are
+in `mixin/item/`: `GrandOnlyCraftingMixin`, and `client/BloodsparkShockRenderMixin`.
+
+`character/type/` holds the characters' classes (`AceCharacter`, `AxelCharacter`, `GrandCharacter`, `KatyaCharacter`,
+`KjentaCharacter`, `ParzivalCharacter`, `ScottCharacter`, `ValtrCharacter`), and Rafiu9's `illager/`, which is his
+and keeps its own package (`IllagerCharacter` in it).
+
+```
+character/build/
+├── CharacterBuild · CharacterBuilds    A build (immutable, a builder) · every character's, by book key
+├── domain/   Domain · Perk
+│   ├── human/ · wolf/ · elf/ · mischiefgod/ · wargod/    the domain alone
+│   ├── piglin/          PiglinDomain · PiglinAura · LavaFireImmunity
+│   ├── wither/          WitherDomain · WitherImmunity · NetherBuffs
+│   ├── mage/            MageDomain · MagicProtection
+│   ├── vampire/         VampireDomain · Nyctophilia · UndeadAura · ThresholdCurse · GrandVampireBlood ·
+│   │                    threshold/ (client/ too)
+│   ├── chaosgod/        ChaosGodDomain · ChaosMorph · client/ChaosWaveEffect
+│   └── cursedphoenix/   CursedPhoenixDomain · effect/CursedPhoenixEffect
+├── power/    Power, and the hotbar framework: CharacterPower · PowerSlots · PowerNetworking · PowerSync ·
+│             PowerSpellCasting · PowerSpellSource · client/
+│   ├── sorcery/         SorceryPower, and Sorcery as it was (client/ too)
+│   ├── telekinesis/     TelekinesisPower, and Telekinesis as it was (client/ too)
+│   ├── godstrength/     GodStrengthPower · GodAbility
+│   ├── morphing/        MorphingPower · ShapeshiftAbility · ShapeshiftSelection, and the morph as it was
+│   ├── scorchedearth/   ScorchedEarthPower · ScorchedEarth · ScorchedEarthWave · ScorchedEarthCooldown ·
+│   │                    client/ScorchedEarthChargeVfx
+│   ├── firedamage/      FireDamagePower · FireDamage
+│   ├── iceprotection/   IceProtectionPower · IceProtection
+│   └── illusion/ · invisibility/ · teleportation/ · theft/ · hexing/ · conjuration/ · pocketspace/   stubs
+├── skill/    Skill · swiftswimming/ (SwimmingSkill · SwimmingDisablility · SwiftSwimming)
+└── trait/    Trait · perfectionism/ · cancer/ (CancerTrait · CancerAttack) · arachnophobia/ (ArachnophobiaTrait ·
+              SpiderWeakness) · tanker/ (TankerTrait · Tanker)
+character/type/   AceCharacter · AxelCharacter · GrandCharacter · KatyaCharacter · KjentaCharacter ·
+                  ParzivalCharacter · ScottCharacter · ValtrCharacter · illager/ (Rafiu9's)
+item/             every item (and CataclysmWeapons)
+mixin/item/       GrandOnlyCraftingMixin · client/BloodsparkShockRenderMixin
+mixin/character/build/
+├── domain/   piglin/ (the Piglin Aura's targeting) · vampire/ (the undead aura's two, the threshold's two)
+└── power/    the hotbar framework's · sorcery/ · godstrength/ · morphing/ (block/, client/) · firedamage/
+```
+
+What moved, for older notes and commits that name the old packages:
+
+| Was | Now |
+|---|---|
+| `morph` | `character.build.power.morphing` |
+| `mixin.morph` | `mixin.character.build.power.morphing` (the ETF config's package with it) |
+| `character.power` | `character.build.power` |
+| `character.sorcery`, `mixin.character.sorcery` | `character.build.power.sorcery`, `mixin.character.build.power.sorcery` |
+| `character.telekinesis` | `character.build.power.telekinesis` |
+| `mixin.character.power` | `mixin.character.build.power` |
+| `character.ability.GodAbility`, `mixin.character.ability.LivingEntityGodDamageMixin` | `…build.power.godstrength` |
+| `character.ability.ShapeshiftAbility`, `ShapeshiftSelection` | `character.build.power.morphing` |
+| `character.type.parzival.ability.SwimmingDisablility`, `character.type.grand.ability.SwiftSwimming` | `character.build.skill.swiftswimming` (`skill.swimming` at first) |
+| `character.type.grand.ability.CancerAttack` | `character.build.trait.cancer` |
+| `character.type.ace.ability.PiglinAura`, `LavaFireImmunity`; `mixin.character.type.ace` | `character.build.domain.piglin`; `mixin.character.build.domain.piglin` |
+| `character.type.ace.ability.WitherImmunity`, `NetherBuffs` | `character.build.domain.wither` |
+| `character.type.axel.ability.FireDamage`; `mixin.character.type.axel` | `character.build.power.firedamage`; `mixin.character.build.power.firedamage` |
+| `character.type.axel.ability.IceProtection` | `character.build.power.iceprotection` |
+| `character.type.valtr.ability.MagicProtection` | `character.build.domain.mage` |
+| `character.type.valtr.ability.SpiderWeakness` | `character.build.trait.arachnophobia` |
+| `character.type.katya.ability.Tanker` | `character.build.trait.tanker` |
+| `character.type.scott.ability`, `.threshold`; `mixin.character.type.scott` | `character.build.domain.vampire`, its `threshold`; `mixin.character.build.domain.vampire` |
+| `character.type.grand.war_god.scorched_earth`, `character.type.grand.client.fx.ScorchedEarthChargeVfx` | `character.build.power.scorchedearth` (the VFX in its `client`) |
+| `character.type.kjenta.ability.ChaosMorph`, `character.type.kjenta.client.ChaosWaveEffect` | `character.build.domain.chaosgod` (the wave in its `client`) |
+| `character.type.parzival.cursed_phoenix` (`effect`) | `character.build.domain.cursedphoenix` |
+| `character.type.<name>.<Name>Character` (each in its own package) | `character.type` |
+| `character.type.grand.item.*`, `character.type.mackenzie.item.BloodsparkRodItem`, `character.type.scott.item.PhotodermCapsules`, `character.type.parzival.cursed_phoenix.item.MaligoldScytheItem`, `egghunt.item.EggTrackerItem` | `item` |
+| `character.type.grand.client.render.GerolsteinHelmRenderer` | `client.render` |
+| `mixin.character.type.grand.GrandOnlyCraftingMixin`, `mixin.character.type.mackenzie.client.BloodsparkShockRenderMixin` | `mixin.item`, `mixin.item.client` |
+
+- **A package named `build` is ignored by git** unless excepted: `.gitignore`'s `build/` (Gradle's output) matches
+  every folder of that name. `!/src/**/build/` under it lets these through; without it the files stay out of every
+  commit with no warning but an ignored colour in the IDE.
+- Mixins: none new, none removed (still 163 both ways); the mixin configs' entries follow the moves.
+
 ## Character Spell Book System
 
 Each real-world player has a hardcoded UUID mapped to one or more named "characters" (e.g. `parzival`, `rafiu`, `ace`). When that player joins the server, the system automatically forces their **active** character's spell book into their Trinkets `charm/spell_book` slot and keeps it there permanently.
@@ -1096,7 +1248,7 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 - **Tick-based** abilities (status effects, freeze clearing) are applied in `tick()` which `CharacterSpellBookAssigner` calls every tick per active player.
 - **"Magic damage" definition is shared** (`character.damage.MagicDamage` — a damage *classification* helper, not an ability, which is why it lives in its own `damage` package rather than under `ability`): vanilla `minecraft:magic` + `minecraft:indirect_magic` plus anything tagged `c:is_magic` (covers Malum's `malum:voodoo` staff bolts and other modded magic).
 - **Magic damage modification** (Parzival, Kjenta, 50% reduction) and **fire damage modification** (the global `FireDamageQuirk` and Axel's own reduction) cannot be done via Fabric's `ALLOW_DAMAGE` event (it only returns boolean). These use mixins into `LivingEntity.modifyAppliedDamage()` at `@At("RETURN")`, reading and overwriting `cir.getReturnValue()`. Multiple such mixins compose correctly since each reads the prior mixin's output.
-- **Shared god power set** (`character.ability.GodAbility`): the bundle carried by every divine character — permanent hidden Resistance I + Strength I, −50% magic damage, and kinetic death protection — behind a single OR-combined "is a god" predicate. Each god's `*Character` class calls `GodAbility.register(::isOwner)` and `GodAbility.tick(player)`; **Parzival, Kjenta, and Grand (WarGod)** use it. This replaced three near-duplicate per-character classes (`Effects` × 2, `MagicDamageReduction` × 2) and folded in the former standalone `KineticDeathProtection`, so a new god is one `register`/`tick` pair rather than a copied file.
+- **Shared god power set** (`character.build.power.godstrength.GodAbility`): the bundle carried by every divine character — permanent hidden Resistance I + Strength I, −50% magic damage, and kinetic death protection — behind a single OR-combined "is a god" predicate. Each god's `*Character` class calls `GodAbility.register(::isOwner)` and `GodAbility.tick(player)`; **Parzival, Kjenta, and Grand (WarGod)** use it. This replaced three near-duplicate per-character classes (`Effects` × 2, `MagicDamageReduction` × 2) and folded in the former standalone `KineticDeathProtection`, so a new god is one `register`/`tick` pair rather than a copied file.
 - **Kinetic death protection** (part of `GodAbility`): fall/fly-into-wall damage is clamped so it leaves the player at half a heart unless they were already at (or below) half a heart — then it kills.
 - **Mob targeting block** (Ace's Piglin Aura) uses a mixin into `LivingEntity.canTarget()` at `@At("HEAD")` to prevent acquisition at the root. Brain-driven mobs (Piglins, Hoglins) also need their `Brain` memory `ATTACK_TARGET` cleared separately since they use it independently of `MobEntity.getTarget()`.
 - **Hidden status effects** use the 6-arg constructor: `StatusEffectInstance(effect, duration, amplifier, true, false, false)` — ambient=true removes particles, showIcon=false hides the HUD icon. Effects are refreshed via threshold check (reapply when remaining duration drops below 5s / 100 ticks).
@@ -1111,18 +1263,18 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 | `LockedCharacterSpellBookScreenHandlerMixin` | Prevents removal via open screen interactions |
 | `LockedCharacterSpellBookScreenSlotMixin` | Locks the trinket slot in screen rendering |
 | `LockedCharacterSpellBookSlotMixin` | Locks the Trinkets slot object itself |
-| `character.ability.LivingEntityGodDamageMixin` | Applies both `GodAbility` damage modifiers (−50% magic, kinetic-death clamp) for every god in one pass |
-| `character.type.ace.LivingEntityCanTargetMixin` | Blocks mob target acquisition against Ace |
+| `character.build.power.godstrength.LivingEntityGodDamageMixin` | Applies both `GodAbility` damage modifiers (−50% magic, kinetic-death clamp) for every god in one pass |
+| `character.build.domain.piglin.LivingEntityCanTargetMixin` | Blocks mob target acquisition against Ace |
 | `character.type.illager.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
 | `character.type.illager.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
 | `character.type.illager.*` (sixteen more, Rafiu9's, merged 2026-11-12) | The Illager RTS: see its section below and the Mixin Count Summary |
-| `character.type.axel.LivingEntityFireDamageMixin` | Applies `FireDamageQuirk` to everyone, then Axel's own fire reduction |
-| `character.type.grand.GrandOnlyCraftingMixin` | Only Grand can take a Gerolstein helm out of a crafting grid (`Slot.canTakeItems`, which also covers shift-click) |
-| `character.type.mackenzie.client.BloodsparkShockRenderMixin` | Makes anything in a Bloodspark arc judder on the spot (client, render transform only) |
-| `character.type.scott.LivingEntityUndeadAuraTargetMixin` | `canTarget`: an undead mob Scott has not hurt cannot choose him, nor keep him |
-| `character.type.scott.MobEntityUndeadAuraSetTargetMixin` | `setTarget`: refuses him to mobs handed a target directly — group revenge, reinforcements, a zombified piglin's horde |
-| `character.type.scott.BlockItemThresholdMixin` | Records who placed a door or trapdoor; stops Scott building inside a home that bars him, on the server and, from the homes it was sent, on his own client |
-| `character.type.scott.EntityThresholdBarrierMixin` | Homes that bar Scott are solid to him — added to the collision list `adjustMovementForCollisions` gathers, on client and server alike |
+| `character.build.power.firedamage.LivingEntityFireDamageMixin` | Applies `FireDamageQuirk` to everyone, then Axel's own fire reduction |
+| `item.GrandOnlyCraftingMixin` | Only Grand can take a Gerolstein helm out of a crafting grid (`Slot.canTakeItems`, which also covers shift-click) |
+| `item.client.BloodsparkShockRenderMixin` | Makes anything in a Bloodspark arc judder on the spot (client, render transform only) |
+| `character.build.domain.vampire.LivingEntityUndeadAuraTargetMixin` | `canTarget`: an undead mob Scott has not hurt cannot choose him, nor keep him |
+| `character.build.domain.vampire.MobEntityUndeadAuraSetTargetMixin` | `setTarget`: refuses him to mobs handed a target directly — group revenge, reinforcements, a zombified piglin's horde |
+| `character.build.domain.vampire.BlockItemThresholdMixin` | Records who placed a door or trapdoor; stops Scott building inside a home that bars him, on the server and, from the homes it was sent, on his own client |
+| `character.build.domain.vampire.EntityThresholdBarrierMixin` | Homes that bar Scott are solid to him — added to the collision list `adjustMovementForCollisions` gathers, on client and server alike |
 | `compat.bewitchment.BewitchmentBloodWardMixin` | Skips Bewitchment's blood-for-survival death ward for Scott. Own config, `cataclysm.bewitchment.mixins.json`, applied only when Bewitchment is installed |
 
 ## The powers kill switch (`CataclysmPowersConfig`)
@@ -1325,7 +1477,7 @@ the book during an explicit character switch.
 
 ## Scott — the Grand Vampire
 
-Lives under `character/type/scott`. Everything is gated on Scott's **character**, like every other
+`ScottCharacter` is in `character/type/`, everything else in the vampire's domain (`character/build/domain/vampire`; the Photoderm Capsules in `item/`). Everything is gated on Scott's **character**, like every other
 character — he is a vampire by definition — and each part has its own switch in `powers.json`. The parts
 that change Bewitchment's vampirism also need Bewitchment's vampirism, since that is what they change.
 
@@ -1575,7 +1727,7 @@ cancelled every blow any vampire player struck at Ace. Players are now never a p
 
 ## Sorcery: the casting slot (2026-10-18, user's request; played; reworked twice 2026-10-19)
 
-`character/sorcery/`: `Sorcery` (the power, server: paying, the bolt in the hand and its throw, beam and
+`character/build/power/sorcery/`: `Sorcery` (the power, server: paying, the bolt in the hand and its throw, beam and
 latch, duel, parry, bubble and its durability, networking, config), `EnergyBoltEntity`,
 `client/SorceryClient` (what each caster is doing, the mouse buttons, arm poses, the server's events),
 `client/SorceryVisuals` (everything drawn in the world, the bolt's empty renderer), `client/SorceryArmGlow`
@@ -2643,7 +2795,7 @@ elytra's), a temporary dent for a hard one, through the wall for a harder one wi
 left crooked until broken and put back; soft glows on the arm and on what it holds; on Parzival's and
 Kjenta's second ability slot. And the power icons redrawn in Spell Engine's style, on clear backgrounds.
 
-- **Telekinesis** (`character.telekinesis.Telekinesis`, `telekinesis.json` version 1): Parzival's and Kjenta's
+- **Telekinesis** (`character.build.power.telekinesis.Telekinesis`, `telekinesis.json` version 1): Parzival's and Kjenta's
   hotbar slot index 1, after Sorcery at 0 (`PowerSlots.assign(BOOK_KEY, 1, ...)`).
 
   | Input, on its slot | Does |
@@ -3149,18 +3301,18 @@ The chain is rebuilt from world state each tick and is deterministic, so the cli
 
 | File | Role |
 |---|---|
-| `morph/MorphState.java` | Immutable form: `Kind` + `EntityType` / `GameProfile` / `BlockState`, with NBT and packet codecs, and value equality |
-| `morph/MorphHolder.java` | Duck interface on `PlayerEntity` — the morph lives on the entity so the common size *and collision* hooks can read it on both sides |
-| `morph/MorphManager.java` | Server truth: apply/clear, fit check, debounced persistence to `<world>/cataclysm/morphs.dat`, join/death/world-change/tracking wiring |
-| `morph/MorphNetworking.java` | S2C `cataclysm:morph_sync` and the rest; C2S `cataclysm:morph_lay` (lying down) |
-| `morph/MorphTraits.java` | Family classification, the borrowed body (pace, strength, hearts), passive upkeep tick, activated traits |
-| `morph/block/BlockMorphHandler.java` | Break-to-revert, and the "is this a block" query the collision hooks share |
-| `morph/command/MorphCommand.java` | `/morph mob\|player\|block …` and `/morph off`, permission level 2 |
-| `morph/client/ClientMorphs.java` | Packet receivers + cached proxy entities, and the per-frame pose copy that makes a morph animate |
-| `mixin/morph/PlayerEntityMorphMixin` | **Common.** Holds the form; overrides `getDimensions` and `getActiveEyeHeight` |
-| `mixin/morph/LivingEntityMorphMixin` | **Common.** `isPushable` → false so nothing shoves a form; `isClimbing` for a spider against a wall; the mob's hurt sound in place of the player's grunt; and the rest of the morph's `LivingEntity` hooks |
+| `character/build/power/morphing/MorphState.java` | Immutable form: `Kind` + `EntityType` / `GameProfile` / `BlockState`, with NBT and packet codecs, and value equality |
+| `character/build/power/morphing/MorphHolder.java` | Duck interface on `PlayerEntity` — the morph lives on the entity so the common size *and collision* hooks can read it on both sides |
+| `character/build/power/morphing/MorphManager.java` | Server truth: apply/clear, fit check, debounced persistence to `<world>/cataclysm/morphs.dat`, join/death/world-change/tracking wiring |
+| `character/build/power/morphing/MorphNetworking.java` | S2C `cataclysm:morph_sync` and the rest; C2S `cataclysm:morph_lay` (lying down) |
+| `character/build/power/morphing/MorphTraits.java` | Family classification, the borrowed body (pace, strength, hearts), passive upkeep tick, activated traits |
+| `character/build/power/morphing/block/BlockMorphHandler.java` | Break-to-revert, and the "is this a block" query the collision hooks share |
+| `character/build/power/morphing/command/MorphCommand.java` | `/morph mob\|player\|block …` and `/morph off`, permission level 2 |
+| `character/build/power/morphing/client/ClientMorphs.java` | Packet receivers + cached proxy entities, and the per-frame pose copy that makes a morph animate |
+| `mixin/character/build/power/morphing/PlayerEntityMorphMixin` | **Common.** Holds the form; overrides `getDimensions` and `getActiveEyeHeight` |
+| `mixin/character/build/power/morphing/LivingEntityMorphMixin` | **Common.** `isPushable` → false so nothing shoves a form; `isClimbing` for a spider against a wall; the mob's hurt sound in place of the player's grunt; and the rest of the morph's `LivingEntity` hooks |
 | `cataclysm.accesswidener` | Opens what vanilla keeps private: the probe's hurt/ambient/volume, the use state every arm pose is read from, the three `LimbAnimator` fields a proxy's legs are copied through |
-| `mixin/morph/EntityRenderDispatcherMorphMixin` | **Client.** Draws the form instead of the player |
+| `mixin/character/build/power/morphing/EntityRenderDispatcherMorphMixin` | **Client.** Draws the form instead of the player |
 
 Verified injector bindings (from the generated refmap): `method_3954` (dispatcher render), `method_18377` (getDimensions), `method_18394` (getActiveEyeHeight), `method_30948` (isCollidable), `method_5810` (isPushable), `method_6101` (isClimbing), and `field_42109`/`field_42110`/`field_42111` (`LimbAnimator` prevSpeed/speed/pos).
 
@@ -3253,11 +3405,13 @@ Parzival is the god of mischief; the morph ability lets him take the form of **a
 
 ## Package layout
 
-Self-contained under `parzival.cataclysm.morph`. The power in `character/power` and
-`character/ability/ShapeshiftAbility` is a thin adapter over it.
+Self-contained under `parzival.cataclysm.character.build.power.morphing` (`parzival.cataclysm.morph` until the
+build system, 2026-11-13). `ShapeshiftAbility`, in its root since then, and the hotbar framework in
+`character/build/power` are a thin adapter over it.
 
 ```
-morph/
+character/build/power/morphing/
+├── MorphingPower · ShapeshiftAbility · ShapeshiftSelection   The power, its hotbar action, the chosen form
 ├── MorphState               Kind (ENTITY|PLAYER|BLOCK|NONE) + payload, NBT and packet codecs, value equality
 ├── MorphHolder              Duck interface on PlayerEntity: form, transition, loadouts — read by both sides
 ├── MorphManager             Server truth: apply/clear, transitions, snapshots, persistence, join/death/tracking
@@ -3310,12 +3464,12 @@ compat/  ArmorHideCompat · ArsenalBackSlotCompat · ArtifactsCompat · Trinkets
          DiscordMcChatCompat · GravesCompat
 ```
 
-There is no `MorphRenderer` for forms: drawing happens in `mixin/morph/EntityRenderDispatcherMorphMixin`,
+There is no `MorphRenderer` for forms: drawing happens in `mixin/character/build/power/morphing/EntityRenderDispatcherMorphMixin`,
 which is where it has to be — the point is to intercept the dispatcher, not to add a renderer beside it.
 
 ### Fewer classes (2026-10-17, user's request)
 
-The morph was 194 source files (90 in `morph/`, 104 in `mixin/morph/`); it is 118 (72 and 46), the whole
+The morph was 194 source files (90 in `morph/`, 104 in `mixin/morph/`, as its packages were named then); it became 118 (72 and 46), the whole
 mod 467 → 391, and the mixin entries 184 → 124. No feature was removed. How:
 
 - **Accessor and invoker mixins became an access widener** (`src/main/resources/cataclysm.accesswidener`,
@@ -3701,7 +3855,7 @@ That was the wrong model, and the reason is worth keeping. `GodAbility` describe
 **always true** of a god — resistance, halved magic damage, a clamp on fall damage. Shapeshifting is
 not a state, it is an **action**, and an action needs a trigger. A predicate has nowhere to put one.
 
-So powers live in `character/power`:
+So powers live in `character/build/power`:
 
 | File | Role |
 |---|---|
@@ -3784,7 +3938,7 @@ draws also has two edge pieces — with two hints the pair overlapped by exactly
 
 ## The form picker
 
-`morph/client/screen`, opened by the server so "do I own this power" is answered in one place.
+`character/build/power/morphing/client/screen`, opened by the server so "do I own this power" is answered in one place.
 
 - **Mobs / Blocks / Players**, searchable, with live entity previews.
 - **Search is ranked**, not just filtered: exact → starts-with → word → contains. A plain substring
@@ -4331,7 +4485,7 @@ the first change, and only its `characters` map matters there.
 
 ## Chaos Morph: Kjenta changes other players (2026-10-17, user's request)
 
-`character/type/kjenta/ability/ChaosMorph` on her second-to-last hotbar slot, beside Shapeshift.
+`character/build/domain/chaosgod/ChaosMorph` on her second-to-last hotbar slot, beside Shapeshift.
 Players only; never a god (`GodAbility.isGod`, added for this).
 
 - **Primary, looking at a player** (48 blocks, not through walls; the block raycast caps the entity
@@ -5661,7 +5815,8 @@ the dreamscapes' four (2026-10-29: the stash in the player file, the visit's cha
 gravel), 145 — counted from the four json files both ways, 145 entries and 145 classes, 85 common, 60 client;
 Berlin's second moon (the sky hook), 146 — again both ways, 85 common, 61 client; no random ticks in dream
 worlds (weather went into the existing `World` mixin), 147 — both ways, 86 common, 61 client; Rafiu9's Illager
-RTS (merged 2026-11-12), sixteen, 163 — both ways, 99 common, 64 client.
+RTS (merged 2026-11-12), sixteen, 163 — both ways, 99 common, 64 client. The build system's moves (2026-11-13)
+left it at 163, both ways.
 
 | System | Common | Client | Total |
 |---|---|---|---|
@@ -6032,7 +6187,7 @@ stale worn form is dropped on join, so nobody logs back in invisible.
 drawn with `renderBlockAsEntity`, which returns at once for `INVISIBLE`. Blocks that are `MODEL` but
 also have a renderer (bell, enchanting table, lectern, campfire, spawner, beacon) drew only their model.
 
-**Now `morph/client/render/BlockFormRenderer`** (the mixin only delegates):
+**Now `character/build/power/morphing/client/render/BlockFormRenderer`** (the mixin only delegates):
 - **Beds:** drawn by their renderer with no world, the only way it draws both halves. Beds looked like
   this before too, through the item path.
 - **Blocks Enhanced Block Entities manages** (read live from its public

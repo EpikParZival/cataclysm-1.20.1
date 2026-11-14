@@ -11,8 +11,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.morph.MorphDisguise;
-import parzival.cataclysm.morph.MorphFaceProfiles;
+import parzival.cataclysm.character.build.power.morphing.MorphDisguise;
+import parzival.cataclysm.character.build.power.morphing.MorphFaceProfiles;
 
 /**
  * The Discord avatar for a disguised player: the server's own {@code avatarApi} template, filled in from the

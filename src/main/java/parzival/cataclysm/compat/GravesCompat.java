@@ -6,8 +6,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.morph.MorphDisguise;
-import parzival.cataclysm.morph.MorphFaceProfiles;
+import parzival.cataclysm.character.build.power.morphing.MorphDisguise;
+import parzival.cataclysm.character.build.power.morphing.MorphFaceProfiles;
 
 /**
  * A grave dug for a disguised player shows the face they died wearing: "Grave of KoekieDennis", KoekieDennis'

@@ -18,7 +18,7 @@ import parzival.cataclysm.egghunt.commands.ResetEggHuntCommand;
 import parzival.cataclysm.egghunt.events.DragonEggTracker;
 import parzival.cataclysm.egghunt.events.DragonEggWhisperer;
 import parzival.cataclysm.egghunt.events.EggHuntHandler;
-import parzival.cataclysm.egghunt.item.EggTrackerItem;
+import parzival.cataclysm.item.EggTrackerItem;
 
 import java.nio.file.Path;
 

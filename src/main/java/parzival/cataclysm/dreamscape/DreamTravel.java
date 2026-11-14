@@ -13,7 +13,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.power.PowerSync;
+import parzival.cataclysm.character.build.power.PowerSync;
 
 import java.util.ArrayList;
 import java.util.HashMap;

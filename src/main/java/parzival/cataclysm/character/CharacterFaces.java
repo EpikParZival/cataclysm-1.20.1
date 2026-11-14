@@ -12,8 +12,8 @@ import java.util.UUID;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
-import parzival.cataclysm.morph.MorphLoadout;
-import parzival.cataclysm.morph.MorphLoadouts;
+import parzival.cataclysm.character.build.power.morphing.MorphLoadout;
+import parzival.cataclysm.character.build.power.morphing.MorphLoadouts;
 
 /**
  * A character as something a disguise can be worn as: Grand and Katya rather than the one account that

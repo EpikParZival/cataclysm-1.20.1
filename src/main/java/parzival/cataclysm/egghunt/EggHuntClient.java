@@ -3,7 +3,7 @@ package parzival.cataclysm.egghunt;
 import net.minecraft.client.item.CompassAnglePredicateProvider;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.util.Identifier;
-import parzival.cataclysm.egghunt.item.EggTrackerItem;
+import parzival.cataclysm.item.EggTrackerItem;
 
 public final class EggHuntClient {
     private EggHuntClient() {

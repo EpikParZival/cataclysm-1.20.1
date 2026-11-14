@@ -13,10 +13,10 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3d;
-import parzival.cataclysm.morph.MorphHolder;
-import parzival.cataclysm.morph.MorphTransition;
-import parzival.cataclysm.morph.client.render.MorphLightStats;
-import parzival.cataclysm.morph.config.MorphSwayConfig;
+import parzival.cataclysm.character.build.power.morphing.MorphHolder;
+import parzival.cataclysm.character.build.power.morphing.MorphTransition;
+import parzival.cataclysm.character.build.power.morphing.client.render.MorphLightStats;
+import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 
 /**
  * Makes the transformation's rims light the world, when LambDynamicLights is installed.
@@ -116,8 +116,8 @@ public final class MorphDynamicLights implements DynamicLightsInitializer {
         // The same numbers the band is drawn from, so the light sits where the light is — including the
         // body's pose: crouched, the rims are fitted to a shorter body, and lying down they run along it,
         // so a rim's light is somewhere beside the player rather than above them. See MorphPoseFrame.
-        parzival.cataclysm.morph.client.render.MorphPoseFrame.Frame frame =
-                parzival.cataclysm.morph.client.render.MorphPoseFrame.of(player, transition);
+        parzival.cataclysm.character.build.power.morphing.client.render.MorphPoseFrame.Frame frame =
+                parzival.cataclysm.character.build.power.morphing.client.render.MorphPoseFrame.of(player, transition);
         float waist = frame.height(MorphTransition.waistOf(transition.from()));
         float span = transition.spanBlocks(1.0F) * frame.scale();
 
@@ -127,7 +127,7 @@ public final class MorphDynamicLights implements DynamicLightsInitializer {
                 new org.joml.Vector3f());
 
         float strength = envelope(transition.progress(1.0F)) * peak
-                * parzival.cataclysm.morph.client.render.MorphSway.flicker(transition);
+                * parzival.cataclysm.character.build.power.morphing.client.render.MorphSway.flicker(transition);
 
         // Each rim dims as it runs off the end of the body, because that is when its band stops being
         // drawn: the glow is only ever on geometry, and past the head or below the feet there is none.

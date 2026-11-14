@@ -16,8 +16,8 @@ import net.minecraft.world.GameMode;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.morph.MorphManager;
-import parzival.cataclysm.morph.MorphState;
+import parzival.cataclysm.character.build.power.morphing.MorphManager;
+import parzival.cataclysm.character.build.power.morphing.MorphState;
 
 import java.util.ArrayList;
 import java.util.List;

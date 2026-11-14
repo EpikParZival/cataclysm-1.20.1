@@ -9,7 +9,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import org.joml.Vector3d;
-import parzival.cataclysm.character.sorcery.client.SorceryVisuals;
+import parzival.cataclysm.character.build.power.sorcery.client.SorceryVisuals;
 
 /**
  * Makes Sorcery light the world, when LambDynamicLights is installed: the bolt in the hand, bolts in
