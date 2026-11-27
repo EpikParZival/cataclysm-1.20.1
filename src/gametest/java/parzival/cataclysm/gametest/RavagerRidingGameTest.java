@@ -106,9 +106,9 @@ public final class RavagerRidingGameTest implements FabricGameTest {
             context.getWorld().spawnEntity(owner);
 
             context.assertTrue(RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar should be accepted");
-            assertSlowness(context, inside.getStatusEffect(StatusEffects.SLOWNESS));
-            assertSlowness(context, boundary.getStatusEffect(StatusEffects.SLOWNESS));
-            assertSlowness(context, stranger.getStatusEffect(StatusEffects.SLOWNESS));
+            assertStun(context, inside.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
+            assertStun(context, boundary.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
+            assertStun(context, stranger.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
             context.assertTrue(inside.getHealth() == 94.0F && boundary.getHealth() == 94.0F,
                     "Roar must deal six damage through the full ten-block radius");
             context.assertTrue(outside.getHealth() == 100.0F && corner.getHealth() == 100.0F,
@@ -118,10 +118,10 @@ public final class RavagerRidingGameTest implements FabricGameTest {
             context.assertTrue(outside.getVelocity().lengthSquared() == 0.0,
                     "Roar must not knock back targets outside its radius");
             close.setVelocity(Vec3d.ZERO);
-            context.assertTrue(!outside.hasStatusEffect(StatusEffects.SLOWNESS), "10.01 blocks is outside the radius");
-            context.assertTrue(!corner.hasStatusEffect(StatusEffects.SLOWNESS), "Range must be spherical, not a bounding cube");
-            context.assertTrue(!owner.hasStatusEffect(StatusEffects.SLOWNESS), "Rider must be excluded from its own roar");
-            context.assertTrue(!ravager.hasStatusEffect(StatusEffects.SLOWNESS), "Mount must be excluded from its own roar");
+            context.assertTrue(!outside.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "10.01 blocks is outside the radius");
+            context.assertTrue(!corner.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Range must be spherical, not a bounding cube");
+            context.assertTrue(!owner.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Rider must be excluded from its own roar");
+            context.assertTrue(!ravager.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Mount must be excluded from its own roar");
             context.assertTrue(!RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar packets must respect cooldown");
 
             // Dismount during the animation: the delayed vanilla roar must not deal a second hit.
@@ -136,8 +136,8 @@ public final class RavagerRidingGameTest implements FabricGameTest {
             context.waitAndRun(23, () -> context.assertTrue(
                     !RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar cooldown must outlast its animation"));
             context.waitAndRun(42, () -> {
-                context.assertTrue(!inside.hasStatusEffect(StatusEffects.SLOWNESS), "Slowness must expire after 40 ticks");
-                context.assertTrue(!stranger.hasStatusEffect(StatusEffects.SLOWNESS), "Player slowness must also expire");
+                context.assertTrue(!inside.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Stun must expire after 40 ticks");
+                context.assertTrue(!stranger.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Player stun must also expire");
                 context.assertTrue(RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar should become available again");
                 owner.stopRiding();
                 owner.discard();
@@ -181,8 +181,8 @@ public final class RavagerRidingGameTest implements FabricGameTest {
         return cow;
     }
 
-    private static void assertSlowness(TestContext context, StatusEffectInstance effect) {
-        context.assertTrue(effect != null && effect.getAmplifier() == 7, "Expected Slowness VIII");
-        context.assertTrue(effect.getDuration() == 40, "Expected exactly two seconds of slowness");
+    private static void assertStun(TestContext context, StatusEffectInstance effect) {
+        context.assertTrue(effect != null && effect.getAmplifier() == 0, "Expected custom Ravager Stun");
+        context.assertTrue(effect.getDuration() == 40, "Expected exactly two seconds of stun");
     }
 }

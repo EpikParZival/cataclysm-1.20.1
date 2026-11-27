@@ -31,13 +31,20 @@ public final class RtsScreen extends Screen {
                 }
             }
         }else if(tab==1){
-            int row=Math.max(21,Math.min(27,(height-124)/5));
+            int half=(panel-24)/2;
+            boolean defensive=RtsClient.snapshot.getBoolean("DefensiveRaid");
+            button((defensive?"":"[Selected] ")+"Attacking Raid",left+10,80,half,()->RtsClient.send(6,null,null,null,0));
+            button((defensive?"[Selected] ":"")+"Defensive Raid",left+14+half,80,half,()->RtsClient.send(6,null,null,null,1));
+            int row=22, rows=Math.max(1,Math.min(5,(height-188)/row));page=Math.min(page,4/rows);
             int[] costs=RtsClient.snapshot.getIntArray("Costs"),population=RtsClient.snapshot.getIntArray("RequiredPopulation");
             for(RaidOption option:RaidOption.values()){
-                int i=option.ordinal(),cost=costs.length==5?costs[i]:option.cost(),pop=population.length==5?population[i]:option.population();
+                int i=option.ordinal();if(i<page*rows||i>=(page+1)*rows)continue;int cost=costs.length==5?costs[i]:option.cost(),pop=population.length==5?population[i]:option.population();
                 String chosen=RtsClient.snapshot.getInt("SelectedRaid")==i?"[Selected] ":"";
-                button(chosen+option.title+"  |  "+cost+" materials  |  "+pop+" population",left+10,83+i*row,panel-20,()->RtsClient.send(5,null,null,null,i));
+                button(chosen+option.title+"  |  "+cost+" materials  |  "+pop+" population",left+10,106+(i-page*rows)*row,panel-20,()->RtsClient.send(5,null,null,null,i));
             }
+            if(page>0)button("Previous",left+10,height-82,90,()->{page--;refresh();});
+            if((page+1)*rows<5)button("Next",left+panel-100,height-82,90,()->{page++;refresh();});
+            button("Stop Raids / Retreat ("+RtsClient.snapshot.getInt("ActiveRaids")+")",left+10,height-58,panel-20,()->RtsClient.send(7,null,null,null,0));
         }else{
             button("Via Selected Area",left+10,82,panel-20,RtsClient::area);
             var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);
@@ -73,7 +80,7 @@ public final class RtsScreen extends Screen {
             }}
         }else if(tab==1){
             int selected=RtsClient.snapshot.getInt("SelectedRaid");int[] waves=RtsClient.snapshot.getIntArray("Waves");
-            context.drawTextWrapped(textRenderer,Text.literal("Blow the Seek horn to summon. Selected army: "+(waves.length==5?waves[selected]:3)+" waves. Free Raid has no requirements."),left+10,height-39,panel-20,0xB6C1CD);
+            context.drawTextWrapped(textRenderer,Text.literal("Blow the Seek horn to summon. Selected army: "+(waves.length==5?waves[selected]:3)+" waves. Free Raid has no requirements."),left+10,height-34,panel-20,0xB6C1CD);
         }else{
             var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);int rows=Math.max(1,(height-166)/24),start=page*rows;
             for(int i=start;i<Math.min(areas.size(),start+rows);i++)context.drawTextWithShadow(textRenderer,"Settlement "+(i+1)+"  |  "+areas.getCompound(i).getInt("Size")+" blocks",left+10,118+(i-start)*24,0xDBE6EE);

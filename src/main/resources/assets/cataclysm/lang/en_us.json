@@ -213,5 +213,6 @@
   "command.cataclysm.sorcery.spar.gone": "The sparring echo fades.",
   "key.cataclysm.ravager_charge": "Ravager Charge",
   "key.cataclysm.rts": "Open Illager Command Table",
-  "category.cataclysm.rts": "Cataclysm: Illager RTS"
+  "category.cataclysm.rts": "Cataclysm: Illager RTS",
+  "effect.cataclysm.ravager_stun": "Ravager Stun"
 }

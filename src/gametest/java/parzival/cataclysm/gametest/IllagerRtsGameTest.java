@@ -196,7 +196,7 @@ public final class IllagerRtsGameTest implements FabricGameTest {
         try{
             RtsBuilders.recruit(world,state,restored);
             var crew=world.getEntitiesByClass(RaiderEntity.class,restored.box().expand(16),e->RtsActors.belongs(e,restored.id));
-            context.assertTrue(crew.size()==6&&restored.workersIssued==6,"Existing big outposts must fill their six-worker roster");
+            context.assertTrue(crew.size()==6&&restored.workersIssued==6,"Existing big outposts must fill their six-worker roster: crew="+crew.size()+" issued="+restored.workersIssued);
             context.assertTrue(restored.placed.get(0)&&restored.placed.cardinality()==1,"Old sequential block progress must migrate safely");
             RtsEngine.tickConstruction(world,state,restored);context.assertTrue(world.getEntitiesByClass(RaiderEntity.class,restored.box().expand(16),e->RtsActors.belongs(e,restored.id)).size()==6,"Loading must not repeatedly duplicate workers");
             crew.get(0).discard();RtsEngine.tickConstruction(world,state,restored);

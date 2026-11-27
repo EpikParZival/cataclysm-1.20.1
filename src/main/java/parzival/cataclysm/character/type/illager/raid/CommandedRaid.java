@@ -7,4 +7,6 @@ import org.jetbrains.annotations.Nullable;
 public interface CommandedRaid {
     @Nullable UUID cataclysm$getCommander();
     void cataclysm$setCommander(UUID commander);
+    boolean cataclysm$isDefensive();
+    void cataclysm$setDefensive(boolean defensive);
 }

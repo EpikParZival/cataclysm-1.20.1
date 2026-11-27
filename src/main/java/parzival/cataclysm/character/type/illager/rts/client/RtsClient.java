@@ -70,7 +70,7 @@ public final class RtsClient {
     public static void send(int action,BlockPos a,BlockPos b,String id,int value){
         if(!ClientPlayNetworking.canSend(RtsNetwork.ACTION))return;var packet=PacketByteBufs.create();packet.writeByte(action);
         if(action==1){packet.writeVarInt(value);packet.writeBlockPos(a);}else if(action==2){packet.writeBlockPos(a);packet.writeBlockPos(b);}
-        else if(action==3||action==4)packet.writeString(id,64);else if(action==5)packet.writeVarInt(value);
+        else if(action==3||action==4)packet.writeString(id,64);else if(action==5||action==6)packet.writeVarInt(value);
         ClientPlayNetworking.send(RtsNetwork.ACTION,packet);
     }
     public static NbtCompound template(BuildingKind kind){for(var e:snapshot.getList("Templates",NbtElement.COMPOUND_TYPE)){var t=(NbtCompound)e;if(t.getInt("Kind")==kind.ordinal())return t;}return new NbtCompound();}

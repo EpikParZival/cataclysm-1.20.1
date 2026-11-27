@@ -65,6 +65,11 @@ public final class RtsActors {
     public static void register(){
         RtsTrades.register();
         RtsJobs.register();
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
+            if(entity.getWorld() instanceof ServerWorld world&&entity instanceof RaiderEntity mob&&role(mob,MILITARY)){
+                var state=RtsState.get(world.getServer());for(var b:state.buildings)if(b.garrison.remove(mob.getUuid()))state.markDirty();
+            }
+        });
         ServerEntityEvents.ENTITY_LOAD.register((entity,world)->{
             if(!(entity instanceof RaiderEntity mob)||!isActor(mob))return;
             mob.setAbleToJoinRaid(false);

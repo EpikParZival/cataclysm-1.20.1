@@ -27,17 +27,19 @@ public final class RavagerCharge {
                         .anyMatch(box -> box.offset(pos).intersects(next));
                 if (!collides) continue;
                 if (rushing && (state.isIn(BlockTags.LOGS) || state.isIn(BlockTags.PLANKS))) wood.add(pos.toImmutable());
-                else return false;
+                else {if(rushing)RavagerImpact.wall(mount,pos,direction);return false;}
             }
             for (BlockPos pos : wood) world.breakBlock(pos, true, mount);
             mount.move(MovementType.SELF, step);
             if (rushing) {
+                RavagerImpact.ground(mount);
                 for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class,
                         mount.getBoundingBox().expand(0.25), e -> e != mount && e.isAlive()
-                                && !e.isSpectator() && !mount.hasPassenger(e))) {
+                                && !e.isSpectator() && !mount.hasPassenger(e)&&RavagerImpact.canHit(mount,e))) {
                     Vec3d side = new Vec3d(direction.z, 0, -direction.x);
                     if (target.getPos().subtract(mount.getPos()).dotProduct(side) < 0) side = side.negate();
                     Vec3d push = side.multiply(1.1).add(direction.multiply(0.4));
+                    if(RavagerImpact.push(mount,target,push))continue;
                     target.setVelocity(push.x, Math.max(target.getVelocity().y, 0.35), push.z);
                     target.velocityModified = true;
                 }

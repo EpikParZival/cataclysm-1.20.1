@@ -17,6 +17,11 @@ public abstract class VictoryCrossbowMixin {
     @Inject(method="shoot(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/projectile/ProjectileEntity;F)V",at=@At("HEAD"),cancellable=true)
     private void cataclysm$shootCelebration(LivingEntity target,ItemStack bow,ProjectileEntity projectile,float spread,CallbackInfo ci){
         PillagerEntity self=(PillagerEntity)(Object)this;
+        parzival.cataclysm.character.type.illager.raid.RaidFireSupport.projectile(self,projectile);
+        if(parzival.cataclysm.character.type.illager.raid.RaidFireSupport.active(self)&&bow.hasNbt()&&bow.getNbt().contains("RaidVolleyAim")){
+            var n=bow.getSubNbt("RaidVolleyAim");var aim=new net.minecraft.util.math.Vec3d(n.getDouble("X"),n.getDouble("Y"),n.getDouble("Z"));
+            parzival.cataclysm.character.type.illager.raid.RaidFireSupport.shootVolley(self,projectile,aim,spread);ci.cancel();return;
+        }
         if(RaidAftermath.active(self)&&target==null&&projectile instanceof FireworkRocketEntity){
             double angle=Math.toRadians(self.getYaw()+spread);
             projectile.setVelocity(-Math.sin(angle)*0.03,1,Math.cos(angle)*0.03,1.6F,0);

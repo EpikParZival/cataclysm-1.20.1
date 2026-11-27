@@ -32,7 +32,9 @@ public abstract class LivingEntityPillagerTargetMixin {
     private void cataclysm$blockRaidTargetingProtected(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self instanceof net.minecraft.entity.mob.VexEntity vex && vex.getOwner() instanceof net.minecraft.entity.raid.RaiderEntity owner
-                && (parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(owner)
+                && (parzival.cataclysm.character.type.illager.raid.RaidOrders.defensive(owner)
+                && !parzival.cataclysm.character.type.illager.raid.RaidOrders.defensiveTarget(owner,target)
+                || parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(owner)
                 || parzival.cataclysm.character.type.illager.rts.RtsActors.isResident(owner)
                 && (!parzival.cataclysm.character.type.illager.rts.RtsActors.canFight(owner)
                 || !parzival.cataclysm.character.type.illager.rts.RtsActors.validThreat(target)))) {

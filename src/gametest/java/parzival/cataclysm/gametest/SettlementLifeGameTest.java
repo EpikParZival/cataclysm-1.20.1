@@ -113,14 +113,14 @@ public final class SettlementLifeGameTest implements FabricGameTest {
         c.runAtEveryTick(()->{if(done[0])return;try{
             loading[0]|=shooter.isUsingItem()&&shooter.getOffHandStack().isOf(Items.FIREWORK_ROCKET);
             loaded[0]|=CrossbowItem.isCharged(shooter.getMainHandStack())&&CrossbowItem.hasProjectile(shooter.getMainHandStack(),Items.FIREWORK_ROCKET)&&shooter.getOffHandStack().isEmpty();
-            if(!w.getEntitiesByType(EntityType.FIREWORK_ROCKET,new Box(p).expand(30),e->true).isEmpty()){
+            if(!fired[0]&&!w.getEntitiesByType(EntityType.FIREWORK_ROCKET,new Box(p).expand(30),e->true).isEmpty()){
                 c.assertTrue(loading[0]&&loaded[0],"Rocket must be visibly loaded into the crossbow before firing");
                 c.assertTrue(!CrossbowItem.isCharged(shooter.getMainHandStack())&&shooter.getMainHandStack().getDamage()>0,"Real firing must clear charge and damage the crossbow");
                 fired[0]=true;campaign.aftermathTicks=RaidAftermath.CELEBRATION;
             }
-            led[0]|=cow.getHoldingEntity()==carrier;walked[0]|=carrier.squaredDistanceTo(start)>36;
+            led[0]|=cow.getHoldingEntity() instanceof RaiderEntity holder&&campaign.procession.contains(holder.getUuid());walked[0]|=carrier.squaredDistanceTo(start)>36;
             if(carrier.isRemoved()){done[0]=true;c.assertTrue(fired[0]&&led[0]&&walked[0]&&cow.isRemoved(),"Illager must attach an actual lead, walk away and disappear with its animal");c.complete();}
-            else if(++ticks[0]>900){done[0]=true;c.throwGameTestException("Victory caravan stalled at "+carrier.getPos()+" led="+led[0]+" elapsed="+campaign.aftermathTicks);}
+            else if(++ticks[0]>900){done[0]=true;c.throwGameTestException("Victory caravan stalled at "+carrier.getPos()+" led="+led[0]+" elapsed="+campaign.aftermathTicks+" stage="+campaign.stage+" cow="+cow.getPos()+" shooter="+shooter.getPos());}
         }catch(RuntimeException ex){done[0]=true;throw ex;}finally{if(done[0]){shooter.discard();carrier.discard();cow.discard();owner.discard();manager.cataclysm$getRaids().remove(raid.getRaidId());set(w,old);}}});
     }
 }

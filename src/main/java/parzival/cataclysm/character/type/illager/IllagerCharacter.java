@@ -70,7 +70,7 @@ public final class IllagerCharacter {
      * True only for Rafiu herself (the player with Rafiu's spellbook equipped).
      */
     private static boolean isAuraOwner(ServerPlayerEntity player) {
-        return CharacterSpellBookAssigner.hasEquippedAssignedBook(player, BOOK_KEY);
+        return IllagerBook.isWearing(player);
     }
 
     /**

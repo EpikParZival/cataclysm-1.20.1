@@ -1267,7 +1267,7 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 | `character.build.domain.piglin.LivingEntityCanTargetMixin` | Blocks mob target acquisition against Ace |
 | `character.type.illager.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
 | `character.type.illager.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
-| `character.type.illager.*` (sixteen more, Rafiu9's, merged 2026-11-12) | The Illager RTS: see its section below and the Mixin Count Summary |
+| `character.type.illager.*` (twenty RTS additions, updated 2026-11-16) | The Illager RTS: see its section below and the Mixin Count Summary |
 | `character.build.power.firedamage.LivingEntityFireDamageMixin` | Applies `FireDamageQuirk` to everyone, then Axel's own fire reduction |
 | `item.GrandOnlyCraftingMixin` | Only Grand can take a Gerolstein helm out of a crafting grid (`Slot.canTakeItems`, which also covers shift-click) |
 | `item.client.BloodsparkShockRenderMixin` | Makes anything in a Bloodspark arc judder on the spot (client, render transform only) |
@@ -1367,6 +1367,67 @@ Seek raid; handing over the book cannot bypass the one-active-Seek-raid limit.
   `/illagerrts population add <amount>`, `/illagerrts timeskip [minutes]`. Time skip advances
   budgets and growth; workers still physically place blocks.
 
+### Raid commands, fire support and ravager impacts (2026-11-16)
+
+Active IntelliJ checkout: `Downloads/cataclysm-1.20.1`, branch `fabric+1.20.1_dev`.
+Pulled `origin` (`EpikParZival/cataclysm-1.20.1`) before editing; starting revision `916c301`.
+Project workflow is recorded in `AGENTS.md`: pull first, work on dev, update this document.
+
+The P-menu Raids tab now has **Attacking Raid**, **Defensive Raid** and
+**Stop Raids / Retreat**. Army tiers and prices remain independent of the stance. The chosen
+stance and each active raid's stance persist across reloads. Small screens paginate the army
+tiers to keep the mode controls and retreat button accessible. The retreat action requires the
+worn Illager book, stops all active commanded raids across dimensions, cancels their rewards
+and further waves, clears dangerous projectiles/vexes/TNT, and sends peaceful surviving troops
+to a shared exit. It does not award victory, celebrate or collect animals. Troops disappear
+only after walking away as a group; a four-minute recovery timeout handles blocked/unloaded
+stragglers. The older administrative `/seekraid stop` command retains its immediate cleanup.
+
+Commanded wave members now use distinct, collision-checked ground positions around their
+spawn location. Normal uncommanded vanilla raids keep vanilla spawning. Defensive troops
+hold position until attacked, share nearby allies' retaliation targets, and engage unprotected
+players entering **12 blocks**. They otherwise ignore villagers and neutral mobs. Creative,
+spectator, current Illager-book wearers and Pillager Plus allies remain protected. Their vexes
+follow the same target rules. Defensive raids never spawn firestarters, bombers or fire support.
+
+An attacking raid's first wave includes **three crossbow fire-support pillagers**, initially
+behind the commander. Their dedicated ranged goal stays about **22–44 blocks** from the village
+and backs off from enemies closer than 18 blocks. They load actual crossbows and fire staggered
+salvos on real ballistic arcs at villagers and exposed flammable building faces/roofs. Burning
+arrows have smoke/flame trails and really ignite valid impact faces. No projectile effects are
+added to ordinary pillagers. Normal mobGriefing, world-border and protected-building/settlement
+checks apply; fire support arrows do not ignite protected allies they collide with.
+
+Firestarters now show a **torch**, wind up, swing their arm and throw a visible torch projectile
+with a larger flame and smoke trail. Fire starts on an eligible impact rather than appearing
+instantly beside the pillager. Bombers retain visible TNT placement and sword fallback. Rendering
+uses existing vanilla projectiles, tracked item/charging states and particles; Lodestone is
+already bundled, and no Dungeons assets or new rendering dependency were imported.
+
+Completed buildings replenish one garrison member per **30 seconds**, up to **4/6/8** for
+Camp/Outpost/Big Outpost. Garrison identities and cooldowns persist, including unloaded members,
+to prevent duplicate troops. Losing the last original template block permanently marks the
+building destroyed and stops its garrison and buffs. Partially damaged buildings remain active.
+Temporarily crooked original blocks still count as intact; unloaded regions are not declared
+destroyed simply because they cannot be inspected.
+
+Ravager charges now reuse **CrookedBlock/CrookedBlockRenderer** for short ground dents and wall
+impact deformation. Logs/planks remain breakable; solid stone still stops the charge. A struck
+player/mob pushed against a nearby wall can receive the existing **Held** control for **40 ticks**,
+with the same jump escape and movement rules as combat parries. Book/Pillager Plus and PvP
+protection apply to player impacts. Terrain dents respect mobGriefing and RTS-protected regions.
+The roar now applies **Ravager Stun** for **40 ticks**, reducing movement speed by **75%** instead
+of applying vanilla Slowness. A client-side expanding pale pressure ring reaches the existing
+10-block radius; stunned targets have a moving dazed halo. The existing animation packet carries
+the ring size, avoiding per-particle network packets; charge windup has a smaller cosmetic ring.
+Damage and knockback from the commanded roar still occur once.
+
+Idle builders now defer eating when standing in a stair lane needed by an assigned colleague,
+so their bread break cannot occupy the narrow route to upper floors.
+
+Client visuals have not yet been manually inspected in a rendered Minecraft session. Headless
+GameTests check game behavior, projectiles, persistence and movement, not artistic quality.
+
 ### Village victory and departure
 
 A Seek raid still starts the village campaign, near villagers with occupied village points
@@ -1383,10 +1444,15 @@ vanilla crossbow charging animation and ammunition loading, then aim upward and 
 `CrossbowItem.shootAll`. The shot consumes the loaded projectile and damages the crossbow.
 A narrowly scoped victory mixin supplies the upward aim without requiring a living target.
 Rockets use dark gray, muted red and pale gray. Up to three ominous banners are placed on clear ground near the
-village center, without replacing blocks or touching protected RTS structures. The remaining
-raiders seek nearby available adult livestock, attach real leads and walk out of the village.
-Existing leads and tamed pets are excluded. Carriers disappear with their attached livestock
-beyond the village radius plus 24 blocks. A two-minute cleanup bounds blocked processions;
+village center, without replacing blocks or touching protected RTS structures. All surviving raiders can collect animals, including horses, cats, pigs, sheep, cows,
+babies and tamed animals. Existing leads and animals currently being ridden are left alone.
+Animals are assigned among carriers, which can lead several animals. A caravan-only follow goal
+prevents tamed cats with an offline owner from repeatedly sitting down. Carriers wait for their
+animals and reattach lost leads; player-held leads remain protected. The procession first
+collects them, then all troops and livestock must rally near the village center before a shared
+departure begins. Troops wait for laggards and use the same exit, rather than dispersing in random
+directions. Carriers disappear together with attached livestock beyond the village radius plus
+24 blocks. A four-minute cleanup bounds blocked processions;
 progress and participants survive reloads. A player taking a lead keeps that animal.
 Summoned vexes and remaining tagged raid TNT are cleared at victory.
 
@@ -1452,7 +1518,7 @@ Use `./gradlew runGameTest remapJar --console=plain` with Java 21. Avoid `clean`
 for local verification: existing deployment finalizers target another installation.
 Tests use an isolated `run/gametest` world; never stop a user's running game.
 
-Integration and portable-book behaviour verified: all **39 Minecraft GameTests passed** with the upgraded dependencies;
+Integration and portable-book behaviour verified: the previous baseline had **39 Minecraft GameTests passed** with the upgraded dependencies;
 `remapJar` succeeded and the release JAR includes RTS and the new upstream systems, without
 test/dev-run classes. Client animation appearance still needs manual visual verification;
 compilation and server-side GameTests do not check it. A separate development client also
@@ -1462,7 +1528,21 @@ The first run in the original project directory timed out in the walking/climbin
 at 29/37 blocks. Failure messages now record worker positions, held items and assignments.
 The subsequent full run passed all 30 tests; treat the earlier timeout as an intermittent
 pathfinding/test-timing issue to investigate if it recurs, not as a proven fixed defect.
-Latest local verification log: `/tmp/cataclysm-jobs-tests.log`.
+Previous verification log: `/tmp/cataclysm-jobs-tests.log`.
+**2026-11-16 verification:** all **47 required Minecraft GameTests passed**, and `remapJar`
+completed successfully in the new IntelliJ checkout. Final log:
+`/tmp/cataclysm-raid-upgrade-verified.log`; report: `build/reports/gametest.xml`.
+The eight new tests cover defensive rules/persistence, separate spawn positions, physical
+retreat, garrison replacement/destruction, real fire-arrow impacts/protected areas, collection
+of all five animal types (including tamed horses/cats) and group muster/departure, kinetic
+wall pins/custom stun movement, and ranged crossbow loading plus multiple arcing volleys.
+Existing roar tests now require Ravager Stun rather than Slowness, and arson tests require a
+real thrown torch and collision ignition. A narrow-stair builder fixture failed intermittently
+during integration; idle workers now defer eating in a colleague's stair route. Both the
+walking/climbing fixture and full vanilla outpost passed the final run; this is not a claim
+that every possible schematic or terrain layout is pathfindable. Visual quality still needs
+manual client inspection. The source changes target `fabric+1.20.1_dev` in
+`EpikParZival/cataclysm-1.20.1`. The verification JAR was built locally.
 The new job test checks walking before employment, exclusive workstation claims, loss of
 untraded jobs, profession locking, real worksite restocking and NBT persistence. The combat
 test verifies pillager, vindicator, evoker and illusioner target acquisition, movement and
@@ -5830,7 +5910,7 @@ left it at 163, both ways.
 | Villager farming | 5 | 0 | 5 |
 | Dreamscapes (the stash in the player file, a visit's changes and no weather, still fluids, still falling blocks, no random ticks; a scene's sky) | 5 | 1 | 6 |
 | Misc / compat / fixes (incl. Incapacitated, Discord-MC-Chat and Graves disguise compat, trinket slot numbering) | 10 | 7 | 17 |
-| Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; client: the ravager rider's input, the RTS input, builders eating) | 13 | 3 | 16 |
+| Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; fire arrows, thrown torches and caravan-animal following; client: the ravager rider's input, the RTS input, builders eating) | 17 | 3 | 20 |
 | **Total** | **99** | **64** | **163** |
 
 **A mixin that is not listed in the json is completely silent.** `LivingEntityRendererMorphMixin` was

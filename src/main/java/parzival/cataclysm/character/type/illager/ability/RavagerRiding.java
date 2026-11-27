@@ -35,12 +35,13 @@ public final class RavagerRiding {
     public static final byte CHARGE = 2;
     public static final double ROAR_RADIUS = 10.0;
     public static final int ROAR_DURATION = 40;
-    public static final int SLOWNESS_AMPLIFIER = 7; // Minecraft uses zero-based effect levels.
+
     private static final double BITE_REACH = 4.0;
 
     private RavagerRiding() {}
 
     public static void register() {
+        RavagerStun.register();RavagerImpact.register();
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!(entity instanceof RavagerEntity ravager) || hand != Hand.MAIN_HAND
                     || player.isSneaking() || player.hasVehicle() || ravager.hasPassengers()
@@ -109,6 +110,7 @@ public final class RavagerRiding {
             if (!ServerPlayNetworking.canSend(viewer, ROAR_ANIMATION_PACKET)) continue;
             PacketByteBuf packet = PacketByteBufs.create();
             packet.writeVarInt(ravager.getId());
+            packet.writeFloat(((RavagerMountControl)ravager).cataclysm$isCharging()?3.0F:(float)ROAR_RADIUS);
             ServerPlayNetworking.send(viewer, ROAR_ANIMATION_PACKET, packet);
         }
     }
@@ -118,8 +120,7 @@ public final class RavagerRiding {
                 ravager.getBoundingBox().expand(ROAR_RADIUS), target -> target.isAlive()
                         && !target.isSpectator() && target != rider && target != ravager
                         && target.squaredDistanceTo(ravager) <= ROAR_RADIUS * ROAR_RADIUS)) {
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,
-                    ROAR_DURATION, SLOWNESS_AMPLIFIER), rider);
+            target.addStatusEffect(new StatusEffectInstance(RavagerStun.EFFECT,ROAR_DURATION,0,false,false,true),rider);
             if (target instanceof PlayerEntity other
                     && (!rider.getServer().isPvpEnabled() || !rider.shouldDamagePlayer(other))) continue;
             target.damage(ravager.getDamageSources().mobAttack(ravager), 6.0F);

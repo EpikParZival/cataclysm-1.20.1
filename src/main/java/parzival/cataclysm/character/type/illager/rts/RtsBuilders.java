@@ -199,6 +199,14 @@ public final class RtsBuilders {
             worker.clearActiveItem();worker.getNavigation().stop();resting=false;restTarget=null;lastLook=null;
         }
         private void eat() {
+            // An idle builder must not eat in the narrow stair lane needed by an assigned colleague.
+            if(job!=null&&!job.complete&&job.assignments.values().stream().anyMatch(id->!id.equals(worker.getUuid()))){
+                for(BlockPos nearby:BlockPos.iterate(worker.getBlockPos().add(-1,-1,-1),worker.getBlockPos().add(1,1,1))){
+                    if(worker.getWorld().getBlockState(nearby).getBlock() instanceof net.minecraft.block.StairsBlock){
+                        nextMeal=restTicks+40;worker.clearActiveItem();worker.equipStack(EquipmentSlot.MAINHAND,new ItemStack(net.minecraft.item.Items.BREAD));return;
+                    }
+                }
+            }
             worker.getNavigation().stop();restTarget=null;route=null;
             worker.equipStack(EquipmentSlot.MAINHAND,new ItemStack(net.minecraft.item.Items.BREAD));
             worker.setCurrentHand(Hand.MAIN_HAND);

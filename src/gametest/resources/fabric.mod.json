@@ -14,7 +14,8 @@
       "parzival.cataclysm.gametest.IllagerRtsGameTest",
       "parzival.cataclysm.gametest.IllagerBookGameTest",
       "parzival.cataclysm.gametest.SettlementLifeGameTest",
-      "parzival.cataclysm.gametest.IllagerJobsCombatGameTest"
+      "parzival.cataclysm.gametest.IllagerJobsCombatGameTest",
+      "parzival.cataclysm.gametest.RaidOrdersGameTest"
     ]
   }
 }

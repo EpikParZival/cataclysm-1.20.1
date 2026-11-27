@@ -25,6 +25,8 @@ public abstract class SeekRaiderGoalsMixin extends PatrolEntity {
         goalSelector.add(0, new RaidTntEscapeGoal(self));
         goalSelector.add(1, new RaidSabotageGoal(self));
         goalSelector.add(2, new SpecialistMeleeGoal(self));
+        goalSelector.add(1,new parzival.cataclysm.character.type.illager.raid.RaidOrders.Hold(self));
+        goalSelector.add(2,new parzival.cataclysm.character.type.illager.raid.RaidFireSupport.Volley(self));
         goalSelector.add(2, new SeekRaidAdvanceGoal(self));
         targetSelector.add(0, new parzival.cataclysm.character.type.illager.rts.RtsActors.Target(self));
         goalSelector.add(0, new parzival.cataclysm.character.type.illager.rts.RtsActors.Flee(self));

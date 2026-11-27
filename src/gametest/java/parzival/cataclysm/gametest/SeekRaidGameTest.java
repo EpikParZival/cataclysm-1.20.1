@@ -150,13 +150,16 @@ public final class SeekRaidGameTest implements FabricGameTest {
         fireGoal = new RaidSabotageGoal(arsonist);
         context.assertTrue(fireGoal.canStart(), "Reachable wooden construction must be found");
         fireGoal.start();
-        context.assertTrue(arsonist.getMainHandStack().isOf(Items.FLINT_AND_STEEL), "Arsonist must visibly hold flint and steel");
+        context.assertTrue(arsonist.getMainHandStack().isOf(Items.TORCH), "Arsonist must visibly hold a torch");
         for (int i = 0; i < 31; i++) fireGoal.tick();
+        var torches=world.getEntitiesByType(EntityType.SNOWBALL,new Box(center).expand(10),e->e.getCommandTags().contains(RaidFireProjectiles.TORCH));
+        context.assertTrue(torches.size()==1&&torches.get(0).getStack().isOf(Items.TORCH),"Pyromaniac must throw a real visible torch");
+        for(int step=0;step<40;step++)for(var torch:torches)if(!torch.isRemoved())torch.tick();
         boolean lit = false;
         for (BlockPos pos : BlockPos.iterate(center.add(-3, -1, -3), center.add(4, 2, 3))) {
             if (world.getBlockState(pos).isOf(Blocks.FIRE)) { lit = true; world.setBlockState(pos, Blocks.AIR.getDefaultState()); }
         }
-        context.assertTrue(lit, "Arsonist must actually place fire beside the building");
+        context.assertTrue(lit, "Thrown torch must ignite the building on collision");
         fireGoal.stop();
         context.assertTrue(arsonist.getMainHandStack().isOf(Items.IRON_SWORD), "Arsonist returns to sword after ignition");
         arsonist.discard();
@@ -370,7 +373,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
             victim.setHealth(100); victim.setAiDisabled(true); victim.setPersistent(); world.spawnEntity(victim);
             bomb.setVelocity(Vec3d.ZERO); bomb.setNoGravity(true); bomb.setFuse(1); world.spawnEntity(bomb);
             bomb.tick();
-            context.assertTrue(bomb.isRemoved() && victim.getHealth() < 100, "Both TNT variants must still explode and deal normal blast damage");
+            context.assertTrue(bomb.isRemoved() && victim.getHealth() < 100, "Both TNT variants must still explode and deal normal blast damage: tagged="+pillagerPlaced+" removed="+bomb.isRemoved()+" health="+victim.getHealth()+" protected="+parzival.cataclysm.character.type.illager.rts.RtsProtection.protects(victim));
             context.assertTrue(!world.getBlockState(center.north()).isOf(Blocks.DIRT), "Fiery TNT must retain normal block destruction");
             int fires = 0;
             for (BlockPos pos : BlockPos.iterate(center.add(-7, 0, -7), center.add(7, 4, 7))) {

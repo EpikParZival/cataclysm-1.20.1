@@ -78,7 +78,8 @@ public final class RtsVillageRewards {
     }
     public static void tick(MinecraftServer server,RtsState state){
         for(var c:state.campaigns){
-            if(c.rewarded){RaidAftermath.tick(server,c);continue;}
+            if(c.processionStarted){RaidAftermath.tick(server,c);continue;}
+            if(c.rewarded)continue;
             if(c.stopped)continue;ServerWorld world=RtsEngine.world(server,c.dimension);if(world==null)continue;
             Raid raid=world.getRaidManager().getRaid(c.raidId);if(raid==null||raid.hasStopped()){c.stopped=true;state.markDirty();continue;}
             boolean loaded=true;

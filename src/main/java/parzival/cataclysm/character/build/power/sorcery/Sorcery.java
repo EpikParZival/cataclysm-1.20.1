@@ -2218,6 +2218,11 @@ public final class Sorcery implements CharacterPower {
      * Held by a parry: rooted where they stand for up to {@code ticks}, free to look round and to fight
      * back, unable to move; five jumps break it.
      */
+    /** Shared rooted hold for a physical wall impact; same movement rules and jump escape as parries. */
+    public static void holdFromImpact(LivingEntity target, ServerPlayerEntity by, int ticks) {
+        if(!target.getWorld().isClient)hold(target,by,Math.max(1,Math.min(ticks,100)));
+    }
+
     private static void hold(LivingEntity target, ServerPlayerEntity by, int ticks) {
         hold(target, by, ticks, paletteOf(by));
     }

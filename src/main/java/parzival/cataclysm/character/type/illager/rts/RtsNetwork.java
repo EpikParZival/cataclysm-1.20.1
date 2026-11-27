@@ -25,6 +25,8 @@ public final class RtsNetwork {
             if(action==1) {int kind=buf.readVarInt();BlockPos pos=buf.readBlockPos();server.execute(()->{if(kind>=0&&kind<3)RtsEngine.build(player,BuildingKind.values()[kind],pos);});}
             else if(action==2) {BlockPos a=buf.readBlockPos(),b=buf.readBlockPos();server.execute(()->RtsEngine.selectArea(player,a,b));}
             else if(action==3||action==4) {String id=buf.readString(64);server.execute(()->{if(action==3)RtsEngine.removeArea(player,id);else RtsEngine.cancelBuild(player,id);});}
+            else if(action==6){int mode=buf.readVarInt();server.execute(()->{if(!RtsEngine.authorized(player)||mode<0||mode>1)return;var state=RtsState.get(server);state.defensiveRaid=mode==1;state.markDirty();sync(player);});}
+            else if(action==7){server.execute(()->{if(RtsEngine.authorized(player))parzival.cataclysm.character.type.illager.raid.RaidOrders.retreat(player);});}
             else if(action==5) {int option=buf.readVarInt();server.execute(()->{
                 if(!RtsEngine.authorized(player)||option<0||option>=5)return;
                 var state=RtsState.get(server);state.selectedRaid=RaidOption.values()[option];state.markDirty();
@@ -59,6 +61,7 @@ public final class RtsNetwork {
         if(!RtsEngine.authorized(player)||!ServerPlayNetworking.canSend(player,SNAPSHOT))return;
         var state=RtsState.get(player.getServer());RtsDefaults.ensure(player.getServerWorld(),state);
         NbtCompound n=new NbtCompound();n.putInt("Materials",state.materials);n.putInt("Population",state.population());n.putInt("Kills",state.villagerKills);
+        n.putBoolean("DefensiveRaid",state.defensiveRaid);n.putInt("ActiveRaids",parzival.cataclysm.character.type.illager.raid.RaidOrders.activeCount(player.getServer()));
         n.putInt("SelectedRaid",state.selectedRaid.ordinal());n.putIntArray("Costs",RtsConfig.INSTANCE.raidCosts);n.putIntArray("RequiredPopulation",RtsConfig.INSTANCE.raidPopulation);
         int[] waves=new int[5];for(int i=0;i<5;i++)waves[i]=RtsArmy.waves(i,state.population())+(i==4?1:0);
         n.putIntArray("Waves",waves);n.putInt("Radius",RtsConfig.INSTANCE.effectRadius);
@@ -69,7 +72,7 @@ public final class RtsNetwork {
         }n.put("Templates",templates);
         NbtList jobs=new NbtList(),areas=new NbtList();
         for(var b:state.buildings){NbtCompound e=new NbtCompound();e.putString("Id",b.id);e.putString("Title",b.kind.title);e.putInt("Work",b.workTicks);
-            e.putInt("Duration",b.kind.ticks());e.putBoolean("Complete",b.complete);e.putBoolean("Blocked",b.blocked);e.putInt("Speed",RtsEngine.buildSpeed(state,b));jobs.add(e);}
+            e.putBoolean("Destroyed",b.destroyed);e.putInt("Duration",b.kind.ticks());e.putBoolean("Complete",b.complete);e.putBoolean("Blocked",b.blocked);e.putInt("Speed",RtsEngine.buildSpeed(state,b));jobs.add(e);}
         for(var a:state.areas){NbtCompound e=new NbtCompound();e.putString("Id",a.id);e.putInt("Size",(int)a.size());e.putLong("Alarm",a.alarmUntil);areas.add(e);}
         n.put("Buildings",jobs);n.put("Areas",areas);var packet=PacketByteBufs.create();packet.writeNbt(n);ServerPlayNetworking.send(player,SNAPSHOT,packet);
     }

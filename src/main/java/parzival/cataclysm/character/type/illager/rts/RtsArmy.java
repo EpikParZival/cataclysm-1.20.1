@@ -30,7 +30,7 @@ public final class RtsArmy {
         state.materials-=option.cost();state.markDirty();
         ((ArmyRaid)raid).cataclysm$configureArmy(option.ordinal(),population);
         if(option==RaidOption.KINGS)raid.setBadOmenLevel(2);
-        RtsVillageRewards.start(player.getServerWorld(),raid);RtsNetwork.sync(player);
+        if(!((parzival.cataclysm.character.type.illager.raid.CommandedRaid)raid).cataclysm$isDefensive())RtsVillageRewards.start(player.getServerWorld(),raid);RtsNetwork.sync(player);
     }
     public static int count(Raid raid,int normal){
         var army=(ArmyRaid)raid;int option=army.cataclysm$armyOption();
