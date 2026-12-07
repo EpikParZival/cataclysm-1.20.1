@@ -52,6 +52,13 @@ public final class KjentaCharacter {
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
                 .overlay(ChaosGodDomain.INSTANCE)
+                // From another universe; her pantheon is not decided.
+                .lineage(new parzival.cataclysm.character.build.lineage.Lineage(null,
+                        parzival.cataclysm.character.build.lineage.Lineage.Origin.OTHER_UNIVERSE, "not decided"))
+                .standing(parzival.cataclysm.character.build.lineage.Standing.GOD)
+                .essence(parzival.cataclysm.character.build.essence.Essence.of(
+                        parzival.cataclysm.character.build.essence.Essence.Kind.DIVINE,
+                        parzival.cataclysm.character.build.essence.Essence.Level.MANIFESTED))
                 .power(GodStrengthPower.INSTANCE)
                 .power(SorceryPower.INSTANCE)
                 .power(TelekinesisPower.INSTANCE)

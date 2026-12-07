@@ -2623,6 +2623,8 @@ public final class SorceryVisuals {
         float swelling = clash.overloaded(tickDelta);
         // Swelling, and in its breath drawn in on itself, before it goes off.
         float grow = (1.0F + 2.6F * swelling * swelling + 0.12F * Math.max(0, members.length - 2)) * (1.0F - 0.65F * clash.breath(tickDelta));
+        // A beam of one's own (a clash of one, 2026-12-06): only where it strikes, a smaller light.
+        if (clash.members.length < 2) grow *= 0.4F;
         float swell = (0.85F + 0.15F * MathHelper.sin(time * (1.9F + 7.0F * swelling)) + 0.1F * noise(seed, roll)) * grow;
         // Swelling, the crystal growing in it holds the light: its white heart stays small enough to see it by.
         float held = 1.0F / (1.0F + 1.8F * swelling);

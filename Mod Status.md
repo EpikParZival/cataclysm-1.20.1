@@ -28,8 +28,8 @@ it and leave the original standing.
 |---|---|
 | Character spell books and abilities | Built. **The registry is in its testing block — see Open** |
 | Hotbar powers (Shapeshift for Parzival and Kjenta, Kjenta's Chaos Morph, Grand's Scorched Earth) | Built |
-| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing reads a build yet. Builds, and a dev server starts with every common mixin; the client not yet launched |
-| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played |
+| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing reads a build yet. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet |
+| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played |
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
@@ -44,6 +44,19 @@ it and leave the original standing.
 | Dreamscapes (`dreamscape/`): the framework, and #2 Berlin street with its two moons | Built 2026-10-29 and verified headless on the dev server (the build, the stash round trip, the reset, death, leaving); the sky seen in a dev client, plain and under Complementary Reimagined, with and without Astrocraft; no random ticks or weather in dream worlds; **not yet played** |
 
 ### Open — needs a decision or work
+
+- **The twentieth round's choices to confirm** (2026-12-06, made while building; see the round): parrying a beam
+  into a clash needs no levels (the parrier is only weaker in it for having fewer); a clash, once made, still costs
+  `clashCostPerSecond` in points rather than the beam's drain of levels; the firework now comes when Z (or X) is let
+  go of, a tap's worth later, so that holding both can become the beam; the beam's numbers (100 levels, 5 a second,
+  5 damage every half second) are a first guess.
+
+- **Levels as strength reach only Sorcery so far** (2026-12-06): `PowerStrength` is read by Sorcery alone.
+  Telekinesis, Scorched Earth and the other powers are to follow.
+
+- **Grand still has `GodAbility`'s set in play** (2026-12-06): his build says hero, War, no god strength, his
+  toughness being the divine essence in Mhór's old body; until essence gives a body its toughness itself, the
+  hidden Resistance, Strength, half magic damage and kinetic death protection stay his through `GodAbility`.
 
 - **Telekinesis's blocks wait for Sable** (2026-11-06): lifting blocks "still feels very wonky"; the user is
   backporting Sable and means to build block telekinesis on it once that is done. Until then `liftBlocks` is off
@@ -1017,6 +1030,7 @@ Each of these cost at least one full round of work, and each applies well beyond
 
 | Rule | Learned on |
 |---|---|
+| **All work happens on `fabric+1.20.1_dev`. Never create a branch** (the user's rule, 2026-12-07) | The twentieth round was built on a new branch, `character-rewrite`; it was moved back onto `fabric+1.20.1_dev` and the branch deleted |
 | **A borrowed item is never written into the wearer's real inventory, and a slot that is written as well as read cannot be lied to on the server.** | The off-hand override going common: one press of F duplicated a borrowed item and destroyed a real one, in survival |
 | **A name is not an identity: resolve a profile by UUID unless the name really is a Mojang username** | `SkullBlockEntity.loadProperties` resolves names, so a character face looked up by character name dressed every character in a stranger's skin |
 | **No write may be decided by a borrowed read** — a slot that stays borrowed needs every read-then-write path pointed at the real item | Armour "written through `equipStack`" was called safe; right-clicking an elytra read the borrowed chestplate first and deleted two real items on the live server |
@@ -1105,7 +1119,7 @@ behaviour later. What already does what one describes keeps doing it itself, swi
 |---|---|---|---|---|---|
 | Parzival | Wolf | Mischief God | God strength, Sorcery, Telekinesis, Morphing, Illusion, Invisibility, Teleportation, Theft, Hexing, Conjuration, Pocket space | Swimming, lacking | Perfectionism |
 | Kjenta | not decided | Chaos God | God strength, Sorcery, Telekinesis, Morphing | | |
-| Grand | not decided | War God | God strength, Scorched Earth | Swimming, exceptional | Cancer |
+| Grand | not decided | War (was War God) | Scorched Earth (god strength taken off, 2026-12-06) | Swimming, exceptional | Cancer |
 | Katya | not decided | | | | Tanker |
 | Ace | Piglin | Wither | | | |
 | Axel | not decided | Mage | Fire damage, Ice protection | | |
@@ -1195,6 +1209,31 @@ What moved, for older notes and commits that name the old packages:
   commit with no warning but an ignored colour in the IDE.
 - Mixins: none new, none removed (still 163 both ways); the mixin configs' entries follow the moves.
 
+### Lineage, standing and essence (2026-12-06, user's request: "code structure first")
+
+The rewrite of the character system starts with the structure, before the character sheets, which are to be written
+from it. Still descriptive only: nothing reads any of it for gameplay yet.
+
+- **`character/build/lineage/`**: `Lineage`, a record of the pantheon a character's line goes back to (`GREEK`,
+  `NORSE`, `EGYPTIAN`, `IRISH`, or none), where they were born (`TERRA`, `OTHERWORLD`, `OTHER_UNIVERSE`) and the line
+  in words; and `Standing`, what their pantheon's myths would call them (`MORTAL`, `HERO`, `GOD`). Canon: where a
+  pantheon's own myths have a rule (who can become a god, whether a gift can be taken back), it wins over RL's
+  general rules.
+- **`character/build/essence/`**: `Essence`, a record of a kind (`ARCANE`, `DIVINE`), how far it has come (`TRACE`,
+  below manifesting; `MANIFESTED`, at `MANIFESTS_AT` 100 or past it; `FAR_PAST`) and the inherited `Aptitude` (how
+  easily it grows), undecided everywhere for now. The canon behind it is in the class's notes: in the body and the
+  blood, trained like a muscle, a domain waking up with it, children inheriting only how easily it grows.
+- **`CharacterBuild`**: `lineage()`, `standing()`, `essences()` and `essence(kind)`; the builder's `lineage`,
+  `standing` and `essence` (one of each kind).
+- **War, not War God**: `domain/wargod/WarGodDomain` is now `domain/war/WarDomain` (`cataclysm:domain/war`,
+  "War"): a domain is shared, not a title, and Grand, who has it, is a hero.
+- **The builds**: Grand, War, Greek, born on Terra, "Mhór's father's family, far down the line, with a trace of
+  Zeus's blood", a hero, divine essence far past manifesting, and no god strength (his strength and toughness are
+  the essence in Mhór's old body; see Open). Parzival, Norse, Terra, "Loki's line", a god, divine essence
+  manifested. Kjenta, from another universe, pantheon not decided, a god, divine essence manifested. Axel and Valtr,
+  arcane essence manifested (a mage's domain wakes up with it). The rest undecided.
+- Mixins: none new.
+
 ## Character Spell Book System
 
 Each real-world player has a hardcoded UUID mapped to one or more named "characters" (e.g. `parzival`, `rafiu`, `ace`). When that player joins the server, the system automatically forces their **active** character's spell book into their Trinkets `charm/spell_book` slot and keeps it there permanently.
@@ -1229,7 +1268,7 @@ Each book is one of Spell Engine's trinket spell books (`SpellBookTrinketItem`),
 | Character | Book Key | Abilities |
 |---|---|---|
 | Parzival | `parzival` | The god set (`GodAbility`: hidden Resistance I + Strength I, 50% magic reduction, fall/kinetic death protection) + swimming disability. Carries **Sorcery** on the first hotbar slot, **Telekinesis** on the second and **Shapeshift** on the last — the whole Morph System below. Item: the Maligold Scythe (an Arsenal `ScytheItem`). A Cursed Phoenix status effect is registered under his package |
-| Grand (WarGod) | `grand` | The god set (`GodAbility`); swims ~200% faster (hidden Dolphin's Grace, `SwiftSwimming`); **cancer attacks** (`CancerAttack`) — 1%/10s roll → crippling Slowness + Nausea for 3–7 s plus **3–8 armour-ignoring cough hits** (~1.5 hearts each); the fit always **opens on a cough** and the rest have random timing. Each cough plays a stylised hack/spit and sprays black gunk (`BlackSludgeParticle`) out of the mouth — it arcs under gravity, inherits his motion, rests on the ground and floats on water. Anything caught in the forward spray cone (range 5, line of sight) is **blinded for 6 s**. Per-life (cleared on respawn). Effects are hidden; Wither is cosmetic only (black hearts, damage cancelled) so a lethal fit reads as cancer, not withering. **Scorched Earth** ultimate (below). **Gerolstein helms**, which only Grand can take out of a crafting grid (`GrandOnlyCraftingMixin`). Item: Spear of Divinity (an Arsenal `AnchorbladeItem`). Shares a UUID with Katya and is the default of the two |
+| Grand (War, a hero) | `grand` | The god set (`GodAbility`); swims ~200% faster (hidden Dolphin's Grace, `SwiftSwimming`); **cancer attacks** (`CancerAttack`) — 1%/10s roll → crippling Slowness + Nausea for 3–7 s plus **3–8 armour-ignoring cough hits** (~1.5 hearts each); the fit always **opens on a cough** and the rest have random timing. Each cough plays a stylised hack/spit and sprays black gunk (`BlackSludgeParticle`) out of the mouth — it arcs under gravity, inherits his motion, rests on the ground and floats on water. Anything caught in the forward spray cone (range 5, line of sight) is **blinded for 6 s**. Per-life (cleared on respawn). Effects are hidden; Wither is cosmetic only (black hearts, damage cancelled) so a lethal fit reads as cancer, not withering. **Scorched Earth** ultimate (below). **Gerolstein helms**, which only Grand can take out of a crafting grid (`GrandOnlyCraftingMixin`). Item: Spear of Divinity (an Arsenal `AnchorbladeItem`). Shares a UUID with Katya and is the default of the two |
 | Rafiu | `rafiu` | Pillager Aura (villager/golem/mob pacification), Pillager Plus member registry, trade surcharge, Bad Omen immunity. **Pillager King** (below): raid horns and royal raids, immune to raider damage, raiders within 32 blocks pacified |
 | Ace | `ace` | Fire/lava immunity, Wither immunity, Piglin Aura (pacifies piglins, brutes, hoglins, blazes, magma cubes, ghasts and every undead short of the Wither), Nether-only hidden Strength II + Resistance II + Regeneration II |
 | Katya | `katya` | Tanker: permanent hidden Resistance I + Slowness I. Shares a UUID with Grand |
@@ -1248,7 +1287,7 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 - **Tick-based** abilities (status effects, freeze clearing) are applied in `tick()` which `CharacterSpellBookAssigner` calls every tick per active player.
 - **"Magic damage" definition is shared** (`character.damage.MagicDamage` — a damage *classification* helper, not an ability, which is why it lives in its own `damage` package rather than under `ability`): vanilla `minecraft:magic` + `minecraft:indirect_magic` plus anything tagged `c:is_magic` (covers Malum's `malum:voodoo` staff bolts and other modded magic).
 - **Magic damage modification** (Parzival, Kjenta, 50% reduction) and **fire damage modification** (the global `FireDamageQuirk` and Axel's own reduction) cannot be done via Fabric's `ALLOW_DAMAGE` event (it only returns boolean). These use mixins into `LivingEntity.modifyAppliedDamage()` at `@At("RETURN")`, reading and overwriting `cir.getReturnValue()`. Multiple such mixins compose correctly since each reads the prior mixin's output.
-- **Shared god power set** (`character.build.power.godstrength.GodAbility`): the bundle carried by every divine character — permanent hidden Resistance I + Strength I, −50% magic damage, and kinetic death protection — behind a single OR-combined "is a god" predicate. Each god's `*Character` class calls `GodAbility.register(::isOwner)` and `GodAbility.tick(player)`; **Parzival, Kjenta, and Grand (WarGod)** use it. This replaced three near-duplicate per-character classes (`Effects` × 2, `MagicDamageReduction` × 2) and folded in the former standalone `KineticDeathProtection`, so a new god is one `register`/`tick` pair rather than a copied file.
+- **Shared god power set** (`character.build.power.godstrength.GodAbility`): the bundle carried by every divine character — permanent hidden Resistance I + Strength I, −50% magic damage, and kinetic death protection — behind a single OR-combined "is a god" predicate. Each god's `*Character` class calls `GodAbility.register(::isOwner)` and `GodAbility.tick(player)`; **Parzival, Kjenta, and Grand** use it (Grand a hero, not a god, since 2026-12-06: see the build system). This replaced three near-duplicate per-character classes (`Effects` × 2, `MagicDamageReduction` × 2) and folded in the former standalone `KineticDeathProtection`, so a new god is one `register`/`tick` pair rather than a copied file.
 - **Kinetic death protection** (part of `GodAbility`): fall/fly-into-wall damage is clamped so it leaves the player at half a heart unless they were already at (or below) half a heart — then it kills.
 - **Mob targeting block** (Ace's Piglin Aura) uses a mixin into `LivingEntity.canTarget()` at `@At("HEAD")` to prevent acquisition at the root. Brain-driven mobs (Piglins, Hoglins) also need their `Brain` memory `ATTACK_TARGET` cleared separately since they use it independently of `MobEntity.getTarget()`.
 - **Hidden status effects** use the 6-arg constructor: `StatusEffectInstance(effect, duration, amplifier, true, false, false)` — ambient=true removes particles, showIcon=false hides the HUD icon. Effects are refreshed via threshold check (reapply when remaining duration drops below 5s / 100 ticks).
@@ -1740,6 +1779,7 @@ that uses the click goes first; the beam duel is in.
 |---|---|
 | hold X | a bolt **in the hand** (a small spinning cube at the fingertips, the arm crackling) while X is down; **thrown when X is let go**, with an arm swing everyone sees. Thrown with the view still it is slow (1.1 blocks a tick); thrown while swinging the view, faster (up to 3.6), harder (up to x1.75) and carrying what it hits along its flight. It **shrinks as it flies until it is gone**, doing less the further it went (down to 40%) |
 | middle mouse or the wheel, holding a bolt | **charges it**: middle mouse while held, two seconds for the whole way, staying the size it got to when let go of; the wheel up or down an eighth a notch (either, since the fourteenth round) |
+| X and Z held together | **the beam** (twentieth round, 2026-12-06): charged from the bolt in the hand, or at once as a long chain's finisher; 100 levels to start, drained while out; Z puts it out. Crossing another beam, reaching a clash or parried, it clashes. Since then, stun blasts no longer make or join a clash |
 | Z | a **stun blast**: no charge, three seconds between them, small and fired with a little spread. What it hits is **paralysed** for 1.5 s: no walking, jumping or looking round, sliding on as if on ice, **its limbs locked** as it was struck; 1 damage. **Two stun blasts fired within 1.5 s of each other that meet in the air become a clash**; a stun blast thrown into a clash **joins its caster to it** |
 | X or left-click, in a clash | **strikes** (left-click does nothing else there: no attack, no swing): circles come up round the crosshair, a ring closing on each; X as the ring meets it shoves the meeting point the way you look: perfect, good, just in time, missed (a miss jolts it back at you) |
 | the view, in a clash | **heavy**: the mouse only pushes it, it glides and slows, the beam pulls it back towards the meeting point, and hauling it out away from the point gets harder the further out it is. **The tug**: each beam pushes the point on along its line as hard as it is straight; each aim drags it sideways (the shorter beam harder); out of line, the shorter beam bends more and gives way. So with the point on their side, haul your view out to one side (PULL AWAY); on yours, haul it back the other way into line (PULL BACK). Chevrons at the crosshair show which way |
@@ -3000,6 +3040,58 @@ them, like it's not really the object itself, but the aura of the entity you're 
   into `getFovMultiplier` as it goes into vanilla's last step, so the "FOV effects" setting scales it as it does the
   game's own; not at a return, for the reason written there (Camera Utils).
 - **Mixins**: none new.
+
+### Twentieth round (2026-12-06, user's requests): the beam of one's own, levels as strength, clashes of beams
+
+Asked for: another way to the beam than a clash, and a hard one: X and Z held together to charge it ("you can let go
+of the buttons, pressing z still cancels it"), and also as the finisher of a long chain; "needs 100 levels instead,
+then drain. it can go down to zero. the lower your levels the weaker your powers are"; a beam parried becomes a beam
+clash, without charging one of your own; X and Z join a clash, up to four, and "a 5th makes it go wrong"; "people from
+outside shouldn't be able to touch you during such a duel"; Z only the stun blast. Built the same day and
+compile-checked outside Gradle (javac against the project's classpath); not run in a client.
+
+- **The keys** (`Sorcery.beamKeys`, `fireworkNow`): X holds a bolt as before. Z with it no longer throws the firework
+  at once: either key let go of within `beamTapTicks` (6), and it is the firework as before, a tap's worth later; both
+  held on past that, and the bolt in the hand becomes the beam's charge, `beamChargeTicks` (40) long, the bolt
+  swelling, the caster all but rooted (`beamChargeSlow` 0.9), a beacon and the warden's charge rising. Either key let
+  go of, a hit taken, a stun or a burnout breaks the charge: a fizzle, and that bolt is gone. Z first and X after
+  works too (its stun blast has gone by then). With a chain of `beamChainLinks` (10) or more going, the beam comes out
+  at once with no charge: the chain's finisher.
+- **What it costs**: `beamLevels` (100) levels to start (none in creative). Short of them, a fizzle and "The beam takes
+  100 levels" over the hotbar, and the bolt stays in the hand. Out, it drains `beamLevelsPerSecond` (5) levels a
+  second at what a level is worth where you are (`drainLevels`), so a hundred last twenty seconds, weaker as they go;
+  at nothing it goes out and you burn out. Never paid in hunger or health.
+- **The beam** (`startBeam`, `beamStep`): a clash of one (`Clash.solo`), its point the beam's tip, so every client
+  draws it as a clash's beam already is (with a smaller light where it strikes, `SorceryVisuals.clashLight` 0.4 the
+  size). It reaches out `beamReachPerTick` (4) blocks a tick up to `beamRange` (40), to the first block or living
+  thing in its way, its tip a moment behind the aim (`beamFollow` 0.6). Every `beamHitTicks` (10) it hurts what it is
+  on, `beamDamage` 5 as `cataclysm:sorcery` (through `amplify`, so the chain and your levels count, and each hit is a
+  link, `MOVE_BEAM`), and pushes it along (`beamPush` 0.25). Once out, the keys can be let go of; Z pressed again puts
+  it out (`breakOff`). It is aimed freely: the heavy view, the slick ground and the drag are a clash's only
+  (`SorceryClient.look`, `slip`, `feel`, a steady shake instead). You are slowed as in a clash (`beamSlow`), and
+  nothing else of Sorcery casts while it is out.
+- **Clashes are made of beams** (`meets`, `parriedInto`): two beams passing within `beamClashDistance` (1) of each
+  other lock in a clash where they cross; a beam reaching a clash (its light, or any of its beams, within
+  `clashJoinRange`) joins it, the fifth setting it off as before; a beam striking someone with a parry open
+  (right-click), on Sorcery and free, locks the two in a clash `beamParryMeet` (0.6) of the way from the beam's caster
+  to them, with no charge and no levels needed. From there it is the clash as it was: its cost in points, the tug,
+  the strikes, Z to let go, the winner's beam going on into whoever lets go or loses.
+- **Z is the stun blast, and only that**: two stun blasts no longer clash, and one thrown into a clash no longer
+  joins it; `stunBlastsClash` (off) brings both back.
+- **Nobody outside a duel can touch you** (`allowDamage`): in a clash of two or more, no attack lands on you from
+  anyone not in it (mobs, players, their projectiles); those in it can still hit each other.
+- **The lower your levels, the weaker your powers** (`PowerStrength`, new, in `character/build/power`, with its own
+  `config/cataclysm/power_strength.json`): full strength at `fullStrengthLevel` (100) and above, down to
+  `strengthAtZero` (0.5) with no levels, square-rooted so the first levels count most (level 10 is 0.66, 30 is 0.77,
+  60 is 0.89). In Sorcery: everything it deals as its own damage, in `amplify` (bolts, stun blasts, the beam, the
+  smash, the burst, the counter); of a sorcerer's hit only what Sorcery adds to it; how hard each beam pushes in a
+  clash, and each strike; a clash's beam landing. Echoes and mobs are always at full strength.
+- **The echoes**: `/sorcery spar` throws its beam one shot in three now, for `echoBeamTicks` (60), `echoBeamDamage`
+  2, kept on you: parry it or answer it with your own to clash. `/sorcery brawl`: join it with your beam.
+- **Config**: new values, the file kept: `stunBlastsClash`, `beamTapTicks`, `beamChargeTicks`, `beamChargeSlow`,
+  `beamChainLinks`, `beamLevels`, `beamLevelsPerSecond`, `beamRange`, `beamReachPerTick`, `beamFollow`,
+  `beamHitTicks`, `beamDamage`, `beamPush`, `echoBeamDamage`, `echoBeamTicks`, `beamClashDistance`, `beamParryMeet`.
+  Mixins: none new.
 
 # Other systems
 

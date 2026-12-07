@@ -4,6 +4,9 @@ import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.character.build.domain.Domain;
 import parzival.cataclysm.character.build.domain.Perk;
+import parzival.cataclysm.character.build.essence.Essence;
+import parzival.cataclysm.character.build.lineage.Lineage;
+import parzival.cataclysm.character.build.lineage.Standing;
 import parzival.cataclysm.character.build.power.Power;
 import parzival.cataclysm.character.build.skill.Skill;
 import parzival.cataclysm.character.build.trait.Trait;
@@ -18,9 +21,11 @@ import java.util.Optional;
 
 /**
  * What a character is built from: a base {@link Domain} and its overlays, {@link Power}s, {@link Skill}s with how well
- * they are known, and {@link Trait}s. Immutable; made with {@link #builder()}.
+ * they are known, and {@link Trait}s; and (2026-12-06) where they come from ({@link Lineage}), what their pantheon's
+ * myths would call them ({@link Standing}), and their {@link Essence}. Immutable; made with {@link #builder()}.
  *
- * <p>The base may be left unset while a character's species is not decided, and is then {@link Optional#empty()}.</p>
+ * <p>The base may be left unset while a character's species is not decided, and is then {@link Optional#empty()};
+ * so may the lineage and the standing.</p>
  *
  * <p>Descriptive only for now: defined by each character's {@code register()} into {@link CharacterBuilds}, and
  * nothing reads it for gameplay yet.</p>
@@ -33,9 +38,17 @@ public final class CharacterBuild {
     private final List<Power> powers;
     private final Map<Skill, Skill.Proficiency> skills;
     private final List<Trait> traits;
+    @Nullable
+    private final Lineage lineage;
+    @Nullable
+    private final Standing standing;
+    private final List<Essence> essences;
 
     private CharacterBuild(Builder builder) {
         this.base = builder.base;
+        this.lineage = builder.lineage;
+        this.standing = builder.standing;
+        this.essences = List.copyOf(builder.essences);
         this.overlays = List.copyOf(builder.overlays);
         this.powers = List.copyOf(builder.powers);
         this.skills = Collections.unmodifiableMap(new LinkedHashMap<>(builder.skills));
@@ -73,6 +86,25 @@ public final class CharacterBuild {
         return traits;
     }
 
+    /** Where they come from, if it is decided. */
+    public Optional<Lineage> lineage() {
+        return Optional.ofNullable(lineage);
+    }
+
+    /** What their pantheon's myths would call them, if it is decided. */
+    public Optional<Standing> standing() {
+        return Optional.ofNullable(standing);
+    }
+
+    /** Their essence, a kind at a time, in the order added. */
+    public List<Essence> essences() {
+        return essences;
+    }
+
+    public Optional<Essence> essence(Essence.Kind kind) {
+        return essences.stream().filter(essence -> essence.kind() == kind).findFirst();
+    }
+
     /** The order powers are seen through the domains in: the base first (if set), then each overlay as added. */
     public List<Domain> domainsInLensOrder() {
         List<Domain> lens = new ArrayList<>(overlays.size() + 1);
@@ -105,8 +137,33 @@ public final class CharacterBuild {
         private final List<Power> powers = new ArrayList<>();
         private final Map<Skill, Skill.Proficiency> skills = new LinkedHashMap<>();
         private final List<Trait> traits = new ArrayList<>();
+        @Nullable
+        private Lineage lineage;
+        @Nullable
+        private Standing standing;
+        private final List<Essence> essences = new ArrayList<>();
 
         private Builder() {
+        }
+
+        public Builder lineage(Lineage lineage) {
+            this.lineage = Objects.requireNonNull(lineage, "lineage");
+            return this;
+        }
+
+        public Builder standing(Standing standing) {
+            this.standing = Objects.requireNonNull(standing, "standing");
+            return this;
+        }
+
+        /** Their essence of one kind. Throws if that kind was already given. */
+        public Builder essence(Essence essence) {
+            Objects.requireNonNull(essence, "essence");
+            for (Essence had : essences) {
+                if (had.kind() == essence.kind()) throw new IllegalArgumentException("Essence given twice: " + essence.kind());
+            }
+            essences.add(essence);
+            return this;
         }
 
         /** The species. Throws if given an overlay. */

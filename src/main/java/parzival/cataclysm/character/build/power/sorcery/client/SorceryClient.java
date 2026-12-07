@@ -587,6 +587,11 @@ public final class SorceryClient {
         if (clash == null) {
             return;
         }
+        if (clash.members.length < 2) {
+            // A beam of one's own: it shakes the arm and the view, steadily, and drags nothing.
+            CataclysmScreenShakeClient.addShake(player.getEyePos(), 0.32F, 3.0F, 2);
+            return;
+        }
         float strain = 1.0F - clash.strengthOf(player.getId());
         float danger = danger(client, player, clash);
         float lean = MathHelper.clamp(lean(player, clash.shown()) / 30.0F, 0.0F, 1.0F);
@@ -660,7 +665,7 @@ public final class SorceryClient {
         MinecraftClient client = MinecraftClient.getInstance();
         if (entity != client.player) return normal;
         ClashSeen clash = ownClash(client);
-        if (clash == null) return normal;
+        if (clash == null || clash.members.length < 2) return normal;
         return ticks - clash.firstSeen < OPENING_TICKS ? OPENING_SLIP : Math.max(normal, CLASH_SLIP);
     }
 
@@ -991,7 +996,8 @@ public final class SorceryClient {
         }
         ClashSeen clash = ownClash(client);
         long now = System.nanoTime();
-        if (clash == null) {
+        // A beam of one's own (a clash of one, 2026-12-06) is aimed freely: nothing to haul against.
+        if (clash == null || clash.members.length < 2) {
             cameraNanos = 0L;
             cameraYaw = 0.0F;
             cameraPitch = 0.0F;

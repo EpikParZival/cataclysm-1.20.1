@@ -10,15 +10,17 @@ import parzival.cataclysm.character.build.power.scorchedearth.ScorchedEarth;
 import parzival.cataclysm.character.build.skill.swimming.SwiftSwimming;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.wargod.WarGodDomain;
-import parzival.cataclysm.character.build.power.godstrength.GodStrengthPower;
+import parzival.cataclysm.character.build.domain.war.WarDomain;
+import parzival.cataclysm.character.build.essence.Essence;
+import parzival.cataclysm.character.build.lineage.Lineage;
+import parzival.cataclysm.character.build.lineage.Standing;
 import parzival.cataclysm.character.build.skill.Skill;
 import parzival.cataclysm.character.build.skill.swimming.SwimmingSkill;
 import parzival.cataclysm.character.build.trait.cancer.CancerTrait;
 import parzival.cataclysm.character.build.power.scorchedearth.ScorchedEarthPower;
 
 /**
- * Entry point for Grand — the WarGod.
+ * Entry point for Grand: a hero with the War domain, not a god (canon, 2026-12-03).
  *
  * <p>Carries the shared {@link GodAbility} set (hidden Resistance I + Strength I,
  * half magic damage, kinetic death protection), swims far faster than normal
@@ -44,10 +46,16 @@ public final class GrandCharacter {
         ScorchedEarth.register();
 
         // What he is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // A hero, not a god (2026-12-06): no god strength. His strength and toughness are the divine essence trained
+        // far past manifesting in Mhór's old body, which he has; GodAbility still gives him the set for now, until
+        // essence gives the body its toughness itself.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
-                .overlay(WarGodDomain.INSTANCE)
-                .power(GodStrengthPower.INSTANCE)
+                .overlay(WarDomain.INSTANCE)
+                .lineage(new Lineage(Lineage.Pantheon.GREEK, Lineage.Origin.TERRA,
+                        "Mhór's father's family, far down the line, with a trace of Zeus's blood"))
+                .standing(Standing.HERO)
+                .essence(Essence.of(Essence.Kind.DIVINE, Essence.Level.FAR_PAST))
                 .power(ScorchedEarthPower.INSTANCE)
                 .skill(SwimmingSkill.INSTANCE, Skill.Proficiency.EXCEPTIONAL)
                 .trait(CancerTrait.INSTANCE)

@@ -41,12 +41,13 @@ import parzival.cataclysm.mixin.character.build.power.sorcery.MobEntityGoalsAcce
  *
  * <ul>
  *   <li>{@code /sorcery spar}: one ten blocks in front of you, facing you, throwing a stun blast at you every
- *       few seconds. Throw yours (Z) into it and the two become a clash, which it fights with dice for its
- *       timing and slow swings of its aim; let one through and you are stunned.</li>
+ *       few seconds, and now and then its beam (2026-12-06): parry the beam, or answer it with your own (X and
+ *       Z), and the two become a clash, which it fights with dice for its timing and slow swings of its aim;
+ *       let a stun blast through and you are stunned.</li>
  *   <li>{@code /sorcery spar bolts}: the same, throwing bolts of any size instead, for parrying, the bubble
  *       and blasts meeting in the air.</li>
  *   <li>{@code /sorcery brawl [2-4]}: that many in a ring in front of you, already in a clash with each
- *       other; throw a stun blast into it to join. With four, you are the fifth, and it goes off.</li>
+ *       other; bring your beam into it (X and Z) to join. With four, you are the fifth, and it goes off.</li>
  *   <li>{@code /sorcery dummy [1-3]}: sparring dummies to try the chain on (2026-10-21): husks with every
  *       goal taken away, standing still and fighting nobody, thrown, launched and kept in the air like any
  *       mob, never dying (whatever would kill one heals it), and showing over its head what each Sorcery hit
@@ -377,7 +378,12 @@ final class SorceryEcho {
             }
             Sorcery.Caster caster = Sorcery.casterOf(body);
             if (caster.clash != null) {
-                aim(echo, caster.clash);
+                // Its own beam, met by nobody yet: kept on its caller. In a clash, the tug.
+                if (caster.clash.solo) {
+                    face(body, caller.getEyePos());
+                } else {
+                    aim(echo, caster.clash);
+                }
                 if (Sorcery.now >= echo.nextStrike) {
                     float roll = body.getRandom().nextFloat();
                     Sorcery.strike(body, roll < 0.22F ? 0 : roll < 0.62F ? 1 : roll < 0.82F ? 2 : 3);
@@ -412,6 +418,9 @@ final class SorceryEcho {
             Sorcery.play(body, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.8F + 0.4F * charge, 1.3F - 0.5F * charge);
             Sorcery.play(body, SoundEvents.ENTITY_ILLUSIONER_CAST_SPELL, 0.6F, 1.6F);
             echo.nextShot = Sorcery.now + 35 + body.getRandom().nextInt(30);
+        } else if (body.getRandom().nextInt(3) == 0 && Sorcery.echoBeam(body)) {
+            // Now and then its beam (2026-12-06): parry it (right-click) into a clash, or answer it with your own.
+            echo.nextShot = Sorcery.now + config.echoBeamTicks + 40 + body.getRandom().nextInt(30);
         } else {
             EnergyBoltEntity.fire(body, EnergyBoltEntity.KIND_STUN, 0.0F, 0.0F, echo.palette, config.stunDamage, 0.0F, 0.0F,
                     config.stunSpeed, config.stunLifeTicks, 3.0F);

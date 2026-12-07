@@ -51,6 +51,13 @@ public final class  ParzivalCharacter {
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 .base(WolfDomain.INSTANCE)
                 .overlay(MischiefGodDomain.INSTANCE)
+                .lineage(new parzival.cataclysm.character.build.lineage.Lineage(
+                        parzival.cataclysm.character.build.lineage.Lineage.Pantheon.NORSE,
+                        parzival.cataclysm.character.build.lineage.Lineage.Origin.TERRA, "Loki's line"))
+                .standing(parzival.cataclysm.character.build.lineage.Standing.GOD)
+                .essence(parzival.cataclysm.character.build.essence.Essence.of(
+                        parzival.cataclysm.character.build.essence.Essence.Kind.DIVINE,
+                        parzival.cataclysm.character.build.essence.Essence.Level.MANIFESTED))
                 .power(GodStrengthPower.INSTANCE)
                 .power(SorceryPower.INSTANCE)
                 .power(TelekinesisPower.INSTANCE)

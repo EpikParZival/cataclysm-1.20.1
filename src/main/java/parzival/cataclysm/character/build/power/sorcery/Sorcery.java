@@ -61,6 +61,7 @@ import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSelectionManager;
 import parzival.cataclysm.character.build.power.CharacterPower;
 import parzival.cataclysm.character.build.power.PowerSlots;
+import parzival.cataclysm.character.build.power.PowerStrength;
 import parzival.cataclysm.combat.Combo;
 import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 
@@ -78,12 +79,16 @@ import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
  *       is held, up to full, and let go of it stays the size it got to; the wheel sets its size a step a notch,
  *       up or down (2026-10-21: either, to choose)</td></tr>
  *   <tr><td>Z</td><td>a stun blast: no charge, a longer wait between them, bowing as a bolt does; what it
- *       hits is paralysed, sliding on as if on ice, its limbs locked. Two stun blasts fired close together
- *       draw together as they pass and become a clash of beams; a stun blast thrown into a clash joins
- *       it</td></tr>
- *   <tr><td>Z holding a bolt (or X and Z at once)</td><td>both thrown together: a firework, on mirrored
+ *       hits is paralysed, sliding on as if on ice, its limbs locked. Only that, since 2026-12-06: stun
+ *       blasts no longer make or join a clash ({@code stunBlastsClash})</td></tr>
+ *   <tr><td>Z holding a bolt, let go of at once</td><td>both thrown together: a firework, on mirrored
  *       bows meeting where it was aimed and going off there, hurting everything round it, bigger for a
  *       bigger bolt ({@link #firework})</td></tr>
+ *   <tr><td>X and Z held together</td><td>the beam (2026-12-06): the bolt in the hand charges into it, the
+ *       caster rooted, and it comes out once full; with a long chain going, at once. It takes
+ *       {@code beamLevels} levels to start and drains them while it is out, down to nothing; once out, the
+ *       keys can be let go of, and Z puts it out. Crossing another beam, or reaching a clash, it clashes; a
+ *       parry it strikes turns it into a clash at once ({@link #beamStep})</td></tr>
  *   <tr><td>a hit holding a bolt</td><td>the bolt punch: the bolt in the hand spent on whoever is hit,
  *       harder and throwing them further the bigger it is</td></tr>
  *   <tr><td>X, in a clash</td><td>strikes: rings close on circles round the crosshair, and X as one
@@ -134,10 +139,9 @@ import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
  * fizzles and the caster burns out. Landed hits and parries win a little back. In creative, free.</p>
  *
  * <h2>The clash</h2>
- * <p>A beam is only ever seen in a clash ({@link Clash}): two stun blasts, fired within
- * {@code duelWindowTicks} of each other, meeting in the air, throw their casters apart and lock their beams
- * where they met; anyone else free to cast can throw a stun blast into it and join, up to five, and the
- * fifth sets it off. Everyone in it stays until they press Z again. The meeting point is a thing with
+ * <p>A clash ({@link Clash}) is beams locked together (2026-12-06): two beams crossing, a beam parried, or a
+ * beam reaching a clash already going, which it joins, up to five, and the fifth sets it off. Nobody outside
+ * a clash can touch anyone in it. Everyone in it stays until they press Z again. The meeting point is a thing with
  * weight, and the clash a tug of war: each beam pushes it on along its line as hard as the beam is
  * straight, and each caster's aim drags it sideways (harder the shorter the beam). Out of line, the beams
  * bend, and the shorter one, bent more, gives way: so whoever is winning pulls their view away to drag it
@@ -389,6 +393,8 @@ public final class Sorcery implements CharacterPower {
     private static final UUID BUBBLE_SLOW = UUID.fromString("2f0b6b8e-0d1a-4c2e-9f41-5a9c6e8d7b02");
     private static final UUID RIPOSTE_ROOT = UUID.fromString("2f0b6b8e-0d1a-4c2e-9f41-5a9c6e8d7b03");
     private static final UUID MEND_SLOW = UUID.fromString("2f0b6b8e-0d1a-4c2e-9f41-5a9c6e8d7b04");
+    /** Charging the beam: all but rooted. */
+    private static final UUID BEAM_CHARGE_ROOT = UUID.fromString("2f0b6b8e-0d1a-4c2e-9f41-5a9c6e8d7b05");
 
     /** A character's two colours: the main one, and the one for sparks, arcs and the pixels that flash. */
     public record Palette(int primary, int secondary) {
@@ -472,6 +478,14 @@ public final class Sorcery implements CharacterPower {
          */
         boolean zDown;
         boolean zFresh = true;
+        /**
+         * The beam's keys (2026-12-06): Z came down while a bolt was held, a firework if one of them comes up at
+         * once; when X and Z were first both down (-1 for not); and charging the beam, since when.
+         */
+        boolean pendingFirework;
+        int bothSince = -1;
+        boolean beamCharging;
+        int beamChargeStart;
 
         /*
          * The chain itself (how many hits, how much harder the next, until when, the last move and the one
@@ -591,6 +605,17 @@ public final class Sorcery implements CharacterPower {
         int finishLands;
         float finishDamage;
         double finishKnockback;
+
+        /**
+         * One caster's own beam, met by nobody yet (2026-12-06): a clash of one, its point the beam's tip. How
+         * far it has reached out, what it is on, when it next hurts that, and when an echo's goes out by itself
+         * (-1 for a player's, which runs until put out or paid out).
+         */
+        boolean solo;
+        double reach;
+        @Nullable LivingEntity on;
+        int nextHit;
+        int endsAt = -1;
 
         Clash(int id, ServerWorld world, Vec3d point, int startedAt, float spacing) {
             this.id = id;
@@ -783,6 +808,8 @@ public final class Sorcery implements CharacterPower {
         caster.charge = 0.0F;
         caster.chargeTarget = 0.0F;
         caster.throwQueued = false;
+        // Z already down (a stun blast just thrown with it): X and Z together, towards the beam.
+        if (caster.zDown) caster.bothSince = now;
         play(player, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.35F, 1.9F);
     }
 
@@ -793,6 +820,14 @@ public final class Sorcery implements CharacterPower {
         // A tap too quick for its press to be seen: pressed and let go at once.
         if (!caster.pressSeen) onPrimaryDown(player);
         caster.pressSeen = false;
+        // Let go while charging the beam: it breaks. Let go at once after Z came with the bolt: the firework.
+        if (caster.beamCharging) {
+            breakCharge(player, caster);
+            return;
+        }
+        if (caster.pendingFirework && caster.holding && fireworkNow(player, caster, config())) return;
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
         if (!caster.holding) return;
         if (now >= caster.fireReadyAt) {
             thrown(player, caster, now);
@@ -989,18 +1024,11 @@ public final class Sorcery implements CharacterPower {
             caster.zHeld = true;
             return;
         }
-        // Holding a bolt: both thrown at once, a firework (2026-10-21, asked for).
-        if (caster.holding && config.fireworks) {
-            if (caster.smashing || stunned(player) || now < caster.fireReadyAt || now < caster.stunReadyAt || !canPay(player, caster)) {
-                return;
-            }
-            caster.lastStun = null;
-            EnergyBoltEntity bolt = thrown(player, caster, now);
-            if (bolt == null) return;
-            EnergyBoltEntity stun = stunBlast(player, caster, config);
-            caster.lastBolt = null;
-            caster.lastStun = null;
-            if (stun != null) EnergyBoltEntity.pair(bolt, stun, player);
+        // Holding a bolt: Z with it is a firework once either key comes up at once (2026-10-21, asked for), and the
+        // beam's charge once both are held on past beamTapTicks (2026-12-06). Which, waits for that.
+        if (caster.holding) {
+            caster.pendingFirework = config.fireworks;
+            caster.bothSince = now;
             return;
         }
         if (busy(player, caster) || now < caster.stunReadyAt) return;
@@ -1044,10 +1072,38 @@ public final class Sorcery implements CharacterPower {
         return stun;
     }
 
+    /**
+     * Both thrown at once, a firework: Z came with the bolt and one of the two keys came up before the beam's
+     * charge began. False if it could not be (waits, paralysed, nothing to pay with): the bolt is still held.
+     */
+    private static boolean fireworkNow(ServerPlayerEntity player, Caster caster, Config config) {
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
+        if (caster.smashing || stunned(player) || now < caster.fireReadyAt || now < caster.stunReadyAt || !canPay(player, caster)) {
+            return false;
+        }
+        caster.lastStun = null;
+        EnergyBoltEntity bolt = thrown(player, caster, now);
+        if (bolt == null) return true;
+        EnergyBoltEntity stun = stunBlast(player, caster, config);
+        caster.lastBolt = null;
+        caster.lastStun = null;
+        if (stun != null) EnergyBoltEntity.pair(bolt, stun, player);
+        return true;
+    }
+
     /** Z let go: the mending stops, and a clash may now be broken off with it. */
     @Override
     public void onSecondaryUp(ServerPlayerEntity player, int heldTicks) {
         Caster caster = casterOf(player);
+        // Let go while charging the beam: it breaks. Let go at once after coming with the bolt: the firework.
+        if (caster.beamCharging) {
+            breakCharge(player, caster);
+        } else if (caster.pendingFirework && caster.holding) {
+            fireworkNow(player, caster, config());
+        }
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
         caster.zHeld = false;
         caster.zDown = false;
         caster.zFresh = true;
@@ -1157,7 +1213,8 @@ public final class Sorcery implements CharacterPower {
             // Run out, the chain is over: Combo's, for everyone's.
             boolean onSlot = PowerSlots.resolve(player).orElse(null) == INSTANCE;
             if (!onSlot || !player.isAlive() || player.isSpectator()) {
-                // A bolt let go of by leaving the slot fizzles out.
+                // A bolt let go of by leaving the slot fizzles out; so does the beam's charge.
+                if (caster.beamCharging) breakCharge(player, caster);
                 if (caster.holding) fizzle(player);
                 caster.holding = false;
                 caster.throwQueued = false;
@@ -1179,6 +1236,7 @@ public final class Sorcery implements CharacterPower {
             if (caster.throwQueued && caster.holding && now >= caster.fireReadyAt) {
                 thrown(player, caster, now - 1);
             }
+            beamKeys(player, caster, config);
 
             // The bubble mends while it is down, once it may be raised again.
             if (caster.bubbleHealth < 0.0F) caster.bubbleHealth = config.bubbleHealth;
@@ -1218,8 +1276,9 @@ public final class Sorcery implements CharacterPower {
 
             riposte(player, caster, config);
 
-            // A clash drains them; whoever cannot keep paying loses it.
-            if (caster.clash != null && !spend(player, caster, config.clashCostPerSecond / 20.0F)) {
+            // A clash drains them; whoever cannot keep paying loses it. A beam of one's own drains levels instead
+            // (beamStep).
+            if (caster.clash != null && !caster.clash.solo && !spend(player, caster, config.clashCostPerSecond / 20.0F)) {
                 lose(caster.clash, player, config);
             }
 
@@ -1260,7 +1319,7 @@ public final class Sorcery implements CharacterPower {
         boolean stunB = second.kind() == EnergyBoltEntity.KIND_STUN;
         Config config = config();
 
-        if (stunA && stunB && first.getOwner() instanceof LivingEntity a && second.getOwner() instanceof LivingEntity b
+        if (config.stunBlastsClash && stunA && stunB && first.getOwner() instanceof LivingEntity a && second.getOwner() instanceof LivingEntity b
                 && a != b && Math.abs(first.bornAt() - second.bornAt()) <= config.duelWindowTicks) {
             Caster ca = CASTERS.get(a.getUuid());
             Caster cb = CASTERS.get(b.getUuid());
@@ -1362,7 +1421,7 @@ public final class Sorcery implements CharacterPower {
 
             Vec3d at = nearestOn(from, to, clash.point);
             bolt.discard();
-            if (stun && owner instanceof LivingEntity living && clash.members.size() < CLASH_MAX && clash.overloadAt < 0
+            if (stun && config.stunBlastsClash && !clash.solo && owner instanceof LivingEntity living && clash.members.size() < CLASH_MAX && clash.overloadAt < 0
                     && living.squaredDistanceTo(clash.point) < 48.0D * 48.0D) {
                 Caster caster = CASTERS.get(living.getUuid());
                 if (caster != null && free(living, caster)) {
@@ -1483,12 +1542,296 @@ public final class Sorcery implements CharacterPower {
      * goes on into them ({@link #driveIn}), over {@code breakBeamTicks}, as a clash lost.
      */
     private static void breakOff(ServerPlayerEntity player, Clash clash) {
+        // A beam of one's own: Z puts it out.
+        if (clash.solo) {
+            endBeam(clash);
+            return;
+        }
         Config config = config();
         Vec3d point = clash.point;
         sound(clash.world, point, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.2F);
         sound(clash.world, point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6F, 0.8F);
         // Let go, and whatever was holding it back is not any more: it goes on into them.
         driveIn(clash, player, config.breakBeamTicks, config);
+    }
+
+    // -------------------------------------------------------------------------
+    // The beam of one's own (2026-12-06: "hold both x and z... u can let go of the buttons, pressing z still
+    // cancels it... if someone starts a beam u dont have to wait for the charge up yourself, u could maybe pary it
+    // and it also makes a beam clash"; "needs 100 levels, then drain. it can go down to zero")
+    // -------------------------------------------------------------------------
+
+    /**
+     * X and Z held together. Past {@code beamTapTicks} of both down, the bolt in the hand becomes the beam's charge;
+     * with a chain of {@code beamChainLinks} or more going, the beam comes out at once instead (the chain's
+     * finisher). Charging, the bolt swells in the hand and the caster is all but rooted; full, the beam comes out,
+     * and the keys may be let go of.
+     */
+    private static void beamKeys(ServerPlayerEntity player, Caster caster, Config config) {
+        if (caster.beamCharging) {
+            if (!caster.holding || stunned(player) || burntOut(caster)) {
+                breakCharge(player, caster);
+                return;
+            }
+            int ticks = now - caster.beamChargeStart;
+            caster.charge = Math.min(1.0F, ticks / (float) config.beamChargeTicks);
+            caster.chargeTarget = 1.0F;
+            if (ticks % 4 == 0) play(player, SoundEvents.BLOCK_BEACON_POWER_SELECT, 0.4F + 0.4F * caster.charge, 0.6F + caster.charge);
+            if (ticks % 10 == 0) play(player, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 0.3F + 0.5F * caster.charge, 1.2F + 0.6F * caster.charge);
+            if (ticks >= config.beamChargeTicks) fireBeam(player, caster, config);
+            return;
+        }
+        if (!caster.holding || !caster.zDown || caster.bothSince < 0 || now - caster.bothSince < config.beamTapTicks) return;
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
+        if (!mayBeam(player, caster, config)) return;
+        if (chained(caster) && caster.chain >= config.beamChainLinks) {
+            fireBeam(player, caster, config);
+            return;
+        }
+        caster.beamCharging = true;
+        caster.beamChargeStart = now;
+        caster.charge = 0.0F;
+        caster.chargeTarget = 1.0F;
+        slow(player, BEAM_CHARGE_ROOT, config.beamChargeSlow);
+        play(player, SoundEvents.BLOCK_BEACON_ACTIVATE, 0.8F, 1.6F);
+        play(player, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 0.25F, 2.0F);
+    }
+
+    /**
+     * Whether {@code player} may bring the beam out now: not paralysed, burnt out or diving, and with
+     * {@code beamLevels} levels (in creative, always). If not, it fizzles, and the bolt is still in the hand.
+     */
+    private static boolean mayBeam(ServerPlayerEntity player, Caster caster, Config config) {
+        if (stunned(player) || burntOut(caster) || caster.smashing) {
+            fizzle(player);
+            return false;
+        }
+        if (player.isCreative() || player.experienceLevel >= config.beamLevels) return true;
+        fizzle(player);
+        player.sendMessage(Text.literal("The beam takes " + config.beamLevels + " levels"), true);
+        return false;
+    }
+
+    /** The charge full, or the chain's finisher: the bolt in the hand is gone, and the beam comes out. */
+    private static void fireBeam(ServerPlayerEntity player, Caster caster, Config config) {
+        caster.beamCharging = false;
+        caster.holding = false;
+        caster.throwQueued = false;
+        caster.charge = 0.0F;
+        caster.chargeTarget = 0.0F;
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
+        unslow(player, BEAM_CHARGE_ROOT);
+        if (caster.clash != null || !mayBeam(player, caster, config)) return;
+        startBeam(player, caster, config);
+        player.swingHand(Hand.MAIN_HAND, true);
+    }
+
+    /** The charge broken (a key let go of, struck, paralysed): it fizzles, and the bolt that was charging is gone. */
+    private static void breakCharge(ServerPlayerEntity player, Caster caster) {
+        if (!caster.beamCharging) return;
+        caster.beamCharging = false;
+        caster.holding = false;
+        caster.throwQueued = false;
+        caster.charge = 0.0F;
+        caster.chargeTarget = 0.0F;
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
+        unslow(player, BEAM_CHARGE_ROOT);
+        fizzle(player);
+        play(player, SoundEvents.BLOCK_BEACON_DEACTIVATE, 0.8F, 1.4F);
+    }
+
+    /**
+     * A beam of one's own, out of the hand: a clash of one ({@link Clash#solo}), its point the beam's tip, which the
+     * clients already draw as a beam from the hand. {@link #beamStep} runs it.
+     */
+    static Clash startBeam(LivingEntity member, Caster caster, Config config) {
+        ServerWorld world = (ServerWorld) member.getWorld();
+        Vec3d hand = handOf(member);
+        Clash clash = new Clash(nextClashId++, world, hand, now, 10.0F);
+        clash.solo = true;
+        clash.nextHit = now;
+        clash.strengths = new float[] {1.0F};
+        CLASHES.add(clash);
+        clash.members.add(member);
+        caster.clash = clash;
+        caster.zFresh = !caster.zDown;
+        if (member instanceof ServerPlayerEntity player) slow(player, BEAM_SLOW, config.beamSlow);
+        // It comes out hard: thunder, a blast, a sonic boom under the guardian's curse.
+        sound(world, hand, SoundEvents.ITEM_TRIDENT_THUNDER, 1.4F, 1.3F);
+        sound(world, hand, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.7F);
+        sound(world, hand, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.7F, 1.5F);
+        sound(world, hand, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 0.5F, 1.8F);
+        sendClash(clash);
+        return clash;
+    }
+
+    /**
+     * A sparring echo's beam at whoever it faces, for {@code echoBeamTicks}: to parry into a clash, or to answer with
+     * one's own. False if it is busy.
+     */
+    static boolean echoBeam(LivingEntity echo) {
+        Caster caster = casterOf(echo);
+        if (caster.clash != null || busy(echo, caster)) return false;
+        Config config = config();
+        Clash clash = startBeam(echo, caster, config);
+        clash.endsAt = now + config.echoBeamTicks;
+        return true;
+    }
+
+    /**
+     * One tick of a beam of one's own. It reaches out along its caster's look, {@code beamReachPerTick} blocks a
+     * tick up to {@code beamRange}, to the first block or living thing in its way, its tip a moment behind the aim.
+     * Every {@code beamHitTicks} it hurts what it is on ({@code beamDamage}, scaled by {@link #amplify} for the
+     * caster's levels and chain) and pushes it along. It drains {@code beamLevelsPerSecond} levels a second, down to
+     * nothing, where it goes out and the caster burns out. It meets: another beam crossing it, and the two lock in a
+     * clash where they cross; a clash, and it joins it (the fifth sets it off); someone parrying, and the two lock
+     * in a clash ({@link #parriedInto}).
+     */
+    private static void beamStep(Clash clash, Config config) {
+        LivingEntity member = clash.members.isEmpty() ? null : clash.members.get(0);
+        Caster caster = member == null ? null : CASTERS.get(member.getUuid());
+        if (member == null || caster == null || caster.clash != clash || member.isRemoved() || !member.isAlive()
+                || member.getWorld() != clash.world || stunned(member) || (clash.endsAt >= 0 && now >= clash.endsAt)) {
+            endBeam(clash);
+            return;
+        }
+        if (member instanceof ServerPlayerEntity player && !drainLevels(player, caster, config.beamLevelsPerSecond / 20.0F)) {
+            endBeam(clash);
+            burnOut(player, caster);
+            return;
+        }
+        ServerWorld world = clash.world;
+        Vec3d hand = handOf(member);
+        Vec3d look = member.getRotationVec(1.0F);
+        clash.reach = Math.min(config.beamRange, clash.reach + config.beamReachPerTick);
+        Vec3d end = hand.add(look.multiply(clash.reach));
+        net.minecraft.util.hit.BlockHitResult block = world.raycast(new net.minecraft.world.RaycastContext(hand, end,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, member));
+        if (block.getType() != net.minecraft.util.hit.HitResult.Type.MISS) end = block.getPos();
+        net.minecraft.util.hit.EntityHitResult hit = net.minecraft.entity.projectile.ProjectileUtil.raycast(member, hand, end,
+                new Box(hand, end).expand(1.0D),
+                entity -> entity instanceof LivingEntity living && living != member && living.isAlive() && !living.isSpectator(),
+                hand.squaredDistanceTo(end));
+        LivingEntity on = hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
+        Vec3d tip = on != null ? on.getBoundingBox().getCenter() : end;
+        clash.on = on;
+        clash.point = clash.point.lerp(tip, config.beamFollow);
+        clash.velocity = Vec3d.ZERO;
+
+        if (meets(clash, member, caster, hand, config)) return;
+        if (on instanceof ServerPlayerEntity parrier && parriedInto(clash, member, parrier, config)) return;
+
+        int age = now - clash.startedAt;
+        if (age % 10 == 0) sound(world, clash.point, SoundEvents.BLOCK_CONDUIT_AMBIENT, 0.8F, 1.8F);
+        if (on == null || now < clash.nextHit) return;
+        clash.nextHit = now + config.beamHitTicks;
+        float damage = member instanceof PlayerEntity ? config.beamDamage : config.echoBeamDamage;
+        caster.doing = MOVE_BEAM;
+        try {
+            on.damage(damage(world, DAMAGE, member, member), damage);
+        } finally {
+            caster.doing = -1;
+        }
+        on.addVelocity(look.x * config.beamPush, 0.04D, look.z * config.beamPush);
+        on.velocityModified = true;
+        sound(world, clash.point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5F, 1.9F);
+    }
+
+    /**
+     * A beam of one's own meeting another, or a clash: two beams passing within {@code beamClashDistance} lock in a
+     * clash where they cross; reaching a clash (its meeting point or any of its beams, within
+     * {@code clashJoinRange}) that is not yet going off, it joins it, and the fifth sets it off. True if it did, and
+     * is no longer its own.
+     */
+    private static boolean meets(Clash beam, LivingEntity member, Caster caster, Vec3d hand, Config config) {
+        for (Clash other : new ArrayList<>(CLASHES)) {
+            if (other == beam || other.world != beam.world || other.finishing != null || other.members.isEmpty()
+                    || other.members.contains(member)) {
+                continue;
+            }
+            if (other.solo) {
+                LivingEntity them = other.members.get(0);
+                if (CASTERS.get(them.getUuid()) == null) continue;
+                Vec3d theirHand = handOf(them);
+                if (segmentDistance(hand, beam.point, theirHand, other.point) > config.beamClashDistance) continue;
+                Vec3d at = crossing(hand, beam.point, theirHand, other.point);
+                endClash(beam);
+                endClash(other);
+                startClash(beam.world, List.of(member, them), at, true);
+                return true;
+            }
+            if (other.overloadAt >= 0 || other.members.size() >= CLASH_MAX) continue;
+            double near = segmentDistance(hand, beam.point, other.point, other.point);
+            for (LivingEntity them : other.members) {
+                near = Math.min(near, segmentDistance(hand, beam.point, handOf(them), other.point));
+            }
+            if (near > config.clashJoinRange || member.squaredDistanceTo(other.point) > 48.0D * 48.0D) continue;
+            endClash(beam);
+            join(other, member, caster, config);
+            return true;
+        }
+        return false;
+    }
+
+    /** Where two segments come nearest each other, about: the middle of the nearest points, by turns. */
+    private static Vec3d crossing(Vec3d a, Vec3d b, Vec3d c, Vec3d d) {
+        Vec3d p = nearestOn(a, b, d);
+        Vec3d q = nearestOn(c, d, p);
+        p = nearestOn(a, b, q);
+        q = nearestOn(c, d, p);
+        return p.lerp(q, 0.5D);
+    }
+
+    /**
+     * A beam struck someone parrying it, on Sorcery and free to: no charge and no levels needed, the two lock in a
+     * clash, {@code beamParryMeet} of the way from the beam's caster to the parrier. Their levels still decide how
+     * hard they push in it ({@link PowerStrength}).
+     */
+    private static boolean parriedInto(Clash beam, LivingEntity member, ServerPlayerEntity parrier, Config config) {
+        Caster theirs = CASTERS.get(parrier.getUuid());
+        if (theirs == null || theirs.clash != null || theirs.parryUntil < 0 || now > theirs.parryUntil) return false;
+        if (PowerSlots.resolve(parrier).orElse(null) != INSTANCE) return false;
+        theirs.parried = true;
+        theirs.parryUntil = -1;
+        if (!free(parrier, theirs)) return false;
+        link(parrier, theirs, MOVE_PARRY, 0.0F);
+        Vec3d centre = parrier.getBoundingBox().getCenter();
+        Vec3d towards = handOf(member).subtract(centre);
+        towards = towards.lengthSquared() < 1.0E-4D ? parrier.getRotationVec(1.0F) : towards.normalize();
+        event(parrier, EVENT_PARRIED, centre.add(towards.multiply(0.65D)), towards, member.getId());
+        play(parrier, SoundEvents.ITEM_SHIELD_BLOCK, 1.0F, 1.0F);
+        play(parrier, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.2F, 1.2F);
+        Vec3d at = handOf(member).lerp(handOf(parrier), config.beamParryMeet);
+        endClash(beam);
+        startClash(beam.world, List.of(member, parrier), at, true);
+        return true;
+    }
+
+    /** A beam of one's own going out: put out with Z, paid out, or its caster gone. */
+    private static void endBeam(Clash clash) {
+        Vec3d at = clash.members.isEmpty() ? clash.point : handOf(clash.members.get(0));
+        sound(clash.world, at, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.3F);
+        endClash(clash);
+    }
+
+    /**
+     * Drains {@code levels} levels of experience, at what a level is worth where they are now, a point at a time;
+     * true while anything is left (in creative, always).
+     */
+    private static boolean drainLevels(ServerPlayerEntity player, Caster caster, float levels) {
+        if (player.isCreative()) return true;
+        int have = experience(player);
+        if (have <= 0) return false;
+        caster.owed += levels * Math.max(1, player.getNextLevelExperience());
+        int owed = (int) caster.owed;
+        if (owed > 0) {
+            caster.owed -= owed;
+            player.addExperience(-Math.min(owed, have));
+        }
+        return experience(player) > 0;
     }
 
     /**
@@ -1512,6 +1855,10 @@ public final class Sorcery implements CharacterPower {
      * projectiles back. With five in it, it stops moving, swells and goes off.</p>
      */
     private static void step(Clash clash, Config config) {
+        if (clash.solo) {
+            beamStep(clash, config);
+            return;
+        }
         if (clash.finishing != null) {
             finishing(clash);
             return;
@@ -1569,7 +1916,8 @@ public final class Sorcery implements CharacterPower {
                 clash.strengths[i] = strength;
                 weakest = Math.min(weakest, strength);
                 mostBent = Math.max(mostBent, bend(hands[i], axis, clash.point));
-                push = push.add(axis.multiply(strength));
+                // Lower levels, a weaker push (2026-12-06); the bend it shows is the beam's own.
+                push = push.add(axis.multiply(strength * PowerStrength.of(clash.members.get(i))));
             }
             velocity = velocity.add(push.multiply(config.clashBeamPush * fervour));
 
@@ -1853,7 +2201,7 @@ public final class Sorcery implements CharacterPower {
     static void strike(LivingEntity striker, int quality) {
         Caster caster = CASTERS.get(striker.getUuid());
         Clash clash = caster == null ? null : caster.clash;
-        if (clash == null) return;
+        if (clash == null || clash.solo) return;
         Config config = config();
         int ready = clash.strikeReady.getOrDefault(striker.getUuid(), 0);
         if (now < ready) return;
@@ -1864,6 +2212,7 @@ public final class Sorcery implements CharacterPower {
                 : quality == 2 ? config.clashHitOk : -config.clashHitMissRecoil;
         if (clash.overloadAt < 0) {
             float scale = MathHelper.clamp(clash.spacing / 10.0F, 0.6F, 2.0F) * fervour(clash, config);
+            if (push > 0.0F) scale *= PowerStrength.of(striker);
             clash.velocity = clash.velocity.add(striker.getRotationVec(1.0F).multiply(push * scale));
             if (push > 0.0F) clash.lastStriker = striker;
         }
@@ -1954,6 +2303,7 @@ public final class Sorcery implements CharacterPower {
         float damage = Math.min(config.duelLossDamageMax, config.duelLossDamage + config.duelLossDamagePerSecond * seconds);
         Caster winning = winner != null ? CASTERS.get(winner.getUuid()) : null;
         if (winning != null) damage *= 1.0F + config.clashComboShare * (chainMultiplier(winning, config) - 1.0F);
+        if (winner != null) damage *= PowerStrength.of(winner);
         return damage;
     }
 
@@ -2687,6 +3037,13 @@ public final class Sorcery implements CharacterPower {
             if (caster != null && (caster.smashing || now - caster.smashLandedAt <= 5)) return false;
         }
 
+        // In a clash, nobody outside it can touch them (2026-12-06): only those in it with them.
+        Caster dueling = CASTERS.get(victim.getUuid());
+        if (dueling != null && dueling.clash != null && !dueling.clash.solo && isAttack(source, victim)
+                && !(source.getAttacker() instanceof LivingEntity by && dueling.clash.members.contains(by))) {
+            return false;
+        }
+
         // Someone inside a bubble, struck from outside it: the bubble takes it.
         UUID keeper = GUEST_OF.get(victim.getUuid());
         if (keeper != null && victim.getServer() != null && isAttack(source, victim)) {
@@ -2718,6 +3075,8 @@ public final class Sorcery implements CharacterPower {
                     }
                     return false;
                 }
+                // Struck while charging the beam: the charge breaks, and the hit lands.
+                if (caster.beamCharging) breakCharge(player, caster);
             }
         }
 
@@ -2958,7 +3317,11 @@ public final class Sorcery implements CharacterPower {
         boolean theirs = airborne(victim);
         boolean aerial = chained(caster) && (mine || theirs);
         if (aerial) times *= mine && theirs ? config.airComboBothBonus : config.airComboBonus;
-        float dealt = (amount * times + plus) * chainMultiplier(caster, config);
+        // Lower levels, weaker powers (2026-12-06): all of Sorcery's own energy, and of a hit only what Sorcery adds.
+        float strength = PowerStrength.of(by);
+        boolean energy = direct instanceof EnergyBoltEntity || source.isOf(DAMAGE);
+        float dealt = energy ? (amount * times + plus) * chainMultiplier(caster, config) * strength
+                : (amount * times + plus * strength) * chainMultiplier(caster, config);
         PENDING.put(victim, new Hit(by, caster, move, shatter, dealt, aerial));
         return dealt;
     }
@@ -3705,6 +4068,7 @@ public final class Sorcery implements CharacterPower {
             if (caster.bubble) stopBubble(player, caster, false);
             if (caster.riposte != null) release(caster.riposte);
             unslow(player, BEAM_SLOW);
+            unslow(player, BEAM_CHARGE_ROOT);
             unslow(player, BUBBLE_SLOW);
             unslow(player, RIPOSTE_ROOT);
             unslow(player, MEND_SLOW);
@@ -3748,6 +4112,10 @@ public final class Sorcery implements CharacterPower {
 
     private static void burnOut(ServerPlayerEntity player, Caster caster) {
         caster.burnoutUntil = now + config().burnoutTicks;
+        caster.beamCharging = false;
+        caster.pendingFirework = false;
+        caster.bothSince = -1;
+        unslow(player, BEAM_CHARGE_ROOT);
         if (caster.holding) fizzle(player);
         caster.holding = false;
         caster.throwQueued = false;
@@ -4041,8 +4409,47 @@ public final class Sorcery implements CharacterPower {
         /** How much slower a caster moves while in a clash, 0 to 1. */
         public float beamSlow = 0.3F;
 
-        /** Two stun blasts clash only if they were fired within this many ticks of each other. */
+        /**
+         * Whether two stun blasts meeting still start a clash, and one thrown into a clash still joins it, as before
+         * 2026-12-06. Off: Z is the stun blast and nothing else, and clashes are made of beams.
+         */
+        public boolean stunBlastsClash = false;
+        /** Two stun blasts clash only if they were fired within this many ticks of each other ({@code stunBlastsClash}). */
         public int duelWindowTicks = 30;
+
+        /**
+         * The beam of one's own (2026-12-06). X and Z held together for {@code beamTapTicks} begin its charge (either
+         * let go of sooner, Z with a bolt is still the firework), {@code beamChargeTicks} long, the caster slowed by
+         * {@code beamChargeSlow}; with a chain of {@code beamChainLinks} or more going, it comes out at once. It takes
+         * {@code beamLevels} levels to start (none in creative) and drains {@code beamLevelsPerSecond} levels a
+         * second while it is out, down to nothing, where it goes out and the caster burns out.
+         */
+        public int beamTapTicks = 6;
+        public int beamChargeTicks = 40;
+        public float beamChargeSlow = 0.9F;
+        public int beamChainLinks = 10;
+        public int beamLevels = 100;
+        public float beamLevelsPerSecond = 5.0F;
+        /**
+         * How far it reaches, how many blocks a tick it reaches out, how much of the way to where it aims its tip
+         * goes each tick (1: at once), how often it hurts what it is on, how much (before the caster's levels and
+         * chain), and how hard it pushes them along it. An echo's beam does {@code echoBeamDamage} and lasts
+         * {@code echoBeamTicks}.
+         */
+        public float beamRange = 40.0F;
+        public float beamReachPerTick = 4.0F;
+        public float beamFollow = 0.6F;
+        public int beamHitTicks = 10;
+        public float beamDamage = 5.0F;
+        public float beamPush = 0.25F;
+        public float echoBeamDamage = 2.0F;
+        public int echoBeamTicks = 60;
+        /**
+         * Two beams passing this close lock in a clash. A beam parried starts one this far along the way from its
+         * caster's hand to the parrier's.
+         */
+        public float beamClashDistance = 1.0F;
+        public float beamParryMeet = 0.6F;
         /** A stun blast this close to a clash's meeting point or one of its beams joins its caster to it. */
         public float clashJoinRange = 1.6F;
         /** Each in a clash pays this a second. */
@@ -4344,6 +4751,19 @@ public final class Sorcery implements CharacterPower {
             stunSpeed = MathHelper.clamp(stunSpeed, 0.1F, 3.9F);
             stunLifeTicks = Math.max(1, stunLifeTicks);
             beamSlow = MathHelper.clamp(beamSlow, 0.0F, 1.0F);
+            beamTapTicks = Math.max(1, beamTapTicks);
+            beamChargeTicks = Math.max(1, beamChargeTicks);
+            beamChargeSlow = MathHelper.clamp(beamChargeSlow, 0.0F, 1.0F);
+            beamChainLinks = Math.max(1, beamChainLinks);
+            beamLevels = Math.max(0, beamLevels);
+            beamLevelsPerSecond = Math.max(0.0F, beamLevelsPerSecond);
+            beamRange = Math.max(2.0F, beamRange);
+            beamReachPerTick = Math.max(0.1F, beamReachPerTick);
+            beamFollow = MathHelper.clamp(beamFollow, 0.05F, 1.0F);
+            beamHitTicks = Math.max(1, beamHitTicks);
+            echoBeamTicks = Math.max(1, echoBeamTicks);
+            beamClashDistance = Math.max(0.1F, beamClashDistance);
+            beamParryMeet = MathHelper.clamp(beamParryMeet, 0.1F, 0.9F);
             bubbleSlow = MathHelper.clamp(bubbleSlow, 0.0F, 1.0F);
             bubbleAfterTicks = Math.max(1, bubbleAfterTicks);
             bubbleMinRadius = Math.max(0.6F, bubbleMinRadius);

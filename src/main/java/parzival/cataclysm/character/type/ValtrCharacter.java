@@ -33,6 +33,10 @@ public final class ValtrCharacter {
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
                 .overlay(MageDomain.INSTANCE)
+                // A mage's domain wakes up with arcane essence manifesting: nobody is born one.
+                .essence(parzival.cataclysm.character.build.essence.Essence.of(
+                        parzival.cataclysm.character.build.essence.Essence.Kind.ARCANE,
+                        parzival.cataclysm.character.build.essence.Essence.Level.MANIFESTED))
                 .trait(ArachnophobiaTrait.INSTANCE)
                 .build());
     }
