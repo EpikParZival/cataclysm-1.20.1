@@ -1072,7 +1072,7 @@ changed, no class was renamed, no string id changed
   - **Base**: exactly one per character, the species (`WolfDomain`, `HumanDomain`, `PiglinDomain`, `ElfDomain`).
     Only removable in very specific circumstances.
   - **Overlays**: any number, stacked on the base, gained and lost (`MischiefGodDomain`, `ChaosGodDomain`,
-    `WarGodDomain`, `VampireDomain`, `WitherDomain`, `MageDomain`, `CursedPhoenixDomain`).
+    `WarGodDomain`, `GreekHeroDomain`, `VampireDomain`, `WitherDomain`, `MageDomain`, `CursedPhoenixDomain`).
   - Powers are seen through the base first, then each overlay in the order added
     (`CharacterBuild.domainsInLensOrder`). Perks add up, and an overlay's perk replaces one with the same id from
     below (`CharacterBuild.perks`). Losing an overlay falls back to what is underneath. An overlay too strong for its
@@ -1119,7 +1119,7 @@ behaviour later. What already does what one describes keeps doing it itself, swi
 |---|---|---|---|---|---|
 | Parzival | Wolf | Mischief God | God strength, Sorcery, Telekinesis, Morphing, Illusion, Invisibility, Teleportation, Theft, Hexing, Conjuration, Pocket space | Swimming, lacking | Perfectionism |
 | Kjenta | not decided | Chaos God | God strength, Sorcery, Telekinesis, Morphing | | |
-| Grand | not decided | War (was War God) | Scorched Earth (god strength taken off, 2026-12-06) | Swimming, exceptional | Cancer |
+| Grand | not decided | War God, then Greek Hero | Scorched Earth (god strength taken off, 2026-12-06) | Swimming, exceptional | Cancer |
 | Katya | not decided | | | | Tanker |
 | Ace | Piglin | Wither | | | |
 | Axel | not decided | Mage | Fire damage, Ice protection | | |
@@ -1143,7 +1143,7 @@ and keeps its own package (`IllagerCharacter` in it).
 character/build/
 ├── CharacterBuild · CharacterBuilds    A build (immutable, a builder) · every character's, by book key
 ├── domain/   Domain · Perk
-│   ├── human/ · wolf/ · elf/ · mischiefgod/ · wargod/    the domain alone
+│   ├── human/ · wolf/ · elf/ · mischiefgod/ · wargod/ · greekhero/    the domain alone
 │   ├── piglin/          PiglinDomain · PiglinAura · LavaFireImmunity
 │   ├── wither/          WitherDomain · WitherImmunity · NetherBuffs
 │   ├── mage/            MageDomain · MagicProtection
@@ -1225,9 +1225,13 @@ from it. Still descriptive only: nothing reads any of it for gameplay yet.
   blood, trained like a muscle, a domain waking up with it, children inheriting only how easily it grows.
 - **`CharacterBuild`**: `lineage()`, `standing()`, `essences()` and `essence(kind)`; the builder's `lineage`,
   `standing` and `essence` (one of each kind).
-- **War, not War God**: `domain/wargod/WarGodDomain` is now `domain/war/WarDomain` (`cataclysm:domain/war`,
-  "War"): a domain is shared, not a title, and Grand, who has it, is a hero.
-- **The builds**: Grand, War, Greek, born on Terra, "Mhór's father's family, far down the line, with a trace of
+- **War God, and a Greek hero over it** (2026-12-07): Grand keeps `domain/wargod/WarGodDomain`
+  (`cataclysm:domain/war_god`, "War God"; for a day, 2026-12-06, it was `domain/war/WarDomain`, "War"). A domain is
+  shared and does not make whoever has it a god: over it he has `domain/greekhero/GreekHeroDomain`
+  (`cataclysm:domain/greek_hero`, "Greek Hero", an overlay, no perks yet). In the Greek myths a hero (hemitheos) can
+  carry a god's powers without being a god, and only the gods can make a mortal a god, almost always Zeus
+  (Heracles). Grand has the War God's powers, from the essence in Mhór's old body, but is a hero.
+- **The builds**: Grand, the War God's domain with the Greek hero's over it, Greek, born on Terra, "Mhór's father's family, far down the line, with a trace of
   Zeus's blood", a hero, divine essence far past manifesting, and no god strength (his strength and toughness are
   the essence in Mhór's old body; see Open). Parzival, Norse, Terra, "Loki's line", a god, divine essence
   manifested. Kjenta, from another universe, pantheon not decided, a god, divine essence manifested. Axel and Valtr,
@@ -1268,7 +1272,7 @@ Each book is one of Spell Engine's trinket spell books (`SpellBookTrinketItem`),
 | Character | Book Key | Abilities |
 |---|---|---|
 | Parzival | `parzival` | The god set (`GodAbility`: hidden Resistance I + Strength I, 50% magic reduction, fall/kinetic death protection) + swimming disability. Carries **Sorcery** on the first hotbar slot, **Telekinesis** on the second and **Shapeshift** on the last — the whole Morph System below. Item: the Maligold Scythe (an Arsenal `ScytheItem`). A Cursed Phoenix status effect is registered under his package |
-| Grand (War, a hero) | `grand` | The god set (`GodAbility`); swims ~200% faster (hidden Dolphin's Grace, `SwiftSwimming`); **cancer attacks** (`CancerAttack`) — 1%/10s roll → crippling Slowness + Nausea for 3–7 s plus **3–8 armour-ignoring cough hits** (~1.5 hearts each); the fit always **opens on a cough** and the rest have random timing. Each cough plays a stylised hack/spit and sprays black gunk (`BlackSludgeParticle`) out of the mouth — it arcs under gravity, inherits his motion, rests on the ground and floats on water. Anything caught in the forward spray cone (range 5, line of sight) is **blinded for 6 s**. Per-life (cleared on respawn). Effects are hidden; Wither is cosmetic only (black hearts, damage cancelled) so a lethal fit reads as cancer, not withering. **Scorched Earth** ultimate (below). **Gerolstein helms**, which only Grand can take out of a crafting grid (`GrandOnlyCraftingMixin`). Item: Spear of Divinity (an Arsenal `AnchorbladeItem`). Shares a UUID with Katya and is the default of the two |
+| Grand (War God, a Greek hero) | `grand` | The god set (`GodAbility`); swims ~200% faster (hidden Dolphin's Grace, `SwiftSwimming`); **cancer attacks** (`CancerAttack`) — 1%/10s roll → crippling Slowness + Nausea for 3–7 s plus **3–8 armour-ignoring cough hits** (~1.5 hearts each); the fit always **opens on a cough** and the rest have random timing. Each cough plays a stylised hack/spit and sprays black gunk (`BlackSludgeParticle`) out of the mouth — it arcs under gravity, inherits his motion, rests on the ground and floats on water. Anything caught in the forward spray cone (range 5, line of sight) is **blinded for 6 s**. Per-life (cleared on respawn). Effects are hidden; Wither is cosmetic only (black hearts, damage cancelled) so a lethal fit reads as cancer, not withering. **Scorched Earth** ultimate (below). **Gerolstein helms**, which only Grand can take out of a crafting grid (`GrandOnlyCraftingMixin`). Item: Spear of Divinity (an Arsenal `AnchorbladeItem`). Shares a UUID with Katya and is the default of the two |
 | Rafiu | `rafiu` | Pillager Aura (villager/golem/mob pacification), Pillager Plus member registry, trade surcharge, Bad Omen immunity. **Pillager King** (below): raid horns and royal raids, immune to raider damage, raiders within 32 blocks pacified |
 | Ace | `ace` | Fire/lava immunity, Wither immunity, Piglin Aura (pacifies piglins, brutes, hoglins, blazes, magma cubes, ghasts and every undead short of the Wither), Nether-only hidden Strength II + Resistance II + Regeneration II |
 | Katya | `katya` | Tanker: permanent hidden Resistance I + Slowness I. Shares a UUID with Grand |
