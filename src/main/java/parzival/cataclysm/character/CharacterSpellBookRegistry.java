@@ -221,6 +221,22 @@ public final class CharacterSpellBookRegistry {
         return Optional.empty();
     }
 
+    /**
+     * The canonical key of any registered character, whoever plays it, under either of its names. Empty if there is
+     * no such character. For operators, who may play anyone ({@link CharacterSelectionManager#canPlay(
+     * net.minecraft.server.network.ServerPlayerEntity, String)}).
+     */
+    public static Optional<String> resolveAnyKey(String name) {
+        return find(name).map(Entry::key);
+    }
+
+    /** Every registered character under the name people know it by, each once, in registration order. */
+    public static List<String> allDisplayNames() {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        UUID_TO_BOOKS.values().forEach(books -> books.forEach(entry -> names.add(entry.display())));
+        return List.copyOf(names);
+    }
+
     /** Every registered character key, in registration order. Faces and diagnostics. */
     public static List<String> allCharacterNames() {
         List<String> names = new ArrayList<>();

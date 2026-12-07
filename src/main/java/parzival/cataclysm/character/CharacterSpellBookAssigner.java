@@ -96,6 +96,11 @@ public final class CharacterSpellBookAssigner {
             processPendingAssignments(server);
 
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                // An operator's borrowed character is theirs only while they are one.
+                if (player.age % REDUNDANCY_CHECK_INTERVAL == 0 && CharacterSelectionManager.isBorrowed(player.getUuid())
+                        && !CharacterSelectionManager.isOperator(player)) {
+                    returnBorrowedCharacter(player);
+                }
                 Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
                 if (player.age % REDUNDANCY_CHECK_INTERVAL == 0) {
                     IllagerBook.update(player);
@@ -211,14 +216,15 @@ public final class CharacterSpellBookAssigner {
     }
 
     /**
-     * Switches a multi-character player to another of their characters: strips the
+     * Switches a player to another character: one of their own, or any for an operator
+     * ({@link CharacterSelectionManager#canPlay(ServerPlayerEntity, String)}). Strips the
      * current character's bound book, records the new selection (persisted), and
      * assigns the new book. Their old character's hidden buffs simply lapse over the
      * next few seconds, since {@link #tickCharacterAbilities} now routes to the new
      * one. Returns false if the player may not play {@code newBookKey}.
      */
     public static boolean switchActiveCharacter(ServerPlayerEntity player, String newBookKey) {
-        if (!CharacterSelectionManager.canPlay(player.getUuid(), newBookKey)) {
+        if (!CharacterSelectionManager.canPlay(player, newBookKey)) {
             return false;
         }
 
@@ -231,15 +237,7 @@ public final class CharacterSpellBookAssigner {
         // An explicit character switch may put the portable book away, but must not destroy it.
         // Passive assignment, by contrast, must never take an intentionally worn Illager book off.
         if (!IllagerCharacter.BOOK_KEY.equalsIgnoreCase(newBookKey)) {
-            findSpellBookSlot(player).ifPresent(slot -> {
-                ItemStack book = slot.getStack();
-                if (!IllagerBook.isBook(book)) return;
-                runInternalBookMutation(() -> {
-                    slot.setStack(ItemStack.EMPTY);
-                    slot.markDirty();
-                });
-                if (!player.getInventory().insertStack(book)) player.dropItem(book, false);
-            });
+            putAwayIllagerBook(player);
         }
 
         // Purge while the OLD character is still the active one, then commit the
@@ -255,6 +253,41 @@ public final class CharacterSpellBookAssigner {
         // And this player is now shown under the new character's name, in chat and in the tab list.
         parzival.cataclysm.character.build.power.morphing.MorphDisguise.refresh(player);
         return true;
+    }
+
+    /** A worn portable Illager book into the inventory (or dropped, if full): put away, never destroyed. */
+    private static void putAwayIllagerBook(ServerPlayerEntity player) {
+        findSpellBookSlot(player).ifPresent(slot -> {
+            ItemStack book = slot.getStack();
+            if (!IllagerBook.isBook(book)) return;
+            runInternalBookMutation(() -> {
+                slot.setStack(ItemStack.EMPTY);
+                slot.markDirty();
+            });
+            if (!player.getInventory().insertStack(book)) player.dropItem(book, false);
+        });
+    }
+
+    /**
+     * Takes back an operator's borrowed character once they are not one any more: back to their own default, or,
+     * with no character of their own, to none at all, the borrowed book taken off. Checked every
+     * {@value #REDUNDANCY_CHECK_INTERVAL} ticks, so a {@code /deop} takes effect within a second.
+     */
+    private static void returnBorrowedCharacter(ServerPlayerEntity player) {
+        String borrowed = CharacterSelectionManager.getActiveBookKey(player.getUuid())
+                .map(CharacterSpellBookRegistry::displayName).orElse("that character");
+        Optional<String> own = CharacterSpellBookRegistry.getDefaultBookKey(player.getUuid());
+        if (own.isPresent()) {
+            switchActiveCharacter(player, own.get());
+        } else {
+            putAwayIllagerBook(player);
+            purgeAssignedBooks(player);
+            CharacterSelectionManager.clear(player.getServer(), player.getUuid());
+            parzival.cataclysm.character.build.power.morphing.MorphNetworking.broadcastCharacters(player.getServer());
+            parzival.cataclysm.character.build.power.morphing.MorphDisguise.refresh(player);
+        }
+        player.sendMessage(net.minecraft.text.Text.literal("You are no longer an operator, so you are no longer playing "
+                + borrowed + ".").formatted(net.minecraft.util.Formatting.GRAY), false);
     }
 
     public static boolean hasEquippedAssignedBook(ServerPlayerEntity player, String bookKey) {

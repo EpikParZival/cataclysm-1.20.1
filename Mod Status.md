@@ -644,7 +644,8 @@ it and leave the original standing.
   are read from its account's player file **while that is the character the account is playing**; otherwise
   they come from the last copy taken of it (`CharacterAppearances`, saved to
   `cataclysm/character_appearances.dat`), captured on a `/character` switch, on logout, on server stop and
-  every five minutes of play. A character nobody has been seen playing yet falls back to its account's file,
+  every five minutes of play, and only from the account the character belongs to (never from an operator
+  playing it). A character nobody has been seen playing yet falls back to its account's file,
   which is what a character was before this. Its skin has to be sent to clients
   (`MorphNetworking.MORPH_CHARACTERS` → `ClientCharacterFaces`), because no client can ask Mojang about a
   UUID Mojang never issued. An Essential-only skin is not in the account's profile and cannot be captured;
@@ -1248,7 +1249,8 @@ A UUID can be registered to **several** characters — `CharacterSpellBookRegist
 
 - `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book, locks, ability ticks and interactions all follow the active character.
 - **Persistence:** the choice is saved to `<world>/cataclysm/character_selection.dat` (NBT, same pattern as the egg hunt) on every switch and on server stop, loaded on server start — so it survives logout and restarts. The file is a **sparse override map**: only non-default choices are stored, so a player who never switches always resolves to their default.
-- **`/character`** (no arg) prints the active character and, for multi-character players, the roster. **`/character <type>`** switches; suggestions and validation are scoped to the running player's own list, so no one can select a character that isn't theirs. Switching (`switchActiveCharacter`) purges the old bound book, commits the selection, and assigns the new book; the old character's hidden buffs lapse within a few seconds as the ability tick now routes to the new character.
+- **`/character`** (no arg) prints the active character and, for multi-character players, the roster. **`/character <type>`** switches; suggestions and validation are scoped to the running player's own list, so no one can select a character that isn't theirs, operators excepted (below). Switching (`switchActiveCharacter`) purges the old bound book, commits the selection, and assigns the new book; the old character's hidden buffs lapse within a few seconds as the ability tick now routes to the new character.
+- **Operators play anyone** (2026-12-07, user's request): an operator (permission level 2, the level of `/gamemode`; in singleplayer, cheats on) is offered every character by `/character` and can switch into any of them, with or without characters of their own (`CharacterSelectionManager.canPlay(player, …)`, `isOperator`). Such a choice is *borrowed* (`isBorrowed`): it is saved like any other, but kept only while they are an operator. Every second the assigner checks, and a player who is not one any more is put back on their own default, or, with no character of their own, taken off it entirely, and told so (`returnBorrowedCharacter`). A borrowed character never sets its saved look (`CharacterAppearances.capture` skips it): that stays its own account's, so an operator's skin and kit never end up on somebody else's character. An operator who switches into the Illager is issued the portable Illager book like anyone, and keeps it after switching away, as Rafiu9's book does.
 
 ### Book Assignment
 
@@ -6580,7 +6582,10 @@ gravel), 145 — counted from the four json files both ways, 145 entries and 145
 Berlin's second moon (the sky hook), 146 — again both ways, 85 common, 61 client; no random ticks in dream
 worlds (weather went into the existing `World` mixin), 147 — both ways, 86 common, 61 client; Rafiu9's Illager
 RTS (merged 2026-11-12), sixteen, 163 — both ways, 99 common, 64 client. The build system's moves (2026-11-13)
-left it at 163, both ways.
+left it at 163, both ways. Rafiu9's raid orders, fire volleys and ravager impacts (`3832ddc`) and raid captains,
+Royal Guards and terrain impacts (`49c34fe`), merged 2026-12-07: twenty-six, 189 — both ways, 115 common, 74 client,
+now from five json files (the fifth, `cataclysm.enchancement.mixins.json`, holds one `@Pseudo` mixin on
+Enchancement's brimstone, so it is skipped where Enchancement is not installed).
 
 | System | Common | Client | Total |
 |---|---|---|---|
@@ -6594,8 +6599,8 @@ left it at 163, both ways.
 | Villager farming | 5 | 0 | 5 |
 | Dreamscapes (the stash in the player file, a visit's changes and no weather, still fluids, still falling blocks, no random ticks; a scene's sky) | 5 | 1 | 6 |
 | Misc / compat / fixes (incl. Incapacitated, Discord-MC-Chat and Graves disguise compat, trinket slot numbering) | 10 | 7 | 17 |
-| Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; fire arrows, thrown torches and caravan-animal following; client: the ravager rider's input, the RTS input, builders eating) | 17 | 3 | 20 |
-| **Total** | **99** | **64** | **163** |
+| Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; fire arrows, thrown torches and caravan-animal following; the Duskbinder's ward, fangs, golem, pose, projectiles, spell visuals, targeting and totem, and the ward's projectile accessor; the Beast Tamer's roar; the Illusioner's last stand; Starfall's pull; Enchancement's brimstone against the ward (its own config, `@Pseudo`); client: the ravager rider's input, the RTS input, builders eating, incendiary arrows' fire and trail, the ravager's stagger, Starfall's soul tracker and terrain, the Duskbinder's ward model, camera, fangs and sinking, the Illusioner's last-stand model) | 29 | 13 | 42 |
+| **Total** | **115** | **74** | **189** |
 
 **A mixin that is not listed in the json is completely silent.** `LivingEntityRendererMorphMixin` was
 written, compiled, documented and reasoned about for weeks while never being registered — `isFeature()` was

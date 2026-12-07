@@ -16,12 +16,16 @@ import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.CharacterSpellBookRegistry;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * {@code /character} — lets a player who has more than one character switch
  * between them. Players with a single character can see it but not change it; the
- * suggestions and validation are always scoped to the running player's own roster,
- * so no one can select a character that isn't theirs.
+ * suggestions and validation are scoped to the running player's own roster, so no one
+ * can select a character that isn't theirs.
+ *
+ * <p>Except operators, who may become any character (2026-12-07): they are offered all of them, and keep one that
+ * is not theirs only while they are operators. See {@link CharacterSelectionManager}.</p>
  */
 public final class CharacterCommand {
 
@@ -45,27 +49,31 @@ public final class CharacterCommand {
                             // Offered under the names people know — the usernames. Either
                             // spelling is still accepted; see CharacterSpellBookRegistry.
                             return CommandSource.suggestMatching(
-                                    CharacterSelectionManager.getSelectableNames(player.getUuid()), builder);
+                                    CharacterSelectionManager.getSelectableNames(player), builder);
                         })
                         .executes(CharacterCommand::select)));
     }
 
     private static int showCurrent(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {
         ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
-        List<String> available = CharacterSelectionManager.getSelectableNames(player.getUuid());
+        List<String> available = CharacterSelectionManager.getSelectableNames(player);
 
         if (available.isEmpty()) {
             context.getSource().sendError(Text.literal("You have no assigned character."));
             return 0;
         }
 
-        String active = CharacterSelectionManager.getActiveBookKey(player.getUuid())
-                .map(CharacterSpellBookRegistry::displayName)
-                .orElse(available.get(0));
-        context.getSource().sendFeedback(() -> Text.literal("Playing as ")
-                .append(Text.literal(active).formatted(Formatting.AQUA)), false);
+        // An operator with no character of their own may not be playing anyone yet.
+        Optional<String> active = CharacterSelectionManager.getActiveBookKey(player.getUuid())
+                .map(CharacterSpellBookRegistry::displayName);
+        if (active.isPresent()) {
+            context.getSource().sendFeedback(() -> Text.literal("Playing as ")
+                    .append(Text.literal(active.get()).formatted(Formatting.AQUA)), false);
+        } else {
+            context.getSource().sendFeedback(() -> Text.literal("Not playing a character"), false);
+        }
 
-        if (available.size() > 1) {
+        if (available.size() > 1 || active.isEmpty()) {
             context.getSource().sendFeedback(() -> Text.literal("Available: ")
                     .append(Text.literal(String.join(", ", available)).formatted(Formatting.GRAY))
                     .append(Text.literal(" (/character <type>)").formatted(Formatting.DARK_GRAY)), false);
@@ -79,14 +87,16 @@ public final class CharacterCommand {
 
         // Matching is case-insensitive; display uses the registry's canonical
         // spelling (e.g. "Katya") so the message reads nicely whatever was typed.
-        if (!CharacterSelectionManager.canPlay(player.getUuid(), requested)) {
+        if (!CharacterSelectionManager.canPlay(player, requested)) {
             context.getSource().sendError(Text.literal("You can't play as '" + requested + "'."));
             return 0;
         }
 
         // Compared as keys, not as typed: "Katya" and "MajorKatya" are the same character, and
         // asking for the one you are already playing under its other name is not a switch.
-        String wanted = CharacterSpellBookRegistry.resolveKey(player.getUuid(), requested).orElse(requested);
+        String wanted = CharacterSpellBookRegistry.resolveKey(player.getUuid(), requested)
+                .or(() -> CharacterSpellBookRegistry.resolveAnyKey(requested))
+                .orElse(requested);
 
         if (CharacterSelectionManager.getActiveBookKey(player.getUuid())
                 .map(active -> active.equalsIgnoreCase(wanted)).orElse(false)) {

@@ -106,6 +106,9 @@ public final class CharacterAppearances {
         if (active.isEmpty()) return;
 
         String key = active.get();
+        // Only the account the character belongs to sets its look. An operator playing somebody else's character
+        // (CharacterSelectionManager) would leave their own skin and kit on it, for everybody who wears its face.
+        if (!CharacterSpellBookRegistry.canPlay(player.getUuid(), key)) return;
         MorphLoadout worn = MorphLoadouts.of(player.getServer(), player.getUuid());
         Property textures = texturesOf(player.getGameProfile());
         Saved before = SAVED.get(key.toLowerCase(Locale.ROOT));
