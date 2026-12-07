@@ -1577,12 +1577,12 @@ public final class Sorcery implements CharacterPower {
      * goes on into them ({@link #driveIn}), over {@code breakBeamTicks}, as a clash lost.
      */
     private static void breakOff(ServerPlayerEntity player, Clash clash) {
+        if (clash.wardChannel != null) { DuskWardClash.cancel(clash); return; }
         // A beam of one's own: Z puts it out.
         if (clash.solo) {
             endBeam(clash);
             return;
         }
-        if (clash.wardChannel != null) { DuskWardClash.cancel(clash); return; }
         Config config = config();
         Vec3d point = clash.point;
         sound(clash.world, point, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.2F);
@@ -1782,10 +1782,11 @@ public final class Sorcery implements CharacterPower {
      * {@code clashJoinRange}) that is not yet going off, it joins it, and the fifth sets it off. True if it did, and
      * is no longer its own.
      */
-    private static boolean meets(Clash beam, LivingEntity member, Caster caster, Vec3d hand, Config config) {
+    static boolean meets(Clash beam, LivingEntity member, Caster caster, Vec3d hand, Config config) {
         for (Clash other : new ArrayList<>(CLASHES)) {
-            if (other == beam || other.world != beam.world || other.finishing != null || other.members.isEmpty()
-                    || other.members.contains(member)) {
+            // The ward counts its own attackers and the captain counter is a two-caster duel.
+            if (other == beam || other.world != beam.world || other.wardBeam || other.counterCaptain != null
+                    || other.finishing != null || other.members.isEmpty() || other.members.contains(member)) {
                 continue;
             }
             if (other.solo) {
@@ -1891,10 +1892,6 @@ public final class Sorcery implements CharacterPower {
      * projectiles back. With five in it, it stops moving, swells and goes off.</p>
      */
     private static void step(Clash clash, Config config) {
-        if (clash.solo) {
-            beamStep(clash, config);
-            return;
-        }
         if (DuskWardClash.step(clash)) return;
         if(clash.counterCaptain!=null && (!clash.counterCaptain.isAlive() || clash.counterCaptain.isRemoved()
                 || parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(clash.counterCaptain))){
@@ -1906,6 +1903,10 @@ public final class Sorcery implements CharacterPower {
             }
             syncEcho(clash.counterCaptain);
             if(clash.counterPractice!=null)syncEcho(clash.counterPractice);
+        }
+        if (clash.solo) {
+            beamStep(clash, config);
+            return;
         }
         if (clash.finishing != null) {
             finishing(clash);
@@ -2623,15 +2624,15 @@ public final class Sorcery implements CharacterPower {
         }
     }
 
-    /**
-     * Held by a parry: rooted where they stand for up to {@code ticks}, free to look round and to fight
-     * back, unable to move; five jumps break it.
-     */
     /** Shared rooted hold for a physical wall impact; same movement rules and jump escape as parries. */
     public static void holdFromImpact(LivingEntity target, ServerPlayerEntity by, int ticks) {
         if(!target.getWorld().isClient)hold(target,by,Math.max(1,Math.min(ticks,100)));
     }
 
+    /**
+     * Held by a parry: rooted where they stand for up to {@code ticks}, free to look round and to fight
+     * back, unable to move; five jumps break it.
+     */
     private static void hold(LivingEntity target, ServerPlayerEntity by, int ticks) {
         hold(target, by, ticks, paletteOf(by));
     }

@@ -1417,6 +1417,27 @@ from its feet. If another builder reaches the upper floor and can already place 
 block, the distant worker releases the assignment. Both still have to walk, look and obey the
 usual placement order. The walking-and-climbing GameTest passed in three separate fresh worlds.
 
+### Sorcery integration with Illager RTS (2026-12-07)
+
+The character rework and Illager RTS both change how Sorcery handles beams. Their merge at
+`c60380a` dropped server hooks for the Duskbinder shield, the Illusioner counter and the
+ravager's wall pin. This caused Java compilation to fail before Minecraft could start.
+The upstream fix in `98842dc` restored the missing hooks. This follow-up keeps those
+changes and routes a ward beam, a captain counter and an ordinary solo beam
+separately. The shield still counts each attacker independently, the Illusioner duel
+retains its two combatants, and regular beams retain the rework's power scaling.
+On the client a lone caster pushing against the shield still feels its resistance.
+
+All 111 Fabric GameTests passed, including a regression that intersects a solo beam with
+each captain channel and with an ordinary clash. The remapped JAR passed its archive
+check on top of `98842dc`. Both the IntelliJ Gradle `runClient` task in a separate
+checkout and the packaged client using Fabric Loader 0.19.5, Minecraft 1.20.1 and Java 17
+passed client startup. The packaged client also loaded a singleplayer world and the
+player joined it with the complete Cardinal Components API 5.2.3 installed. The development
+title screen capture is stored locally in
+`build/reports/captain-wards/sorcery-merge-client-title.png`. These checks did not use
+the reporting player's launcher profile or establish the cause of their separate crash.
+
 ### Commanded raid captains and Royal Guards (2026-12-06)
 
 | Commanded raid | Captain arrival |

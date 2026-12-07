@@ -6,6 +6,7 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
+      "parzival.cataclysm.character.build.power.sorcery.CaptainBeamIntegrationGameTest",
       "parzival.cataclysm.gametest.BrimstoneWardGameTest",
       "parzival.cataclysm.gametest.BuilderBreakGameTest",
       "parzival.cataclysm.gametest.CaptainEventCommandGameTest",

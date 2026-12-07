@@ -153,6 +153,11 @@ public final class SorceryClient {
             this.id = id;
         }
 
+        // A ward channel has one caster, but the shield still pushes back against the beam.
+        boolean isSoloBeam() {
+            return members.length == 1 && !wardBeam;
+        }
+
         boolean has(int entity) {
             for (int member : members) if (member == entity) return true;
             return false;
@@ -590,7 +595,7 @@ public final class SorceryClient {
         if (clash == null) {
             return;
         }
-        if (clash.members.length < 2) {
+        if (clash.isSoloBeam()) {
             // A beam of one's own: it shakes the arm and the view, steadily, and drags nothing.
             CataclysmScreenShakeClient.addShake(player.getEyePos(), 0.32F, 3.0F, 2);
             return;
@@ -668,7 +673,7 @@ public final class SorceryClient {
         MinecraftClient client = MinecraftClient.getInstance();
         if (entity != client.player) return normal;
         ClashSeen clash = ownClash(client);
-        if (clash == null || clash.members.length < 2) return normal;
+        if (clash == null || clash.isSoloBeam()) return normal;
         return ticks - clash.firstSeen < OPENING_TICKS ? OPENING_SLIP : Math.max(normal, CLASH_SLIP);
     }
 
@@ -1000,7 +1005,7 @@ public final class SorceryClient {
         ClashSeen clash = ownClash(client);
         long now = System.nanoTime();
         // A beam of one's own (a clash of one, 2026-12-06) is aimed freely: nothing to haul against.
-        if (clash == null || clash.members.length < 2) {
+        if (clash == null || clash.isSoloBeam()) {
             cameraNanos = 0L;
             cameraYaw = 0.0F;
             cameraPitch = 0.0F;
