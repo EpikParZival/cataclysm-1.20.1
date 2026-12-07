@@ -6,7 +6,10 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
+      "parzival.cataclysm.gametest.BrimstoneWardGameTest",
       "parzival.cataclysm.gametest.BuilderBreakGameTest",
+      "parzival.cataclysm.gametest.CaptainEventCommandGameTest",
+      "parzival.cataclysm.gametest.WardOverloadGameTest","parzival.cataclysm.gametest.CaptainWindGameTest",
       "parzival.cataclysm.gametest.StoreyProtectionGameTest",
       "parzival.cataclysm.gametest.ChargeEconomyGameTest",
       "parzival.cataclysm.gametest.RavagerRidingGameTest",
@@ -14,7 +17,17 @@
       "parzival.cataclysm.gametest.IllagerRtsGameTest",
       "parzival.cataclysm.gametest.IllagerBookGameTest",
       "parzival.cataclysm.gametest.SettlementLifeGameTest",
-      "parzival.cataclysm.gametest.IllagerJobsCombatGameTest"
+      "parzival.cataclysm.gametest.IllagerJobsCombatGameTest",
+      "parzival.cataclysm.gametest.RaidOrdersGameTest",
+      "parzival.cataclysm.gametest.RoyalDismissalGameTest",
+      "parzival.cataclysm.gametest.RtsSoundGameTest",
+      "parzival.cataclysm.gametest.IncendiaryCrossbowGameTest",
+      "parzival.cataclysm.gametest.StarfallReleaseGameTest",
+      "parzival.cataclysm.gametest.StarfallGameTest","parzival.cataclysm.gametest.StarfallLastStandGameTest",
+      "parzival.cataclysm.gametest.IllusionerCounterClashGameTest",
+      "parzival.cataclysm.gametest.StarfallFissureGameTest","parzival.cataclysm.gametest.BeastTamerGameTest","parzival.cataclysm.gametest.DuskbinderGameTest",
+      "parzival.cataclysm.character.type.illager.raid.DuskSerpentGameTest",
+      "parzival.cataclysm.character.type.illager.raid.WardTotemGameTest"
     ]
   }
 }

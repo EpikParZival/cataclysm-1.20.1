@@ -1,0 +1,662 @@
+package parzival.cataclysm.character.type.illager.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.util.math.Box;
+import net.minecraft.client.gl.VertexBuffer;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPhase;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.entity.EmptyEntityRenderer;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+import parzival.cataclysm.character.type.illager.raid.CaptainArrowEntity;
+import parzival.cataclysm.character.type.illager.raid.StarfallVolley;
+import parzival.cataclysm.character.type.illager.raid.StarfallFissures;
+import parzival.cataclysm.client.render.LateWorldDraw;
+import parzival.cataclysm.compat.IrisCompat;
+import parzival.cataclysm.index.CataclysmEntities;
+import team.lodestar.lodestone.registry.common.particle.LodestoneParticleRegistry;
+import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
+import team.lodestar.lodestone.systems.particle.data.GenericParticleData;
+import team.lodestar.lodestone.systems.particle.data.color.ColorParticleData;
+
+import static parzival.cataclysm.character.type.illager.raid.IllusionerCaptain.*;
+
+public final class IllusionerCaptainVisuals {
+    private static final RenderLayer FISSURE_DEPTH = layer("cataclysm:fissure_bed", false, false);
+    private static final RenderLayer FISSURE_DEPTH_SHADER_PACK = layer("cataclysm:fissure_bed_shader", false, true);
+    private static final StarfallFissureVisuals.Frame fissureFrame = new StarfallFissureVisuals.Frame();
+    private static final StarfallInscriptions inscriptions = new StarfallInscriptions();
+    private static final RenderLayer LIGHT = layer("cataclysm:captain_light", true, false);
+    private static final RenderLayer LIGHT_SHADER_PACK = layer("cataclysm:captain_light_shader", true, true);
+    private static final Vec3d UP = new Vec3d(0, 1, 0);
+    private record Ward(int target, long release, Vec3d from, Vec3d direction) {}
+    private static final Map<Integer, Ward> wards = new HashMap<>();
+    private static final Map<Integer, Domain> domains = new HashMap<>();
+    private static final List<CaptainArrowEntity> arrows = new ArrayList<>();
+    private static final List<Burst> bursts = new ArrayList<>();
+    private static ClientWorld activeWorld;
+    private static final Color TRAIL_START = new Color(130, 224, 255), TRAIL_END = new Color(34, 63, 238);
+    private static final Vec3d INNER_RING = new Vec3d(1, 0.3, 0.4).normalize(), OUTER_RING = new Vec3d(0.3, -0.5, 1).normalize();
+
+    private IllusionerCaptainVisuals() {}
+
+    private static RenderLayer layer(String name, boolean additive, boolean shaderPack) {
+        // Use the same eyes-program fallback as Sorcery when Iris supplies a shader pack.
+        var phases = RenderLayer.MultiPhaseParameters.builder()
+                .program(shaderPack ? RenderPhase.EYES_PROGRAM : RenderPhase.LIGHTNING_PROGRAM)
+                .transparency(additive ? RenderPhase.LIGHTNING_TRANSPARENCY : RenderPhase.TRANSLUCENT_TRANSPARENCY)
+                .cull(RenderPhase.DISABLE_CULLING).writeMaskState(RenderPhase.COLOR_MASK);
+        if (shaderPack) {
+            phases.texture(new RenderPhase.Texture(new Identifier("minecraft", "textures/misc/white.png"), false, false))
+                    .lightmap(RenderPhase.ENABLE_LIGHTMAP);
+        }
+        var format = shaderPack ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_COLOR;
+        return RenderLayer.of(name, format, VertexFormat.DrawMode.QUADS, 16384, false, false, phases.build(false));
+    }
+
+    private record Burst(Vec3d at, long born, boolean large) {}
+    private static final class Domain {
+        final Vec3d origin;
+        final StarfallVolley.Bow[] bows = new StarfallVolley.Bow[BOWS];
+        StarfallFissureVisuals.Trace[] fissures = StarfallFissureVisuals.EMPTY;
+        Vec3d aim;
+        long started, recalledAt=-1;
+        int soulSequence;
+        double recallRadius, recallAge;
+        final int casterId;
+        final StarfallDomainSurface surface;
+        void recall(long now, double castingAge) {
+            if (recalledAt >= 0) return;
+            recalledAt=now;
+            recallAge=Math.min(RELEASE-.01, Math.max(0,castingAge));
+            recallRadius=StarfallDomainSurface.wave(recallAge);
+        }
+        double progress(double time) { return recalledAt<0?0:MathHelper.clamp((time-recalledAt)/DOMAIN_RECALL,0,1); }
+        double radius(double time) {
+            return recalledAt<0?StarfallDomainSurface.wave(time-started):recallRadius*(1-StarfallRecall.smooth(progress(time)));
+        }
+        Vec3d chest(ClientWorld world,float delta) {
+            var caster=world.getEntityById(casterId);
+            return caster!=null?caster.getLerpedPos(delta).add(0,caster.getHeight()*.64,0):origin.add(0,1.3,0);
+        }
+        double shift(double diff,double t){return MathHelper.clamp(diff,-7,7)*StarfallRecall.smooth(t);}
+        Domain(int casterId,Vec3d origin, Vec3d aim, long started) {
+            this.casterId=casterId;
+            soulSequence=(casterId*67)&4095;
+            this.origin = origin;
+            this.aim = aim;
+            this.started = started;
+            surface = new StarfallDomainSurface(origin);
+        }
+    }
+
+    public static void register() {
+        StarfallDomainMaterial.register();
+        StarfallLastStandVisuals.register();
+        ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> chunkChanged(world, chunk.getPos().x, chunk.getPos().z));
+        ClientChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> chunkChanged(world, chunk.getPos().x, chunk.getPos().z));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> switchWorld(null));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> switchWorld(client.world));
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> switchWorld(null));
+        EntityRendererRegistry.register(CataclysmEntities.CAPTAIN_ARROW, EmptyEntityRenderer::new);
+        ClientPlayNetworking.registerGlobalReceiver(WARD_PACKET, (client, handler, buffer, sender) -> {
+            int id = buffer.readVarInt(), target = buffer.readVarInt();
+            long release = buffer.readVarLong();
+            client.execute(() -> {
+                if (client.world == null) return;
+                switchWorld(client.world);
+                long now=client.world.getTime(); var old=wards.get(id);
+                if (target<=0 && (release>0 || target<0)) {
+                    var caster=client.world.getEntityById(id);
+                    if (caster == null) {wards.remove(id);return;}
+                    Vec3d grip=wardPosition(caster.getPos(),caster.getHeight(),release>0?release:now,id);
+                    var marked=old!=null&&old.target()>0?client.world.getEntityById(old.target()):null;
+                    Vec3d forward=marked!=null?marked.getBoundingBox().getCenter().subtract(grip).normalize():Vec3d.fromPolar(-3,caster.getYaw());
+                    if (target<0 && old!=null && old.from()!=null) {
+                        wards.put(id,new Ward(-1,old.release(),old.from(),old.direction()));
+                    } else wards.put(id,new Ward(target,release>0?release:now,grip,forward));
+                } else if (target>0 || old==null || old.from()==null || now-old.release()>WARD_RECALL+WARD_REFORM+3) {
+                    wards.put(id,new Ward(target,release,null,null));
+                }
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(DOMAIN_PACKET, (client, handler, buffer, sender) -> {
+            int id = buffer.readVarInt(), age = buffer.readVarInt();
+            Vec3d origin = vector(buffer), aim = vector(buffer);
+            var volleyUpdates = StarfallVolley.readUpdates(buffer);
+            var fissures = StarfallFissures.readSnapshot(buffer, origin);
+            client.execute(() -> {
+                if (client.world == null) return;
+                switchWorld(client.world);
+                if (age >= RELEASE) {
+                    var existing=domains.get(id);
+                    if (existing!=null) {
+                        existing.aim=aim;
+                        existing.recall(client.world.getTime(),age==RELEASE?RELEASE:client.world.getTime()-existing.started);
+                    }
+                    return;
+                }
+                // Commands can start a new cast while the previous cast is still retracting.
+                var previous = domains.get(id);
+                if (previous != null && previous.recalledAt >= 0) {
+                    // Only a fresh cast/observer snapshot includes its fissure plan (even an empty plan).
+                    if (fissures == null) return;
+                    domains.remove(id);
+                }
+                Domain domain = domains.computeIfAbsent(id, key -> {
+                    Domain fresh = new Domain(id, origin, aim, client.world.getTime() - age);
+                    StarfallDomainAudio.start(origin, () -> domains.get(id) == fresh && fresh.recalledAt<0 && client.world != null
+                            ? (int) (client.world.getTime() - fresh.started) : END);
+                    return fresh;
+                });
+                volleyUpdates.applyTo(domain.bows);
+                if (fissures != null) domain.fissures = StarfallFissureVisuals.prepare(fissures);
+                domain.aim = aim;
+                // Late snapshots may advance the cast but must never resurrect a bow that already fired.
+                domain.started = Math.min(domain.started, client.world.getTime() - age);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(BURST_PACKET, (client, handler, buffer, sender) -> {
+            Vec3d at = vector(buffer);
+            boolean large = buffer.readBoolean();
+            client.execute(() -> {
+                if (client.world == null) return;
+                switchWorld(client.world);
+                Vec3d eye = client.gameRenderer.getCamera().getPos();
+                if (eye.squaredDistanceTo(at) > 80 * 80) return;
+                // Keep larger impacts in preference to ordinary arrows when several captains fire together.
+                if (bursts.size() >= 12) {
+                    int replace = -1;
+                    for (int i = 0; i < bursts.size(); i++) if (!bursts.get(i).large()) { replace = i; break; }
+                    if (replace < 0 && !large) return;
+                    bursts.remove(Math.max(0, replace));
+                }
+                bursts.add(new Burst(at, client.world.getTime(), large));
+                StarfallArmory.impact(client.world, at, large, 0);
+            });
+        });
+        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            switchWorld(world);
+            if (entity instanceof CaptainArrowEntity arrow) arrows.add(arrow);
+        });
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (world != activeWorld) return;
+            if (entity instanceof CaptainArrowEntity arrow) arrows.remove(arrow);
+            if (entity instanceof net.minecraft.entity.mob.IllusionerEntity) { removeDomain(entity.getId()); wards.remove(entity.getId()); }
+        });
+        ClientTickEvents.END_WORLD_TICK.register(world -> {
+            switchWorld(world);
+            domains.values().removeIf(domain -> {
+                if (domain.recalledAt<0 && world.getTime()-domain.started>=RELEASE) domain.recall(world.getTime(), RELEASE);
+                if (domain.recalledAt<0 || world.getTime()-domain.recalledAt<=DOMAIN_RECALL) return false;
+                domain.surface.close();
+                return true;
+            });
+            wards.values().removeIf(w -> w.target()<0 && world.getTime()-w.release()>WARD_RECALL);
+            for (Domain domain : domains.values()) if(domain.recalledAt<0)domain.surface.tick(world, domains.size()+StarfallLastStandVisuals.surfaceCount());
+            bursts.removeIf(burst -> world.getTime() - burst.born() > (burst.large() ? 36 : 10));
+            for (Burst burst : bursts) {
+                if (!burst.large()) continue;
+                long age = world.getTime() - burst.born();
+                if (age == 3 || age == 11) StarfallArmory.impact(world, burst.at(), true, age == 3 ? 1 : 2);
+            }
+            Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+            emitDomainSouls(world,camera);
+            // Motions and particles are local. Only the start/release of a draw needs a network update.
+            for (var entry : wards.entrySet()) {
+                var caster = world.getEntityById(entry.getKey());
+                if (caster == null || !caster.isAlive() || (world.getTime() + caster.getId()) % 4 != 0) continue;
+                double d2 = caster.squaredDistanceTo(camera);
+                if (d2 > 48 * 48 || StarfallArmory.takeParticles(world, 1, d2) == 0) continue;
+                double t = (world.getTime() + caster.getId() * 5) * 0.19;
+                Vec3d spot = caster.getPos().add(0.65 * Math.cos(t), 0.30 + 1.65 * (0.5 + 0.5 * Math.sin(t * .44)), .65 * Math.sin(t));
+                spark(world, spot, new Vec3d(-.020 * Math.sin(t), .032, .020 * Math.cos(t)), .17F, 13);
+            }
+            int trailBudget = 12;
+            for (CaptainArrowEntity arrow : arrows) {
+                double d2 = arrow.squaredDistanceTo(camera);
+                if (trailBudget == 0) break;
+                if (arrow.isRemoved() || d2 > 56 * 56 || arrow.age % (d2 > 32 * 32 ? 4 : 2) != 0) continue;
+                int count = StarfallArmory.takeParticles(world, Math.min(trailBudget, arrow.finisher() ? 4 : 2), d2);
+                trailBudget -= count;
+                Vec3d velocity = arrow.getVelocity();
+                for (int i = 0; i < count; i++) {
+                    Vec3d at = arrow.getPos().subtract(velocity.multiply(i * 0.38));
+                    spark(world, at, velocity.multiply(-0.02), arrow.finisher() ? 0.65F : 0.22F, 13);
+                }
+            }
+        });
+        WorldRenderEvents.BEFORE_ENTITIES.register(IllusionerCaptainVisuals::renderPortal);
+        WorldRenderEvents.LAST.register(IllusionerCaptainVisuals::render);
+    }
+
+    static int domainCount() { return domains.size(); }
+
+    private static void emitDomainSouls(ClientWorld world,Vec3d eye) {
+        if(domains.isEmpty())return;
+        var client=MinecraftClient.getInstance();
+        var quality=client.options.getParticles().getValue();
+        long now=world.getTime();
+        int cap, period;
+        switch(quality) {
+            case MINIMAL -> {cap=1;period=4;}
+            case DECREASED -> {cap=3;period=2;}
+            default -> {cap=5;period=1;}
+        }
+        if(Math.floorMod(now,period)!=0)return;
+        // A rotating first domain lets different simultaneous spells share the same fixed budget.
+        int total=domains.size(),start=Math.floorMod(now/period,total),i=0;
+        int tried=0,painted=0;
+        for(int pass=0;pass<(start==0?1:2);pass++){
+            i=0;
+            for(var d:domains.values()){
+                int order=i++;
+                if((pass==0&&order<start)||(pass==1&&order>=start))continue;
+                double age=now-d.started;
+                if(d.recalledAt>=0||age<OPEN+1||age>=RELEASE||eye.squaredDistanceTo(d.origin)>80*80)continue;
+                double radius=d.radius(now)-.20;
+                if(radius<.3)continue;
+                boolean distant=eye.squaredDistanceTo(d.origin)>48*48;
+                int limit=distant?1:Math.min(cap,quality==net.minecraft.client.option.ParticlesMode.ALL?3:2);
+                for(int attempt=0,emitted=0;attempt<limit+2 && emitted<limit;attempt++){
+                    if(++tried>cap*3||painted>=cap)return;
+                    int sequence=++d.soulSequence;
+                    // Independent low-discrepancy radial and angular sequences cover the whole open disk.
+                    double ring=sequence*.7548776662466927, turn=sequence*.5698402909980532;
+                    double r=radius*Math.sqrt(ring-Math.floor(ring)),angle=(turn-Math.floor(turn))*Math.PI*2;
+                    double x=d.origin.x+Math.cos(angle)*r,z=d.origin.z+Math.sin(angle)*r;
+                    Vec3d foot=d.surface.soulFoot(world,x,z);
+                    if(foot==null||eye.squaredDistanceTo(foot)>63*63)continue;
+                    boolean flame=(sequence&7)==0;
+                    var effect=flame?net.minecraft.particle.ParticleTypes.SOUL_FIRE_FLAME:net.minecraft.particle.ParticleTypes.SOUL;
+                    double lift=flame?.062:.073+((sequence>>>1)&3)*.008;
+                    var particle=client.particleManager.addParticle(effect,foot.x,foot.y,foot.z,0,lift,0);
+                    if(particle!=null){
+                        particle.setVelocity(0,lift,0);
+                        particle.setMaxAge(flame?19:25+(sequence&7));
+                        particle.scale(flame?1.24F:1.75F);
+                        emitted++;painted++;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void removeDomain(int id) {
+        Domain domain = domains.remove(id);
+        if (domain != null) domain.surface.close();
+    }
+
+    /** Called only for a block-state change that Minecraft also considers for rerendering. */
+    public static void blockChanged(ClientWorld world, BlockPos pos) {
+        StarfallLastStandVisuals.blockChanged(world,pos);
+        if (world != activeWorld || domains.isEmpty()) return;
+        for (Domain domain : domains.values()) domain.surface.blockChanged(pos);
+    }
+
+    private static void chunkChanged(ClientWorld world, int x, int z) {
+        StarfallLastStandVisuals.chunkChanged(world,x,z);
+        if (world != activeWorld || domains.isEmpty()) return;
+        for (Domain domain : domains.values()) domain.surface.chunkChanged(x, z);
+    }
+
+    private static void switchWorld(ClientWorld world) {
+        StarfallLastStandVisuals.setWorld(world);
+        if (world == activeWorld) return;
+        activeWorld = world;
+        fissureFrame.reset();
+        for (Domain domain : domains.values()) domain.surface.close();
+        domains.clear();
+        wards.clear();
+        arrows.clear();
+        bursts.clear();
+    }
+
+    private static Vec3d vector(PacketByteBuf buffer) {
+        return new Vec3d(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+    }
+
+    private static void spark(ClientWorld world, Vec3d at, Vec3d motion, float size, int life) {
+        WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
+                .setColorData(ColorParticleData.create(TRAIL_START, TRAIL_END).build())
+                .setScaleData(GenericParticleData.create(size, 0).build())
+                .setTransparencyData(GenericParticleData.create(0.9F, 0).build())
+                .setLifetime(life).addMotion(motion.x, motion.y, motion.z).enableNoClip().spawn(world, at.x, at.y, at.z);
+    }
+
+    // Draw the opaque starfield before mobs, glass and translucent particle trails write their depth.
+    private static void renderPortal(WorldRenderContext context) {
+        if (context.world() != activeWorld || domains.isEmpty() || IrisCompat.renderingShadowPass()) return;
+        Vec3d eye = context.camera().getPos();
+        double time = context.world().getTime() + context.tickDelta();
+        var previousShader = RenderSystem.getShader();
+        int previousTexture = RenderSystem.getShaderTexture(0);
+        Matrix4f view = null;
+        try {
+            for (Domain domain : domains.values()) {
+                double age = time - domain.started;
+                float radius=(float)domain.radius(time);
+                if (radius<.05F || !domain.surface.visible(context.frustum())) continue;
+                if (view == null) {
+                    view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(context.matrixStack().peek().getPositionMatrix());
+                    // BEFORE_ENTITIES is immediately after vanilla's opaque terrain layers. They leave
+                    // blending off, culling on and depth writes on. Bracket depth testing just as they do.
+                    DOMAIN_DEPTH.startDrawing();
+                    StarfallDomainMaterial.bind();
+                }
+                double t=domain.progress(time);
+                Vec3d to=t>0?domain.chest(context.world(),context.tickDelta()):domain.origin;
+                domain.surface.drawPortal(view,context.projectionMatrix(),eye,radius,
+                        domain.shift(to.x-domain.origin.x,t),domain.shift(to.z-domain.origin.z,t));
+            }
+        } finally {
+            if (view != null) {
+                VertexBuffer.unbind();
+                DOMAIN_DEPTH.endDrawing();
+                RenderSystem.setShaderTexture(0, previousTexture);
+                if (previousShader != null) RenderSystem.setShader(() -> previousShader);
+            }
+        }
+    }
+
+    private static final RenderPhase DOMAIN_DEPTH = RenderPhase.LEQUAL_DEPTH_TEST;
+
+    private static void render(WorldRenderContext context) {
+        if (context.world() != activeWorld || (domains.isEmpty() && arrows.isEmpty() && bursts.isEmpty() && wards.isEmpty() && !StarfallLastStandVisuals.active())
+                || IrisCompat.renderingShadowPass()) return;
+        LateWorldDraw.prepareDepth();
+        var immediate = LateWorldDraw.consumers();
+        Vec3d eye = context.camera().getPos();
+        Matrix4f matrix = context.matrixStack().peek().getPositionMatrix();
+        double time = context.world().getTime() + context.tickDelta();
+
+        boolean shaderPack = IrisCompat.shaderPackInUse();
+        fissureFrame.reset();
+        for (Domain domain : domains.values()) {
+            double age=time-domain.started;
+            if (domain.recalledAt<0 && age >= OPEN && age < RELEASE) fissureFrame.offer(domain.fissures, age, eye, context.frustum());
+        }
+        if (!fissureFrame.empty()) {
+            RenderLayer bedLayer = shaderPack ? FISSURE_DEPTH_SHADER_PACK : FISSURE_DEPTH;
+            var bed = new Geometry(immediate.getBuffer(bedLayer),matrix,eye,shaderPack,context.frustum());
+            fissureFrame.draw(bed, true);
+            immediate.draw(bedLayer);
+        }
+        RenderLayer lightLayer = shaderPack ? LIGHT_SHADER_PACK : LIGHT;
+        var light = new Geometry(immediate.getBuffer(lightLayer), matrix, eye, shaderPack, context.frustum());
+        fissureFrame.draw(light, false);
+        inscriptions.reset();
+        StarfallLastStandVisuals.draw(light,time);
+        for (Domain domain : domains.values()) {
+            double age = time - domain.started;
+            if (domain.recalledAt>=0) {
+                double t=domain.progress(time),r=domain.radius(time);
+                Vec3d chest=domain.chest(context.world(),context.tickDelta());
+                double dx=domain.shift(chest.x-domain.origin.x,t),dz=domain.shift(chest.z-domain.origin.z,t);
+                if(domain.recallAge>=OPEN)
+                    inscriptions.domain(light,domain.origin.add(dx,(chest.y-domain.origin.y)*StarfallRecall.smooth(t),dz),
+                            r,age,domain.casterId,(float)(1-StarfallRecall.smooth(t)));
+                boolean visible=domain.surface.visible(context.frustum());
+                if (visible && r>.05) {
+                    domain.surface.drawCircles(light,Math.max(OPEN+12,domain.recallAge),r,dx,dz,(float)Math.min(1,(1-t)*4));
+                    if(light.accents++<7) StarfallRecall.currents(light,domain.surface,chest,r,dx,dz,t);
+                }
+                if (domain.recallAge>=CHARGE && t<.88) {
+                    Vec3d from=greatbowPosition(domain.origin,domain.aim), dir=domain.aim.subtract(from).normalize();
+                    if ((visible || light.visible(chest,4,82)) && light.greatbows++<6)
+                        StarfallRecall.returnBow(light,from,chest,dir,t/.88,true,light.greatbows<=3);
+                } else if (t>.78 && light.visible(chest,2,70)) StarfallRecall.settle(light,chest,(t-.78)/.22);
+                continue;
+            }
+            if (age >= RELEASE) continue;
+            if (age < OPEN) {
+                if (age >= 0 && light.visible(domain.origin.add(0, 1, 0), 3, 80) && light.precharges++ < 8)
+                    StarfallArmory.preCast(light, domain.origin, age / OPEN);
+                continue;
+            }
+            double radius=domain.radius(time);
+            inscriptions.domain(light,domain.origin,radius,age,domain.casterId,1);
+            if (domain.surface.visible(context.frustum())) domain.surface.drawCircles(light,age,radius,0,0,1);
+            drawDomain(light, domain, age);
+        }
+        int wardCount = 0;
+        for (var entry : wards.entrySet()) {
+            if (StarfallLastStandVisuals.age(entry.getKey(),activeWorld,context.tickDelta())>=0) continue;
+            if (wardCount >= 12) break;
+            if (!(context.world().getEntityById(entry.getKey()) instanceof net.minecraft.entity.mob.IllusionerEntity caster)
+                    || !caster.isAlive()) continue;
+            Vec3d grip = wardPosition(caster.getLerpedPos(context.tickDelta()), caster.getHeight(), time, caster.getId());
+            inscriptions.halo(light,caster.getLerpedPos(context.tickDelta()).add(0,
+                    caster.getHeight()+.90+.10*Math.sin(time*.046+caster.getId()),0),time,caster.getId());
+            if (!light.visible(grip, 2.4, 76)) continue;
+            wardCount++;
+            Ward ward = entry.getValue();
+            boolean detail = wardCount <= 6 && eye.squaredDistanceTo(grip) < 40 * 40;
+            Vec3d chest=caster.getLerpedPos(context.tickDelta()).add(0,caster.getHeight()*.64,0);
+            var target = ward.target() > 0 ? context.world().getEntityById(ward.target()) : null;
+            boolean aiming = target != null && ward.release() >= time - 2;
+            Vec3d forward = aiming ? target.getLerpedPos(context.tickDelta()).add(0, target.getHeight() * .5, 0).subtract(grip).normalize()
+                    : Vec3d.fromPolar(-3, caster.getYaw(context.tickDelta()));
+            if (forward.lengthSquared() < 0.5) forward = new Vec3d(0,0,1);
+            double size=.94;
+            if(ward.from()!=null){
+                double elapsed=Math.max(0,time-ward.release());
+                if(elapsed<WARD_RECALL){
+                    StarfallRecall.returnBow(light,ward.from(),chest,ward.direction(),elapsed/WARD_RECALL,false,detail);
+                    continue;
+                }
+                if(ward.target()<0)continue;
+                double u=(elapsed-WARD_RECALL)/WARD_REFORM;
+                if(u<1){
+                    StarfallRecall.settle(light,chest,u);
+                    double rise=StarfallRecall.smooth(u);
+                    grip=chest.lerp(grip,rise);
+                    size*=rise;
+                    if(size<.04)continue;
+                }
+            }
+            double pull = aiming ? MathHelper.clamp(1 - (ward.release() - time) / WARD_DRAW, 0, 1) : 0;
+            StarfallArmory.bow(light, grip, forward, size, .08 + .92 * pull, .95F, false, detail);
+            if (aiming) {
+                Vec3d nock = StarfallArmory.nock(grip, forward, size, .08 + .92 * pull);
+                Vec3d side=wardSide(forward);
+                for(int lane=-1;lane<=1;lane++){
+                    Vec3d dir=forward.add(side.multiply(lane*.105)).normalize();
+                    Vec3d point=nock.add(side.multiply(lane*.26)).add(dir.multiply(.46));
+                    StarfallArmory.arrow(light,point,dir,.64,.92F);
+                }
+                if (detail) StarfallArmory.flash(light, nock, .08 + .15 * pull, .65F);
+            }
+        }
+        int arrowCount = 0;
+        for (CaptainArrowEntity arrow : arrows) {
+            if (arrowCount >= 24) break;
+            if (arrow.isRemoved() || !light.visible(arrow.getPos(), arrow.finisher() ? 19 : 6, 90)) continue;
+            arrowCount++;
+            Vec3d point = new Vec3d(arrow.prevX, arrow.prevY, arrow.prevZ).lerp(arrow.getPos(), context.tickDelta());
+            Vec3d direction = arrow.getVelocity().normalize();
+            if (direction.lengthSquared() > 0) {
+                double size = arrow.finisher() ? 3.65 : arrow.ward() ? .72 : 1.15;
+                StarfallArmory.arrow(light, point, direction, size, 1);
+                StarfallArrowTrail.draw(light,point,direction,arrow,context.tickDelta());
+            }
+        }
+        int majorImpacts = 0;
+        for (Burst burst : bursts) {
+            if (!light.visible(burst.at(), burst.large() ? 9 : CaptainArrowEntity.SMALL_BURST_RADIUS + 0.1, burst.large() ? 86 : 56)) continue;
+            double age = time - burst.born();
+            float fade = (float) MathHelper.clamp(1 - age / (burst.large() ? 36 : 10), 0, 1);
+            // The ordinary arrow's wave reaches the edge of its actual magic splash, then fades there.
+            double spread = MathHelper.clamp(age / (burst.large() ? 12 : 5), 0, 1);
+            double radius = (burst.large() ? BURST_RADIUS : CaptainArrowEntity.SMALL_BURST_RADIUS)
+                    * (0.12 + 0.88 * (1 - (1 - spread) * (1 - spread)));
+            light.ring(burst.at().add(0, 0.04, 0), UP, radius, burst.large() ? 0.22 : 0.075, fade);
+            if (!burst.large() && age < 5) StarfallArmory.flash(light, burst.at(), 0.30 + 0.54 * (1 - spread), fade);
+            if (burst.large() && ++majorImpacts <= 4) {
+                light.ring(burst.at(), INNER_RING, radius * 0.72, 0.09, fade * 0.67F);
+                light.ring(burst.at(), OUTER_RING, radius * 0.89, 0.11, fade * 0.60F);
+                StarfallArmory.drawShards(light, burst.at(), age);
+            }
+        }
+        immediate.draw(lightLayer);
+        inscriptions.drawLetters(immediate,matrix,eye);
+        StarfallLastStandVisuals.drawLetters(immediate,matrix,eye);
+    }
+
+    private static void drawDomain(Geometry geometry, Domain domain, double age) {
+        for (int slot = 0; slot < BOWS; slot++) {
+            StarfallVolley.Bow bow = domain.bows[slot];
+            double sinceShot = age - (FIRST_ARROW + slot * SHOT_GAP);
+            if (bow == null || sinceShot < -BOW_DRAW || sinceShot >= 3) continue;
+            Vec3d point = bow.position();
+            if (!geometry.visible(point, 4, 84)) continue;
+            Vec3d direction = bow.aim().subtract(point).normalize();
+            if (sinceShot >= 0) {
+                if (geometry.accents++ < 7) StarfallArmory.releaseFlash(geometry, point, direction, sinceShot);
+                continue;
+            }
+            if (geometry.bows >= 30) continue;
+            float alpha = (float) MathHelper.clamp((sinceShot + BOW_DRAW + 1) / 4, 0, 1);
+            boolean detailed = geometry.bows++ < 10 && geometry.eye.squaredDistanceTo(point) <= 32 * 32;
+            double phase = MathHelper.clamp((sinceShot + BOW_DRAW) / BOW_DRAW, 0, 1);
+            // Hold the final draw briefly. On the release tick only an independent muzzle flash remains.
+            double lift = MathHelper.clamp((phase - 0.09) / 0.79, 0, 1);
+            double pull = lift * lift * (3 - 2 * lift);
+            double height = 1.36 + 0.20 * phase;
+            StarfallArmory.bow(geometry, point, direction, height, pull, alpha, false, detailed);
+            Vec3d nock = StarfallArmory.nock(point, direction, height, pull);
+            double size = 1.15 * (0.14 + 0.86 * lift);
+            StarfallArmory.arrow(geometry, nock.add(direction.multiply(size * 0.68)), direction, size, alpha);
+            if (geometry.accents++ < 7)
+                StarfallArmory.charge(geometry, nock, direction, height, phase, alpha, slot, detailed);
+        }
+        if (age < CHARGE || age >= RELEASE) return;
+        Vec3d point = greatbowPosition(domain.origin, domain.aim);
+        boolean bowVisible = geometry.visible(point, 7, 96) && geometry.greatbows++ < 6;
+        Vec3d direction = domain.aim.subtract(point).normalize();
+        double pull = MathHelper.clamp((age - CHARGE) / (RELEASE - CHARGE), 0, 1);
+        float alpha = (float) MathHelper.clamp((age - CHARGE) / 9, 0, 1);
+        double height = 3.25 + 0.85 * pull, size = 1.4 + 2.25 * pull;
+        double draw = pull;
+        if (bowVisible) {
+            StarfallArmory.bow(geometry, point, direction, height, draw, alpha, true,
+                    geometry.greatbows <= 3 && geometry.eye.squaredDistanceTo(point) <= 52 * 52);
+            geometry.ring(point, direction, 2.9 + pull * 1.65, 0.10, alpha * 0.62F);
+            if (geometry.greatbows <= 3)
+                StarfallArmory.charge(geometry, StarfallArmory.nock(point, direction, height, draw),
+                        direction, height, pull, alpha, -1, geometry.eye.squaredDistanceTo(point) <= 52 * 52);
+        }
+        if (age < RELEASE) {
+            if (bowVisible) StarfallArmory.arrow(geometry, StarfallArmory.nock(point, direction, height, draw)
+                    .add(direction.multiply(size * 0.68)), direction, size, alpha);
+            if (age >= LOCK) {
+                double rhythm = 0.56 + 0.30 * Math.sin(age * 0.74);
+                geometry.glow(point, domain.aim, 0.065, (float) rhythm);
+                geometry.ring(domain.aim, UP, BURST_RADIUS, 0.09, (float) rhythm);
+            }
+        }
+    }
+
+    /** Emit camera-relative coordinates without the Vector4f allocated by VertexConsumer.vertex(matrix, ...). */
+    static final class Geometry {
+        private static final double[] SIN = new double[64], COS = new double[64];
+        static { for (int i = 0; i < 64; i++) { SIN[i] = Math.sin(i * Math.PI / 32); COS[i] = Math.cos(i * Math.PI / 32); } }
+        private final VertexConsumer buffer;
+        private final Matrix4f m;
+        private final Vec3d eye;
+        private final boolean shaderPack;
+        private final Frustum frustum;
+        int bows, greatbows, accents, precharges;
+
+        Geometry(VertexConsumer buffer, Matrix4f m, Vec3d eye, boolean shaderPack, Frustum frustum) {
+            this.buffer = buffer; this.m = m; this.eye = eye; this.shaderPack = shaderPack; this.frustum = frustum;
+        }
+        Vec3d eye() { return eye; }
+        boolean visible(Vec3d p, double radius, double range) {
+            return eye.squaredDistanceTo(p) <= range * range && (frustum == null || frustum.isVisible(
+                    new Box(p.x - radius, p.y - radius, p.z - radius, p.x + radius, p.y + radius, p.z + radius)));
+        }
+        void vertex(double x, double y, double z, int rgb, int a) {
+            float px = (float)(x - eye.x), py = (float)(y - eye.y), pz = (float)(z - eye.z);
+            buffer.vertex(m.m00()*px + m.m10()*py + m.m20()*pz + m.m30(),
+                            m.m01()*px + m.m11()*py + m.m21()*pz + m.m31(),
+                            m.m02()*px + m.m12()*py + m.m22()*pz + m.m32())
+                    .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
+            if (shaderPack) buffer.texture(0.5F, 0.5F).overlay(OverlayTexture.DEFAULT_UV)
+                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(0, 1, 0);
+            buffer.next();
+        }
+        void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, float alpha) {
+            int v = (int)(alpha * 255);
+            vertex(a.x,a.y,a.z,rgb,v); vertex(b.x,b.y,b.z,rgb,v);
+            vertex(c.x,c.y,c.z,rgb,v); vertex(d.x,d.y,d.z,rgb,v);
+        }
+        void strip(Vec3d a, Vec3d b, Vec3d n, int rgb, float alpha) {
+            strip(a.x,a.y,a.z,b.x,b.y,b.z,n.x,n.y,n.z,rgb,alpha);
+        }
+        void strip(double ax,double ay,double az,double bx,double by,double bz,
+                           double nx,double ny,double nz,int rgb,float alpha) {
+            int v = (int)(alpha * 255);
+            vertex(ax+nx,ay+ny,az+nz,rgb,v); vertex(ax-nx,ay-ny,az-nz,rgb,v);
+            vertex(bx-nx,by-ny,bz-nz,rgb,v); vertex(bx+nx,by+ny,bz+nz,rgb,v);
+        }
+        void glow(Vec3d a, Vec3d b, double width, float alpha) {
+            ribbon(a.x,a.y,a.z,b.x,b.y,b.z,width,alpha,true);
+        }
+        void filament(Vec3d a, Vec3d b, double width, float alpha) {
+            ribbon(a.x,a.y,a.z,b.x,b.y,b.z,width,alpha,false);
+        }
+        private void ribbon(double ax,double ay,double az,double bx,double by,double bz,
+                            double width,float alpha,boolean halo) {
+            double dx=bx-ax,dy=by-ay,dz=bz-az, ex=eye.x-ax,ey=eye.y-ay,ez=eye.z-az;
+            double nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex;
+            double l=nx*nx+ny*ny+nz*nz;
+            if (l < 1e-14) return;
+            double k=width/Math.sqrt(l); nx*=k; ny*=k; nz*=k;
+            if (halo) strip(ax,ay,az,bx,by,bz,nx*2.7,ny*2.7,nz*2.7,0x296CFF,alpha*0.41F);
+            strip(ax,ay,az,bx,by,bz,nx,ny,nz,halo ? 0xC6F4FF : 0x9DE4FF,alpha*0.94F);
+        }
+        void ring(Vec3d c, Vec3d axis, double radius, double width, float alpha) {
+            if (alpha < 0.015F) return;
+            double distance = Math.sqrt(eye.squaredDistanceTo(c)) + 1;
+            int stride = radius > distance * 0.09 ? 1 : radius > distance * 0.025 ? 2 : 4;
+            boolean halo = radius > distance * 0.075;
+            Vec3d side = Math.abs(axis.z) < 0.98 ? new Vec3d(axis.y,-axis.x,0).normalize()
+                    : new Vec3d(1,0,0).crossProduct(axis).normalize();
+            Vec3d up = axis.crossProduct(side);
+            double ax=c.x+radius*side.x,ay=c.y+radius*side.y,az=c.z+radius*side.z;
+            for (int i=stride; i<=64; i+=stride) {
+                double a=radius*COS[i&63],b=radius*SIN[i&63];
+                double x=c.x+side.x*a+up.x*b, y=c.y+side.y*a+up.y*b, z=c.z+side.z*a+up.z*b;
+                ribbon(ax,ay,az,x,y,z,width,alpha,halo);
+                ax=x; ay=y; az=z;
+            }
+        }
+    }
+}

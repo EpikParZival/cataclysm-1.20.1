@@ -20,6 +20,7 @@ public final class RavagerRidingClient {
                 new net.minecraft.client.option.KeyBinding("key.cataclysm.ravager_charge",
                         org.lwjgl.glfw.GLFW.GLFW_KEY_V, "category.cataclysm.rts"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            RavagerShockwave.tick(client);
             while (chargeKey.wasPressed()) consumeClick(client, RavagerRiding.CHARGE);
             RavagerEntity mount = isRiding(client) ? (RavagerEntity) client.player.getVehicle() : null;
             if (mount != previousMount) {
@@ -32,9 +33,13 @@ public final class RavagerRidingClient {
         ClientPlayNetworking.registerGlobalReceiver(RavagerRiding.ROAR_ANIMATION_PACKET,
                 (client, handler, buf, sender) -> {
                     int entityId = buf.readVarInt();
+                    float radius=buf.readableBytes()>=4?buf.readFloat():10;
+                    boolean chargeWindup=buf.isReadable()?buf.readBoolean():radius<4;
                     client.execute(() -> {
                         if (client.world != null && client.world.getEntityById(entityId) instanceof RavagerEntity ravager) {
                             ((RavagerMountControl) ravager).cataclysm$animateRoar();
+                            if(chargeWindup) RavagerShockwave.start(client.world,ravager.getPos(),radius);
+                            else BeastTamerVisuals.startBellow(ravager,radius);
                         }
                     });
                 });

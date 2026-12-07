@@ -83,6 +83,7 @@ public final class SeekHornRaid {
         RaidManagerAccessor access = (RaidManagerAccessor) manager;
         Raid raid = new Raid(access.cataclysm$nextRaidId(), world, player.getBlockPos());
         ((CommandedRaid) raid).cataclysm$setCommander(player.getUuid());
+        ((CommandedRaid)raid).cataclysm$setDefensive(parzival.cataclysm.character.type.illager.rts.RtsState.get(player.getServer()).defensiveRaid);
         raid.setBadOmenLevel(1);
         access.cataclysm$getRaids().put(raid.getRaidId(), raid);
         parzival.cataclysm.character.type.illager.rts.RtsArmy.commit(player, raid);
@@ -115,7 +116,7 @@ public final class SeekHornRaid {
     }
 
     public static void addSpecialists(Raid raid, ServerWorld world, BlockPos ground) {
-        if (((CommandedRaid) raid).cataclysm$getCommander() == null) return;
+        if (((CommandedRaid) raid).cataclysm$getCommander() == null||((CommandedRaid)raid).cataclysm$isDefensive()) return;
         for (String role : new String[]{FIRESTARTER_TAG, BOMBER_TAG}) {
             PillagerEntity pillager = EntityType.PILLAGER.create(world);
             if (pillager == null) continue;
@@ -144,7 +145,14 @@ public final class SeekHornRaid {
     }
 
     public static boolean validTarget(RaiderEntity mob, LivingEntity target) {
-        if (!target.isAlive() || target.isSpectator() || target == mob || !mob.canTarget(target)) return false;
+        if (CaptainKind.of(mob)!=null || BeastTamer.isMount(mob)) return RaidCaptains.canAttack(mob,target);
+        return orderAllows(mob,target);
+    }
+    static boolean orderAllows(RaiderEntity mob, LivingEntity target) {
+        if (target == null || !target.isAlive() || target.isSpectator() || target == mob || !mob.canTarget(target)) return false;
+        if (Duskbinder.isBoundGolem(target)) return false;
+        if (RoyalGuards.isEscortMember(mob)) return RoyalGuards.canEngage(mob, target);
+        if(RaidOrders.defensive(mob))return RaidOrders.defensiveTarget(mob,target);
         if (target instanceof ServerPlayerEntity player) return !player.isCreative() && !isProtected(player);
         return !(target instanceof PlayerEntity) && (target.getGroup() == EntityGroup.UNDEAD
                 || target instanceof VillagerEntity || target instanceof IronGolemEntity);

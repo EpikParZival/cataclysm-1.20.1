@@ -78,7 +78,8 @@ public final class RtsVillageRewards {
     }
     public static void tick(MinecraftServer server,RtsState state){
         for(var c:state.campaigns){
-            if(c.rewarded){RaidAftermath.tick(server,c);continue;}
+            if(c.processionStarted){RaidAftermath.tick(server,c);continue;}
+            if(c.rewarded)continue;
             if(c.stopped)continue;ServerWorld world=RtsEngine.world(server,c.dimension);if(world==null)continue;
             Raid raid=world.getRaidManager().getRaid(c.raidId);if(raid==null||raid.hasStopped()){c.stopped=true;state.markDirty();continue;}
             boolean loaded=true;
@@ -89,7 +90,7 @@ public final class RtsVillageRewards {
             String key=c.dimension+":"+c.raidId;
             if(!live.isEmpty()||c.victims.isEmpty()){quiet.remove(key);continue;}
             int ticks=quiet.merge(key,20,Integer::sum);if(ticks<100)continue;
-            c.rewarded=true;c.failed=false;RaidAftermath.begin(world,c,raid);c.fire.clear();state.materials+=150;state.markDirty();quiet.remove(key);
+            c.rewarded=true;c.failed=false;RtsSounds.emit(world,c.center,RtsSounds.Cue.VICTORY);RaidAftermath.begin(world,c,raid);c.fire.clear();state.materials+=150;state.markDirty();quiet.remove(key);
             for (var owner : server.getPlayerManager().getPlayerList()) if(RtsEngine.authorized(owner)){owner.networkHandler.sendPacket(new TitleFadeS2CPacket(10,70,20));owner.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("VICTORY")));
                 owner.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("Village defeated  |  +150 materials")));RtsNetwork.sync(owner);}
         }

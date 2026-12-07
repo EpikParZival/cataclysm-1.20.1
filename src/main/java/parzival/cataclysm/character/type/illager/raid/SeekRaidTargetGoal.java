@@ -22,7 +22,7 @@ public final class SeekRaidTargetGoal extends Goal {
     @Override public void tick() {
         if (mob.getTarget() != null && !SeekHornRaid.validTarget(mob, mob.getTarget())) mob.setTarget(null);
         if (--nextScan <= 0) {
-            mob.setTarget(SeekHornRaid.findTarget(mob));
+            mob.setTarget(RoyalGuards.isEscortMember(mob) ? RoyalGuards.findThreat(mob) : SeekHornRaid.findTarget(mob));
             nextScan = 10;
         }
     }

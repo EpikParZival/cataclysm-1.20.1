@@ -12,6 +12,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.InputUtil;
@@ -51,6 +54,7 @@ public final class RtsClient {
                 if(client.player==null||!RavagerRiding.isOwnerWithBook(client.player)){tell("Equip your Arch-Illager character book to open the command table.");continue;}
                 if(!ClientPlayNetworking.canSend(RtsNetwork.ACTION)){tell("The server does not support the Illager Command Table.");continue;}
                 cancel();request();client.setScreen(new RtsScreen());
+                uiSound(SoundEvents.ITEM_BOOK_PAGE_TURN,.78F,.45F);
             }
             if(mode!=0&&(client.player==null||client.currentScreen!=null))cancel();
         });
@@ -70,21 +74,24 @@ public final class RtsClient {
     public static void send(int action,BlockPos a,BlockPos b,String id,int value){
         if(!ClientPlayNetworking.canSend(RtsNetwork.ACTION))return;var packet=PacketByteBufs.create();packet.writeByte(action);
         if(action==1){packet.writeVarInt(value);packet.writeBlockPos(a);}else if(action==2){packet.writeBlockPos(a);packet.writeBlockPos(b);}
-        else if(action==3||action==4)packet.writeString(id,64);else if(action==5)packet.writeVarInt(value);
+        else if(action==3||action==4)packet.writeString(id,64);else if(action==5||action==6||action==RtsNetwork.SUMMON_ROYAL_GUARDS)packet.writeVarInt(value);
         ClientPlayNetworking.send(RtsNetwork.ACTION,packet);
     }
     public static NbtCompound template(BuildingKind kind){for(var e:snapshot.getList("Templates",NbtElement.COMPOUND_TYPE)){var t=(NbtCompound)e;if(t.getInt("Kind")==kind.ordinal())return t;}return new NbtCompound();}
-    public static void build(BuildingKind kind){selected=kind;mode=1;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
-    public static void area(){mode=2;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
+    private static void uiSound(SoundEvent event,float pitch,float gain){
+        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(event,pitch,gain));
+    }
+    public static void build(BuildingKind kind){uiSound(SoundEvents.BLOCK_WOOD_PLACE,.78F,.36F);selected=kind;mode=1;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
+    public static void area(){uiSound(SoundEvents.ITEM_SPYGLASS_USE,1.12F,.32F);mode=2;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
     public static void cancel(){mode=0;first=null;}
     public static boolean selecting(){return mode!=0||waitForRelease;}
     public static boolean click(boolean left){
         if(waitForRelease)return true;
         if(mode==0)return false;
         waitForRelease=true;
-        if(!left){cancel();return true;}BlockPos pos=target();if(pos==null){tell("Look at ground within 64 blocks.");return true;}
+        if(!left){uiSound(SoundEvents.ITEM_BOOK_PAGE_TURN,.62F,.26F);cancel();return true;}BlockPos pos=target();if(pos==null){tell("Look at ground within 64 blocks.");return true;}
         if(mode==1){send(1,pos,null,null,selected.ordinal());cancel();}
-        else if(first==null){first=pos;tell("First corner selected. Choose the opposite corner.");}
+        else if(first==null){first=pos;uiSound(SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),1.42F,.40F);tell("First corner selected. Choose the opposite corner.");}
         else{send(2,first,pos,null,0);cancel();}return true;
     }
     private static BlockPos target(){var client=MinecraftClient.getInstance();if(client.player==null)return null;var hit=client.player.raycast(64,1,false);

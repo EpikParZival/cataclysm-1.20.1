@@ -18,7 +18,7 @@ public final class RtsArmy {
         int cataclysm$armyPopulation();
     }
     private RtsArmy(){}
-    public static int waves(int option,int population){return Math.min(7,RtsConfig.INSTANCE.raidWaves[option]+Math.min(2,population/75));}
+    public static int waves(int option,int population){return Math.max(option==RaidOption.KINGS.ordinal()?3:1,Math.min(7,RtsConfig.INSTANCE.raidWaves[option]+Math.min(2,population/75)));}
     public static boolean canSummon(ServerPlayerEntity player){
         var state=RtsState.get(player.getServer());var option=state.selectedRaid;
         if(state.population()<option.population()){RtsEngine.message(player,"Insufficient population. "+option.title+" requires "+option.population()+". Free Raid is always available.");return false;}
@@ -30,7 +30,10 @@ public final class RtsArmy {
         state.materials-=option.cost();state.markDirty();
         ((ArmyRaid)raid).cataclysm$configureArmy(option.ordinal(),population);
         if(option==RaidOption.KINGS)raid.setBadOmenLevel(2);
-        RtsVillageRewards.start(player.getServerWorld(),raid);RtsNetwork.sync(player);
+        boolean defensive=((parzival.cataclysm.character.type.illager.raid.CommandedRaid)raid).cataclysm$isDefensive();
+        if(!defensive)RtsVillageRewards.start(player.getServerWorld(),raid);
+        RtsSounds.emit(player.getServerWorld(),player.getPos(),defensive?RtsSounds.Cue.DEFEND:RtsSounds.Cue.ATTACK);
+        RtsNetwork.sync(player);
     }
     public static int count(Raid raid,int normal){
         var army=(ArmyRaid)raid;int option=army.cataclysm$armyOption();

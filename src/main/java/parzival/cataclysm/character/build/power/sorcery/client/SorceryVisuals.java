@@ -665,6 +665,7 @@ public final class SorceryVisuals {
         // those feel it on their own client) feels it, harder the harder it is fought; swelling to go off, all
         // of it more, and lightning thrown down at the ground round it.
         for (ClashSeen clash : SorceryClient.CLASHES.values()) {
+            if(clash.wardBeam)continue; // The ward renderer supplies ripples at this hand beam's endpoint.
             Vec3d point = clash.point;
             float swelling = clash.overloaded(0.0F);
             light(lights, point, 15.0F);
@@ -2163,6 +2164,7 @@ public final class SorceryVisuals {
         }
 
         for (ClashSeen clash : SorceryClient.CLASHES.values()) {
+            if(clash.wardBeam)continue;
             clashLight(client, buffer, matrix, rotation, eye, clash, time, tickDelta);
         }
         SorceryCrystal.draw(client, buffer, matrix, rotation, eye, time, tickDelta);
@@ -2482,39 +2484,40 @@ public final class SorceryVisuals {
         return seen.anchor;
     }
 
-    /**
-     * The beam: lightning with give in it. A core two pixels square inside a translucent second layer
-     * four pixels square, zig-zagging between kinks thrown into a new shape every two ticks and flickering
-     * with them, slow waves running down it; pulses running from the hand; the layer's pixels flashing as
-     * a current carries them along; round it a soft glow and the crackling thread; and near the tip,
-     * branches reaching for what it is on.
-     */
-    private static void beam(MinecraftClient client, VertexConsumer buffer, Matrix4f matrix, Quaternionf rotation,
-                             LivingEntity player, Seen seen, Vec3d hand, Vec3d eye, float[] colour, int seed,
-                             float time, float tickDelta, float scale) {
-        float reach = Math.min(seen.beamRange, (SorceryClient.ticks - seen.beamStart + tickDelta) * seen.beamExtend);
-        Vec3d aim = beamEnd(client, player, seen, hand, tickDelta, reach, time);
+    private record BeamPath(Vec3d[] points,Vec3d side,Vec3d up) {}
+    public record AnchoredBeam(Vec3d hand,Vec3d tip,int colour,int highlight,int seed) {}
 
-        // The tip follows the aim a moment late, so the beam bends as it is swung, reaches out from the
-        // hand instead of being there at once, and steps rather than jumps when its end moves.
-        long now = System.nanoTime();
-        float seconds = seen.tipNanos == 0L ? 0.0F : Math.min(0.1F, (now - seen.tipNanos) / 1.0E9F);
-        seen.tipNanos = now;
-        seen.tip = seen.tip == null ? hand : seen.tip.lerp(aim, 1.0D - Math.exp(-seconds / TIP_LAG_SECONDS));
-        Vec3d tip = seen.tip;
+    /** The same continuous Sorcery beam used in duels, with both endpoints supplied by another spell. */
+    public static void drawAnchoredBeams(WorldRenderContext context,List<AnchoredBeam> beams,float time) {
+        if(beams.isEmpty())return;
+        var pos=context.matrixStack().peek().getPositionMatrix();
+        var eye=context.camera().getPos();var rotation=context.camera().getRotation();
+        var out=consumers();var activeLayer=layer();
+        LateWorldDraw.prepareDepth();
+        VertexConsumer buffer=out.getBuffer(activeLayer);
+        float[] previous=accent;
+        try {
+            for(var b:beams){
+                Vec3d axis=b.tip().subtract(b.hand());if(axis.lengthSquared()<.0025)continue;
+                float[] colour=floats(b.colour());accent=floats(b.highlight());
+                Vec3d hand=b.hand().subtract(eye),tip=b.tip().subtract(eye);
+                glow(buffer,pos,hand,rotation,.22f,colour,.45f);
+                orb(buffer,pos,hand,1.25f*PX,2.25f*PX,colour,time,b.seed()+7,1f);
+                continuousBeam(buffer,pos,b.hand(),b.tip(),axis.normalize(),eye,colour,b.seed(),time,0,
+                        hand.lengthSquared()<36*36?.2:.4);
+                float swell=.8f+.2f*MathHelper.sin(time*2.1f);
+                glow(buffer,pos,tip,rotation,.8f*swell,colour,.55f);
+                glow(buffer,pos,tip,rotation,.35f*swell,WHITE,.7f);
+                orb(buffer,pos,tip,2.5f*PX*swell,4.5f*PX*swell,colour,time*1.5f,b.seed(),1f);
+            }
+            out.draw(activeLayer);
+        } finally {accent=previous;}
+    }
 
-        Vec3d handAt = hand.subtract(eye);
-        glow(buffer, matrix, handAt, rotation, 0.22F * scale, colour, 0.45F);
-        orb(buffer, matrix, handAt, 1.25F * PX * scale, 2.25F * PX * scale, colour, time, seed + 7, 1.0F);
-
-        Vec3d along = tip.subtract(hand);
-        double length = along.length();
-        if (length < 0.05D) {
-            seen.path = null;
-            return;
-        }
-
-        Vec3d look = player.getRotationVec(tickDelta);
+    private static BeamPath continuousBeam(VertexConsumer buffer,Matrix4f matrix,Vec3d hand,Vec3d tip,Vec3d look,
+                                           Vec3d eye,float[] colour,int seed,float time,float buckle,double spacing) {
+        Vec3d along=tip.subtract(hand);
+        double length=along.length();
         Vec3d dir = along.multiply(1.0D / length);
         Vec3d side = dir.crossProduct(UP);
         if (side.lengthSquared() < 1.0E-4D) side = dir.crossProduct(new Vec3d(1.0D, 0.0D, 0.0D));
@@ -2523,12 +2526,10 @@ public final class SorceryVisuals {
         // It leaves the hand along the look and curves to wherever the tip has got to.
         Vec3d control = hand.add(look.multiply(length * 0.5D));
 
-        int n = Math.max(3, MathHelper.ceil(length / 0.2D));
+        int n = Math.max(3, MathHelper.ceil(length / spacing));
         int roll = (int) (time / 2.0F);
         float flicker = 0.75F + 0.25F * noise(seed, roll);
         // Bent out of line in the tug, it buckles: it gutters and dims, and its zig-zag goes wild.
-        ClashSeen inClash = seen.clash >= 0 ? SorceryClient.CLASHES.get(seen.clash) : null;
-        float buckle = inClash != null ? 1.0F - inClash.strengthOf(player.getId()) : 0.0F;
         if (buckle > 0.0F) flicker *= 1.0F - 0.45F * buckle * noise(seed + 3, SorceryClient.ticks);
         float jag = 0.13F * (1.0F + 1.8F * buckle);
         Vec3d[] path = new Vec3d[n + 1];
@@ -2562,9 +2563,6 @@ public final class SorceryVisuals {
             layerColour[i] = pulse > 0.05F ? mix(colour, 0.3F * pulse) : colour;
             layerAlpha[i] = (0.16F + 0.34F * pulse) * flicker;
         }
-        seen.path = path;
-        seen.pathSide = side;
-        seen.pathUp = up;
 
         tube(buffer, matrix, at, side, up, PX, coreColour, coreAlpha);
         tube(buffer, matrix, at, side, up, 2.0F * PX, layerColour, layerAlpha);
@@ -2576,6 +2574,49 @@ public final class SorceryVisuals {
             softTaper(buffer, matrix, path[i], path[j], eye, 0.36F * throb, 0.36F * throb, colour, 0.22F * flicker, 0.22F * flicker);
         }
         thread(buffer, matrix, path, side, up, eye, colour, seed, time);
+        return new BeamPath(path,side,up);
+    }
+
+    /**
+     * The beam: lightning with give in it. A core two pixels square inside a translucent second layer
+     * four pixels square, zig-zagging between kinks thrown into a new shape every two ticks and flickering
+     * with them, slow waves running down it; pulses running from the hand; the layer's pixels flashing as
+     * a current carries them along; round it a soft glow and the crackling thread; and near the tip,
+     * branches reaching for what it is on.
+     */
+    private static void beam(MinecraftClient client, VertexConsumer buffer, Matrix4f matrix, Quaternionf rotation,
+                             LivingEntity player, Seen seen, Vec3d hand, Vec3d eye, float[] colour, int seed,
+                             float time, float tickDelta, float scale) {
+        float reach = Math.min(seen.beamRange, (SorceryClient.ticks - seen.beamStart + tickDelta) * seen.beamExtend);
+        Vec3d aim = beamEnd(client, player, seen, hand, tickDelta, reach, time);
+
+        // The tip follows the aim a moment late, so the beam bends as it is swung, reaches out from the
+        // hand instead of being there at once, and steps rather than jumps when its end moves.
+        long now = System.nanoTime();
+        float seconds = seen.tipNanos == 0L ? 0.0F : Math.min(0.1F, (now - seen.tipNanos) / 1.0E9F);
+        seen.tipNanos = now;
+        seen.tip = seen.tip == null ? hand : seen.tip.lerp(aim, 1.0D - Math.exp(-seconds / TIP_LAG_SECONDS));
+        Vec3d tip = seen.tip;
+
+        Vec3d handAt = hand.subtract(eye);
+        glow(buffer, matrix, handAt, rotation, 0.22F * scale, colour, 0.45F);
+        orb(buffer, matrix, handAt, 1.25F * PX * scale, 2.25F * PX * scale, colour, time, seed + 7, 1.0F);
+
+        Vec3d along = tip.subtract(hand);
+        double length = along.length();
+        if (length < 0.05D) {
+            seen.path = null;
+            return;
+        }
+
+        ClashSeen inClash = seen.clash >= 0 ? SorceryClient.CLASHES.get(seen.clash) : null;
+        float buckle = inClash != null ? 1.0F - inClash.strengthOf(player.getId()) : 0.0F;
+        BeamPath geometry=continuousBeam(buffer,matrix,hand,tip,player.getRotationVec(tickDelta),eye,colour,seed,time,buckle,.2);
+        Vec3d[] path=geometry.points();
+        int n=path.length-1;
+        seen.path=path;
+        seen.pathSide=geometry.side();
+        seen.pathUp=geometry.up();
         legs(client, buffer, matrix, rotation, player, seen, path, hand, eye, colour, seed, time, tickDelta);
         // Buckling, it throws arcs off itself along its length.
         if (buckle > 0.25F) {
@@ -2589,7 +2630,7 @@ public final class SorceryVisuals {
             }
         }
 
-        Vec3d tipAt = at[n];
+        Vec3d tipAt = tip.subtract(eye);
         if (seen.clash >= 0) {
             float swell = 0.8F + 0.2F * MathHelper.sin(time * 2.1F);
             glow(buffer, matrix, tipAt, rotation, 0.8F * swell, colour, 0.55F);

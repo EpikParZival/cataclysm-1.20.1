@@ -32,6 +32,7 @@ import parzival.cataclysm.character.type.illager.raid.SeekHornRaid;
 public final class RtsEngine {
     private RtsEngine() {}
     public static void register() {
+        RtsSounds.register();
         RtsConfig.load(); RtsNetwork.register(); RtsVillageRewards.register(); RtsProtection.register(); RtsActors.register(); RtsCommand.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RtsDefaults.ensure(server.getOverworld(),RtsState.get(server)));
         ServerTickEvents.END_SERVER_TICK.register(RtsEngine::tick);
@@ -70,6 +71,7 @@ public final class RtsEngine {
         var job=new RtsState.Construction(); job.dimension=dimension(world); job.kind=kind; job.origin=origin; job.template=template;
         state.materials-=kind.cost; state.buildings.add(job); state.markDirty();
         RtsBuilders.recruit(world,state,job);
+        RtsSounds.emit(world,origin,RtsSounds.Cue.BUILD_ORDER);
         message(player,"Construction started: "+kind.title+"."); return true;
     }
 
@@ -91,6 +93,7 @@ public final class RtsEngine {
         if(merged.isEmpty()&&state.areas.size()>=8){message(player,"Settlement limit reached. Expand an existing settlement by overlapping it.");return false;}
         if(!merged.isEmpty()){area.id=merged.get(0).id;area.mergedIds.remove(area.id);}
         state.areas.removeAll(merged);state.areas.add(area);state.markDirty();
+        RtsSounds.emit(world,player.getPos(),RtsSounds.Cue.CLAIM);
         message(player,merged.isEmpty()?"Settlement area created. Citizens and guards will arrive shortly.":"Overlapping areas merged into one settlement.");return true;
     }
 
@@ -122,7 +125,7 @@ public final class RtsEngine {
         advanceMaterials(state,20);
         RtsActors.tickSettlements(server,state); RtsVillageRewards.tick(server,state);
         for(var job:state.buildings) if(job.complete) {
-            ServerWorld world=world(server,job.dimension); if(world!=null&&world.isChunkLoaded(job.origin)) applyEffects(world,job);
+            ServerWorld world=world(server,job.dimension); if(world!=null&&world.isChunkLoaded(job.origin)){BuildingGarrisons.tick(world,state,job);if(!job.destroyed)applyEffects(world,job);}
         }
         RtsNetwork.syncWearers(server);
     }
@@ -149,7 +152,7 @@ public final class RtsEngine {
     public static int buildSpeed(RtsState state,RtsState.Construction job) {
         if(job.kind==BuildingKind.CAMP) return 1;
         int radius=RtsConfig.INSTANCE.effectRadius;
-        return state.buildings.stream().anyMatch(c->c.complete&&c.kind==BuildingKind.CAMP&&c.dimension.equals(job.dimension)
+        return state.buildings.stream().anyMatch(c->c.complete&&!c.destroyed&&c.kind==BuildingKind.CAMP&&c.dimension.equals(job.dimension)
                 &&c.box().getCenter().squaredDistanceTo(job.box().getCenter())<=radius*radius)?2:1;
     }
     public static void tickConstruction(ServerWorld world,RtsState state,RtsState.Construction job) {
@@ -163,13 +166,16 @@ public final class RtsEngine {
         if(job.workTicks<job.kind.ticks()){job.workTicks=Math.min(job.kind.ticks(),job.workTicks+buildSpeed(state,job));state.markDirty();}
         if(job.workTicks>=job.kind.ticks()&&job.cursor>=job.template.blocks.size()) {
             job.complete=true;job.assignments.clear();
+            RtsSounds.emit(world,job.origin,RtsSounds.Cue.BUILD_COMPLETE);
             RtsBuilders.retireScaffolding(state,job);state.markDirty();
             int count=job.kind==BuildingKind.CAMP?3:job.kind==BuildingKind.OUTPOST?4:6;
-            for(int i=0;i<count;i++)RtsActors.spawn(world,job.origin.add(i,-1,-2),RtsActors.MILITARY,job.id);
+            for(int i=0;i<count;i++){var guard=RtsActors.spawn(world,job.origin.add(i*2,-1,-2),RtsActors.MILITARY,job.id);if(guard!=null)job.garrison.add(guard.getUuid());}
+            job.nextGarrison=world.getTime()+600;
             notifyOwner(world.getServer(),"Construction complete: "+job.kind.title+".");
         }
     }
     public static void applyEffects(ServerWorld world,RtsState.Construction building) {
+        if(building.destroyed)return;
         double r=RtsConfig.INSTANCE.effectRadius; var center=building.box().getCenter();
         for(LivingEntity entity:world.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(r),e->e.isAlive()
                 &&e.squaredDistanceTo(center)<=r*r&&(e instanceof IllagerEntity

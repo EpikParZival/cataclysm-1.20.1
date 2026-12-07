@@ -12,6 +12,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import parzival.cataclysm.character.type.illager.ability.*;
 import parzival.cataclysm.character.type.illager.rts.*;
+import parzival.cataclysm.combat.kinetic.CrookedBlockEntity;
 
 public final class ChargeEconomyGameTest implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE, batchId="charge_economy", tickLimit=100)
@@ -53,6 +54,7 @@ public final class ChargeEconomyGameTest implements FabricGameTest {
         var control = (RavagerMountControl)mount;
         var cow = EntityType.COW.create(world);
         cow.setPosition(mount.getPos().add(0.5, 0, 3)); cow.setAiDisabled(true); world.spawnEntity(cow);
+        Runnable cleanup=()->{owner.discard();mount.discard();cow.discard();};
         try {
             context.assertTrue(!control.cataclysm$beginCharge(), "Unridden mounts must reject charge");
             context.assertTrue(RavagerRiding.tryMount(owner, mount), "Book owner must mount");
@@ -78,18 +80,31 @@ public final class ChargeEconomyGameTest implements FabricGameTest {
             for (int tick=0;tick<24 && control.cataclysm$isCharging();tick++) mount.tickMovement();
             context.assertTrue(world.getBlockState(origin.add(0,0,5)).isAir(), "Charge must break logs");
             context.assertTrue(world.getBlockState(origin.add(0,0,7)).isAir(), "Charge must break planks");
-            context.assertTrue(world.getBlockState(origin.add(0,0,11)).isOf(Blocks.STONE_BRICKS), "Stone must remain intact");
+            var face=origin.add(0,0,11);var stone=Blocks.STONE_BRICKS.getDefaultState();
+            context.assertTrue(world.getBlockEntity(face) instanceof CrookedBlockEntity dent && dent.isWallImpact()
+                            && dent.original()==stone && dent.offset().z>0 && dent.offset().x==0 && dent.offset().y==0
+                            && dent.until()>world.getTime() && world.getBlockState(face).getCollisionShape(world,face)
+                                .getBoundingBoxes().equals(stone.getCollisionShape(world,face).getBoundingBoxes()),
+                    "The stone brick must absorb the southbound charge into its north face and keep its solid collision");
             context.assertTrue(world.getBlockState(origin.add(0,0,12)).isOf(Blocks.OAK_PLANKS), "Wood behind stone must remain intact");
             context.assertTrue(mount.getZ() < origin.getZ()+11 && !control.cataclysm$isCharging(), "Stone must stop the rush");
             context.assertTrue(cow.getVelocity().horizontalLengthSquared() > 0.5, "Nearby mobs must be shoved aside");
             context.assertTrue(mount.getYaw() == 0, "Rider cannot steer a running charge");
             context.assertTrue(!control.cataclysm$beginCharge(), "Cooldown must remain after collision");
-            for(int tick=0;tick<201;tick++) mount.tickMovement();
-            mount.setOnGround(true);
-            context.assertTrue(control.cataclysm$beginCharge(), "Charge must recover after cooldown");
-            owner.stopRiding(); mount.tickMovement();
-            context.assertTrue(!control.cataclysm$isCharging(), "Dismount must cancel charge");
-        } finally { owner.discard(); mount.discard(); cow.discard(); }
-        context.complete();
+            context.assertTrue(control.cataclysm$stoneStunned(),"A stone collision must also start the independent two-second stagger");
+            long collided=world.getTime();
+            context.createTimedTaskRunner().createAndAdd(()->context.assertTrue(world.getTime()>=collided+40,"Waiting for the real stone-impact stun clock"))
+                .createAndAddReported(()->{
+                    try {
+                        context.assertTrue(!control.cataclysm$stoneStunned()&&!control.cataclysm$beginCharge(),"The 40-tick stun must wear off before the 200-tick charge cooldown");
+                        for(int tick=0;tick<201;tick++)mount.tickMovement();
+                        mount.setOnGround(true);
+                        context.assertTrue(control.cataclysm$beginCharge(), "Charge must recover after cooldown");
+                        owner.stopRiding();mount.tickMovement();
+                        context.assertTrue(!control.cataclysm$isCharging(), "Dismount must cancel charge");
+                        context.complete();
+                    }finally{cleanup.run();}
+                });
+        } catch(RuntimeException|Error failure){cleanup.run();throw failure;}
     }
 }

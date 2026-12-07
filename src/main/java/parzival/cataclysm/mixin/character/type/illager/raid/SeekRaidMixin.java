@@ -30,6 +30,14 @@ public abstract class SeekRaidMixin implements CommandedRaid, RtsArmy.ArmyRaid {
     @Shadow @Final @Mutable private int waveCount;
     @Unique private int cataclysm$armyOption=-1;
     @Unique private int cataclysm$armyPopulation;
+    @Unique private boolean cataclysm$defensive;
+    @Unique private int cataclysm$spawnIndex;
+    public boolean cataclysm$isDefensive(){return cataclysm$defensive;}
+    public void cataclysm$setDefensive(boolean defensive){cataclysm$defensive=defensive;}
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="addRaider",at=@At("HEAD"),argsOnly=true)
+    private BlockPos cataclysm$spreadWave(BlockPos ground){
+        return cataclysm$commander==null||ground==null?ground:parzival.cataclysm.character.type.illager.raid.RaidOrders.spread(world,ground,cataclysm$spawnIndex++);
+    }
     @Override public int cataclysm$armyOption(){return cataclysm$armyOption;}
     @Override public int cataclysm$armyPopulation(){return cataclysm$armyPopulation;}
     @Override public void cataclysm$configureArmy(int option,int population){
@@ -41,12 +49,14 @@ public abstract class SeekRaidMixin implements CommandedRaid, RtsArmy.ArmyRaid {
 
     @Inject(method = "<init>(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/nbt/NbtCompound;)V", at = @At("RETURN"))
     private void cataclysm$readCommander(ServerWorld world, NbtCompound nbt, CallbackInfo ci) {
+        cataclysm$defensive=nbt.getBoolean("CataclysmDefensive");
         if (nbt.containsUuid("CataclysmRaidCommander")) cataclysm$commander = nbt.getUuid("CataclysmRaidCommander");
         if(nbt.contains("CataclysmArmyOption")){cataclysm$armyOption=nbt.getInt("CataclysmArmyOption");cataclysm$armyPopulation=nbt.getInt("CataclysmArmyPopulation");}
     }
 
     @Inject(method = "writeNbt", at = @At("RETURN"))
     private void cataclysm$saveCommander(NbtCompound nbt, CallbackInfoReturnable<NbtCompound> cir) {
+        cir.getReturnValue().putBoolean("CataclysmDefensive",cataclysm$defensive);
         if (cataclysm$commander != null) cir.getReturnValue().putUuid("CataclysmRaidCommander", cataclysm$commander);
         if(cataclysm$armyOption>=0){cir.getReturnValue().putInt("CataclysmArmyOption",cataclysm$armyOption);cir.getReturnValue().putInt("CataclysmArmyPopulation",cataclysm$armyPopulation);}
     }
@@ -66,14 +76,18 @@ public abstract class SeekRaidMixin implements CommandedRaid, RtsArmy.ArmyRaid {
     private void cataclysm$markSummonedRaider(int wave, RaiderEntity raider, BlockPos pos, boolean existing, CallbackInfo ci) {
         if (cataclysm$commander != null && raider.getRaid() == (Object) this) {
             raider.addCommandTag(SeekHornRaid.RAIDER_TAG);
+            if(cataclysm$defensive)raider.addCommandTag(parzival.cataclysm.character.type.illager.raid.RaidOrders.DEFENSIVE);
             StoppedRaids.bind(raider, ((Raid) (Object) this).getRaidId());
-            RtsArmy.equip((Raid)(Object)this,raider);
+            if(parzival.cataclysm.character.type.illager.raid.CaptainKind.of(raider)==null && !parzival.cataclysm.character.type.illager.raid.BeastTamer.isMount(raider))RtsArmy.equip((Raid)(Object)this,raider);
         }
     }
 
     @Inject(method = "spawnNextWave", at = @At("RETURN"))
     private void cataclysm$addSpecialists(BlockPos pos, CallbackInfo ci) {
-        if (cataclysm$commander != null) SeekHornRaid.addSpecialists((Raid) (Object) this, world, pos);
+        if(cataclysm$commander!=null && !((Raid)(Object)this).getAllRaiders().isEmpty())
+            parzival.cataclysm.character.type.illager.rts.RtsSounds.emit(world,pos,parzival.cataclysm.character.type.illager.rts.RtsSounds.Cue.MUSTER);
+        parzival.cataclysm.character.type.illager.raid.RaidCaptains.spawnForWave((Raid) (Object) this, world, pos, waveCount + (((Raid)(Object)this).getBadOmenLevel()>1 ? 1 : 0));
+        if (cataclysm$commander != null&&!cataclysm$defensive) {SeekHornRaid.addSpecialists((Raid) (Object) this, world, pos);parzival.cataclysm.character.type.illager.raid.RaidFireSupport.spawn((Raid)(Object)this,world);}
     }
     @Inject(method="getCount",at=@At("RETURN"),cancellable=true)
     private void cataclysm$scaleArmy(CallbackInfoReturnable<Integer> cir){

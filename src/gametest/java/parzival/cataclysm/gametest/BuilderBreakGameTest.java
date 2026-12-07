@@ -16,16 +16,21 @@ import parzival.cataclysm.character.type.illager.rts.*;
 public final class BuilderBreakGameTest implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_builder_breaks",tickLimit=1400)
     public void fixedCrewEatsWalksResumesAndStaysAfterCompletion(TestContext context) {
+        var center=context.getAbsolutePos(new BlockPos(0,180,1900));
+        SeekRaidGameTest.floor(context.getWorld(),center.down(),24);
+        SeekRaidGameTest.whenArenaReady(context,center,24,()->exerciseCrew(context,center));
+    }
+
+    private static void exerciseCrew(TestContext context,BlockPos center) {
         var world=context.getWorld();var old=RtsState.get(world.getServer());var state=new RtsState();state.markDirty();
         world.getServer().getOverworld().getPersistentStateManager().set("cataclysm_illager_rts",state);
-        var center=context.getAbsolutePos(new BlockPos(0,180,1900));SeekRaidGameTest.floor(world,center.down(),24);
         var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",center.west(7));SeekRaidGameTest.equipBook(owner);world.spawnEntity(owner);
         var blocks=new ArrayList<RtsTemplate.Entry>();
         for(int x=0;x<5;x++)for(int z=0;z<5;z++)blocks.add(new RtsTemplate.Entry(new BlockPos(x,0,z),Blocks.SPRUCE_PLANKS.getDefaultState()));
         state.templates.put(BuildingKind.CAMP,new RtsTemplate("Break fixture",blocks));state.materials=150;
         context.assertTrue(RtsEngine.build(owner,BuildingKind.CAMP,center),"Camp construction must start");var job=state.buildings.get(0);
         var crew=RtsBuilders.crew(world,job);
-        context.assertTrue(crew.size()==4&&BuildingKind.OUTPOST.workers()==5&&BuildingKind.BIG_OUTPOST.workers()==6,"Fixed crews must be 4, 5 and 6");
+        context.assertTrue(crew.size()==4&&BuildingKind.OUTPOST.workers()==5&&BuildingKind.BIG_OUTPOST.workers()==6,"Expected crews of 4, 5 and 6, got "+crew.size()+", "+BuildingKind.OUTPOST.workers()+" and "+BuildingKind.BIG_OUTPOST.workers());
         Map<UUID,Vec3d> starts=new HashMap<>(),previous=new HashMap<>(),finishedPositions=new HashMap<>();Set<UUID> ate=new HashSet<>(),walked=new HashSet<>();
         for(var worker:crew){starts.put(worker.getUuid(),worker.getPos());previous.put(worker.getUuid(),worker.getPos());}
         boolean[] done={false},ateAfterCompletion={false};int[] tick={0},completedAt={-1};

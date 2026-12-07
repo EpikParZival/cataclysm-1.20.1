@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 import net.minecraft.village.raid.Raid;
 import parzival.cataclysm.character.type.illager.ability.RavagerRiding;
 import parzival.cataclysm.mixin.character.type.illager.raid.RaidManagerAccessor;
+import parzival.cataclysm.character.type.illager.rts.RaidAftermath;
 
 public final class SeekRaidCommand {
     private SeekRaidCommand() {}
@@ -35,15 +36,21 @@ public final class SeekRaidCommand {
                                 source.sendError(Text.literal("No active raid found to stop."));
                                 return 0;
                             }
-                            stopRaid((ServerWorld) raid.getWorld(), raid);
-                            source.sendFeedback(() -> Text.literal("Raid stopped. Its raiders, summoned vexes and active TNT have been removed."), false);
+                            ServerWorld world = (ServerWorld) raid.getWorld();
+                            if (((CommandedRaid) raid).cataclysm$getCommander() != null) {
+                                RaidOrders.retreat(world, raid);
+                                source.sendFeedback(() -> Text.literal("Raid stopped. Your troops are retreating."), false);
+                            } else {
+                                stopRaid(world, raid);
+                                source.sendFeedback(() -> Text.literal("Raid stopped. Its raiders, summoned vexes and active TNT have been removed."), false);
+                            }
                             return 1;
                         }))));
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof VexEntity vex && vex.getOwner() instanceof RaiderEntity owner && owner.getRaid() != null) {
                 StoppedRaids.bind(vex, owner.getRaid().getRaidId());
             }
-            if (StoppedRaids.get(world).shouldRemove(entity)) entity.discard();
+            if (StoppedRaids.get(world).shouldRemove(entity) && !RaidAftermath.canResumeRetreat(world, entity)) entity.discard();
         });
     }
 

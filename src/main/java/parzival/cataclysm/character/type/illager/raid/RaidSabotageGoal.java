@@ -48,7 +48,7 @@ public final class RaidSabotageGoal extends Goal {
 
     private boolean bomber() { return mob.getCommandTags().contains(SeekHornRaid.BOMBER_TAG); }
     private boolean allowed() {
-        return SeekHornRaid.isSpecialist(mob) && mob.getWorld().getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
+        return SeekHornRaid.isSpecialist(mob) && !RaidOrders.defensive(mob) && mob.getWorld().getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
                 && !(mob.getTarget() instanceof PlayerEntity);
     }
 
@@ -106,7 +106,7 @@ public final class RaidSabotageGoal extends Goal {
     @Override public void start() {
         elapsed = preparation = 0;
         mob.clearActiveItem();
-        mob.equipStack(EquipmentSlot.MAINHAND, new ItemStack(bomber() ? Items.TNT : Items.FLINT_AND_STEEL));
+        mob.equipStack(EquipmentSlot.MAINHAND, new ItemStack(bomber() ? Items.TNT : Items.TORCH));
         mob.getNavigation().startMovingAlong(path, 1.0);
     }
     @Override public void tick() {
@@ -119,8 +119,9 @@ public final class RaidSabotageGoal extends Goal {
             return;
         }
         mob.getNavigation().stop();
+        mob.setAttacking(!bomber());
         if (++preparation < 30) return; // Keep the tool visible for 1.5 seconds before acting.
-        if (placeSabotage((ServerWorld) mob.getWorld(), mob, building, placement, bomber())) {
+        if (bomber()?placeSabotage((ServerWorld) mob.getWorld(), mob, building, placement, true):RaidFireProjectiles.throwTorch((ServerWorld)mob.getWorld(),mob,building)) {
             mob.swingHand(Hand.MAIN_HAND);
             nextAttempt = mob.getWorld().getTime() + (bomber() ? 300 : 200);
         }
@@ -131,7 +132,7 @@ public final class RaidSabotageGoal extends Goal {
     public static boolean placeSabotage(ServerWorld world, RaiderEntity mob, BlockPos building,
                                          BlockPos site, boolean bomber) {
         if (RtsProtection.contains(world,building)||RtsProtection.contains(world,site)
-                || !SeekHornRaid.isSpecialist(mob) || !world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
+                || !SeekHornRaid.isSpecialist(mob) || RaidOrders.defensive(mob) || !world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
                 || !isBuilding(world.getBlockState(building), bomber) || !world.isAir(site)
                 || !world.getWorldBorder().contains(site) || !world.getFluidState(site).isEmpty()
                 || building.getManhattanDistance(site) != 1 || mob.squaredDistanceTo(Vec3d.ofCenter(site)) > 9) return false;
@@ -142,6 +143,7 @@ public final class RaidSabotageGoal extends Goal {
             if (mob.getRaid() != null) StoppedRaids.bind(tnt, mob.getRaid().getRaidId());
             tnt.setFuse(100); // Five seconds gives nearby pillagers time to evacuate.
             if (!world.spawnEntity(tnt)) return false;
+            IllagerBattleSounds.at(mob,site.toCenterPos(),IllagerBattleSounds.Cue.TNT_PLACE);
             mob.playSound(SoundEvents.ENTITY_TNT_PRIMED, 1.0F, 1.0F);
             world.emitGameEvent(mob, GameEvent.PRIME_FUSE, site);
         } else {
@@ -155,7 +157,7 @@ public final class RaidSabotageGoal extends Goal {
     }
 
     @Override public void stop() {
-        mob.getNavigation().stop();
+        mob.getNavigation().stop();mob.setAttacking(false);
         SeekHornRaid.equipSword(mob);
         placement = building = null;
     }

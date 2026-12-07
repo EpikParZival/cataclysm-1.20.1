@@ -65,6 +65,11 @@ public final class RtsActors {
     public static void register(){
         RtsTrades.register();
         RtsJobs.register();
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
+            if(entity.getWorld() instanceof ServerWorld world&&entity instanceof RaiderEntity mob&&role(mob,MILITARY)){
+                var state=RtsState.get(world.getServer());for(var b:state.buildings)if(b.garrison.remove(mob.getUuid()))state.markDirty();
+            }
+        });
         ServerEntityEvents.ENTITY_LOAD.register((entity,world)->{
             if(!(entity instanceof RaiderEntity mob)||!isActor(mob))return;
             mob.setAbleToJoinRaid(false);
@@ -162,6 +167,7 @@ public final class RtsActors {
                 ||!(world.getEntity(area.messenger) instanceof RaiderEntity messenger)||messenger.squaredDistanceTo(area.bell.toCenterPos())>9)return;
         area.bellRung=true;
         ((BellBlock)Blocks.BELL).ring(null,world,area.bell,null);
+        RtsSounds.emit(world,area.bell,RtsSounds.Cue.MOBILIZE);
         var civilians=residents(world,area).stream().filter(m->role(m,CITIZEN)).sorted(Comparator.comparing(Entity::getUuid)).toList();
         for(int i=0;i<civilians.size();i++){
             var mob=civilians.get(i);boolean armed=i<(civilians.size()+1)/2;

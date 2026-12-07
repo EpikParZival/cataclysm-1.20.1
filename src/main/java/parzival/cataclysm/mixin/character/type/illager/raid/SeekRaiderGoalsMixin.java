@@ -19,12 +19,22 @@ public abstract class SeekRaiderGoalsMixin extends PatrolEntity {
     @Inject(method = "initGoals", at = @At("TAIL"))
     private void cataclysm$addRaidGoals(CallbackInfo ci) {
         RaiderEntity self = (RaiderEntity) (Object) this;
+        if (self instanceof net.minecraft.entity.mob.IllusionerEntity caster) {
+            goalSelector.add(-1, new IllusionerCaptain.DomainGoal(caster));
+            goalSelector.add(0, new IllusionerCaptain.WardBowGoal(caster));
+        }
+        if (self instanceof net.minecraft.entity.mob.PillagerEntity pillager) {
+            goalSelector.add(2, new RoyalGuards.AxeCombat(pillager));
+        }
+        goalSelector.add(4, new RoyalGuards.Escort(self));
         goalSelector.add(-2, new parzival.cataclysm.character.type.illager.rts.RaidAftermath.Procession(self));
         goalSelector.add(-1, new parzival.cataclysm.character.type.illager.rts.RtsTrades.Trading(self));
         targetSelector.add(-1, new SeekRaidTargetGoal(self));
         goalSelector.add(0, new RaidTntEscapeGoal(self));
         goalSelector.add(1, new RaidSabotageGoal(self));
         goalSelector.add(2, new SpecialistMeleeGoal(self));
+        goalSelector.add(1,new parzival.cataclysm.character.type.illager.raid.RaidOrders.Hold(self));
+        goalSelector.add(2,new parzival.cataclysm.character.type.illager.raid.RaidFireSupport.Volley(self));
         goalSelector.add(2, new SeekRaidAdvanceGoal(self));
         targetSelector.add(0, new parzival.cataclysm.character.type.illager.rts.RtsActors.Target(self));
         goalSelector.add(0, new parzival.cataclysm.character.type.illager.rts.RtsActors.Flee(self));

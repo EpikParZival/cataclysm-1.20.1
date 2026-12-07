@@ -11,10 +11,13 @@ import net.minecraft.nbt.*;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import parzival.cataclysm.character.type.illager.raid.RoyalGuards;
 
 public final class RtsNetwork {
     public static final Identifier ACTION=new Identifier("cataclysm","rts_action"), SNAPSHOT=new Identifier("cataclysm","rts_snapshot"), UPLOAD=new Identifier("cataclysm","rts_upload");
     public static final int CHUNK=28000;
+    // Action 9 belonged to Recall. Ignore it so older clients cannot dismiss a squad by accident.
+    public static final int SUMMON_ROYAL_GUARDS = 8, DISMISS_ROYAL_GUARDS = 10;
     private record Upload(BuildingKind kind,int total,long deadline,ByteArrayOutputStream data) {}
     private static final Map<UUID,Upload> uploads=new HashMap<>();
     private RtsNetwork() {}
@@ -25,6 +28,13 @@ public final class RtsNetwork {
             if(action==1) {int kind=buf.readVarInt();BlockPos pos=buf.readBlockPos();server.execute(()->{if(kind>=0&&kind<3)RtsEngine.build(player,BuildingKind.values()[kind],pos);});}
             else if(action==2) {BlockPos a=buf.readBlockPos(),b=buf.readBlockPos();server.execute(()->RtsEngine.selectArea(player,a,b));}
             else if(action==3||action==4) {String id=buf.readString(64);server.execute(()->{if(action==3)RtsEngine.removeArea(player,id);else RtsEngine.cancelBuild(player,id);});}
+            else if(action==6){int mode=buf.readVarInt();server.execute(()->{if(!RtsEngine.authorized(player)||mode<0||mode>1)return;var state=RtsState.get(server);state.defensiveRaid=mode==1;state.markDirty();sync(player);});}
+            else if(action==7){server.execute(()->{if(RtsEngine.authorized(player))parzival.cataclysm.character.type.illager.raid.RaidOrders.retreat(player);});}
+            else if(action==DISMISS_ROYAL_GUARDS)server.execute(()->dismissRoyalGuards(player));
+            else if(action==SUMMON_ROYAL_GUARDS){
+                int kind=buf.isReadable()?buf.readVarInt():0;
+                server.execute(()->summonRoyalGuards(player,kind));
+            }
             else if(action==5) {int option=buf.readVarInt();server.execute(()->{
                 if(!RtsEngine.authorized(player)||option<0||option>=5)return;
                 var state=RtsState.get(server);state.selectedRaid=RaidOption.values()[option];state.markDirty();
@@ -52,6 +62,23 @@ public final class RtsNetwork {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->uploads.remove(handler.player.getUuid()));
     }
+    public static int dismissRoyalGuards(ServerPlayerEntity player) {
+        if (!RtsEngine.authorized(player)) return 0;
+        int count = RoyalGuards.dismiss(player);
+        if (count > 0) RtsSounds.emit(player.getServerWorld(), player.getPos(), RtsSounds.Cue.GUARD_DISMISS);
+        RtsEngine.message(player, count > 0 ? "Your Royal Guards are leaving." : "You have no Royal Guards to dismiss.");
+        return count;
+    }
+    public static int summonRoyalGuards(ServerPlayerEntity player) {
+        if (!RtsEngine.authorized(player)) return 0;
+        return RoyalGuards.summon(player.getCommandSource());
+    }
+    public static int summonRoyalGuards(ServerPlayerEntity player,int choice) {
+        var kinds=parzival.cataclysm.character.type.illager.raid.CaptainKind.values();
+        if (!RtsEngine.authorized(player) || choice<0 || choice>=kinds.length)return 0;
+        return RoyalGuards.summon(player.getCommandSource(),kinds[choice]);
+    }
+
     public static void syncWearers(net.minecraft.server.MinecraftServer server) {
         for (var player : server.getPlayerManager().getPlayerList()) sync(player);
     }
@@ -59,6 +86,7 @@ public final class RtsNetwork {
         if(!RtsEngine.authorized(player)||!ServerPlayNetworking.canSend(player,SNAPSHOT))return;
         var state=RtsState.get(player.getServer());RtsDefaults.ensure(player.getServerWorld(),state);
         NbtCompound n=new NbtCompound();n.putInt("Materials",state.materials);n.putInt("Population",state.population());n.putInt("Kills",state.villagerKills);
+        n.putString("RoyalCaptain", RoyalGuards.selected(player).id);n.putBoolean("DefensiveRaid",state.defensiveRaid);n.putInt("ActiveRaids",parzival.cataclysm.character.type.illager.raid.RaidOrders.activeCount(player.getServer()));
         n.putInt("SelectedRaid",state.selectedRaid.ordinal());n.putIntArray("Costs",RtsConfig.INSTANCE.raidCosts);n.putIntArray("RequiredPopulation",RtsConfig.INSTANCE.raidPopulation);
         int[] waves=new int[5];for(int i=0;i<5;i++)waves[i]=RtsArmy.waves(i,state.population())+(i==4?1:0);
         n.putIntArray("Waves",waves);n.putInt("Radius",RtsConfig.INSTANCE.effectRadius);
@@ -69,7 +97,7 @@ public final class RtsNetwork {
         }n.put("Templates",templates);
         NbtList jobs=new NbtList(),areas=new NbtList();
         for(var b:state.buildings){NbtCompound e=new NbtCompound();e.putString("Id",b.id);e.putString("Title",b.kind.title);e.putInt("Work",b.workTicks);
-            e.putInt("Duration",b.kind.ticks());e.putBoolean("Complete",b.complete);e.putBoolean("Blocked",b.blocked);e.putInt("Speed",RtsEngine.buildSpeed(state,b));jobs.add(e);}
+            e.putBoolean("Destroyed",b.destroyed);e.putInt("Duration",b.kind.ticks());e.putBoolean("Complete",b.complete);e.putBoolean("Blocked",b.blocked);e.putInt("Speed",RtsEngine.buildSpeed(state,b));jobs.add(e);}
         for(var a:state.areas){NbtCompound e=new NbtCompound();e.putString("Id",a.id);e.putInt("Size",(int)a.size());e.putLong("Alarm",a.alarmUntil);areas.add(e);}
         n.put("Buildings",jobs);n.put("Areas",areas);var packet=PacketByteBufs.create();packet.writeNbt(n);ServerPlayNetworking.send(player,SNAPSHOT,packet);
     }

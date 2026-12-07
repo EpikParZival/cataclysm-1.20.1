@@ -9,15 +9,10 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.RavagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
@@ -25,6 +20,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.event.GameEvent;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.type.illager.raid.IllagerBattleSounds;
+import parzival.cataclysm.character.type.illager.raid.RavagerRally;
 
 /** Arch-Illager mount controls. The server derives the mount, victim and effects. */
 public final class RavagerRiding {
@@ -35,12 +32,13 @@ public final class RavagerRiding {
     public static final byte CHARGE = 2;
     public static final double ROAR_RADIUS = 10.0;
     public static final int ROAR_DURATION = 40;
-    public static final int SLOWNESS_AMPLIFIER = 7; // Minecraft uses zero-based effect levels.
+
     private static final double BITE_REACH = 4.0;
 
     private RavagerRiding() {}
 
     public static void register() {
+        RavagerStun.register();RavagerImpact.register();
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!(entity instanceof RavagerEntity ravager) || hand != Hand.MAIN_HAND
                     || player.isSneaking() || player.hasVehicle() || ravager.hasPassengers()
@@ -92,36 +90,34 @@ public final class RavagerRiding {
         if (action != ROAR || !control.cataclysm$beginRoar()) return false;
 
         applyRoar(player, ravager);
-        ravager.playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.0F, 1.0F);
+        RavagerRoarImpact.start(ravager,ROAR_RADIUS,false);
+        IllagerBattleSounds.startBellow(ravager);
         ravager.emitGameEvent(GameEvent.ENTITY_ROAR);
-        ServerWorld world = player.getServerWorld();
-        Vec3d center = ravager.getBoundingBox().getCenter();
-        world.spawnParticles(ParticleTypes.POOF, center.x, center.y, center.z, 40, 1.0, 0.5, 1.0, 0.08);
-
-        broadcastRoarAnimation(ravager);
+        broadcastRoarAnimation(ravager, false);
         return true;
     }
 
-    public static void broadcastRoarAnimation(RavagerEntity ravager) {
+    public static void broadcastRoarAnimation(RavagerEntity ravager, boolean chargeWindup) {
         Set<ServerPlayerEntity> viewers = new HashSet<>(PlayerLookup.tracking(ravager));
         if (getRider(ravager) instanceof ServerPlayerEntity player) viewers.add(player);
         for (ServerPlayerEntity viewer : viewers) {
             if (!ServerPlayNetworking.canSend(viewer, ROAR_ANIMATION_PACKET)) continue;
             PacketByteBuf packet = PacketByteBufs.create();
             packet.writeVarInt(ravager.getId());
+            packet.writeFloat(chargeWindup?3.0F:(float)ROAR_RADIUS);
+            packet.writeBoolean(chargeWindup);
             ServerPlayNetworking.send(viewer, ROAR_ANIMATION_PACKET, packet);
         }
     }
 
     private static void applyRoar(ServerPlayerEntity rider, RavagerEntity ravager) {
+        RavagerRally.apply(ravager,rider,ROAR_RADIUS);
         for (LivingEntity target : rider.getServerWorld().getEntitiesByClass(LivingEntity.class,
                 ravager.getBoundingBox().expand(ROAR_RADIUS), target -> target.isAlive()
                         && !target.isSpectator() && target != rider && target != ravager
                         && target.squaredDistanceTo(ravager) <= ROAR_RADIUS * ROAR_RADIUS)) {
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,
-                    ROAR_DURATION, SLOWNESS_AMPLIFIER), rider);
-            if (target instanceof PlayerEntity other
-                    && (!rider.getServer().isPvpEnabled() || !rider.shouldDamagePlayer(other))) continue;
+            if (!RavagerImpact.canHit(ravager,target) || RavagerRally.ally(ravager,rider,target)) continue;
+            RavagerStun.apply(target,ROAR_DURATION,rider);
             target.damage(ravager.getDamageSources().mobAttack(ravager), 6.0F);
             // Match vanilla ravager knockback, using the ability's ten-block radius.
             double dx = target.getX() - ravager.getX();

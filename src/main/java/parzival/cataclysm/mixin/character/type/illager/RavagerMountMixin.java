@@ -1,5 +1,6 @@
 package parzival.cataclysm.mixin.character.type.illager;
 
+import parzival.cataclysm.character.type.illager.raid.IllagerBattleSounds;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.JumpingMount;
 import net.minecraft.entity.LivingEntity;
@@ -30,11 +31,14 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
     @Shadow private int roarTick;
     @Unique private static final net.minecraft.entity.data.TrackedData<Boolean> CATACLYSM_CHARGING =
             net.minecraft.entity.data.DataTracker.registerData(RavagerEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.BOOLEAN);
+    @Unique private long cataclysm$stoneUntil = -1;
     @Unique private int cataclysm$chargeTicks;
     @Unique private int cataclysm$chargeCooldown;
     @Unique private float cataclysm$chargeYaw;
     @Unique private int cataclysm$biteCooldown;
+    @Unique private static final int CATACLYSM_ROAR_COOLDOWN = 40;
     @Unique private int cataclysm$roarCooldown;
+    @Unique private Vec3d cataclysm$bellowOrigin;
     @Unique private boolean cataclysm$commandedRoar;
     @Unique private float cataclysm$jumpStrength;
 
@@ -44,27 +48,46 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
 
     @Inject(method = "getControllingPassenger", at = @At("HEAD"), cancellable = true)
     private void cataclysm$checkPlayerRider(CallbackInfoReturnable<LivingEntity> cir) {
-        if (cataclysm$isCharging() || getFirstPassenger() instanceof PlayerEntity player && !RavagerRiding.isOwnerWithBook(player)) {
+        if (cataclysm$stoneStunned() || cataclysm$isCharging() || getFirstPassenger() instanceof PlayerEntity player && !RavagerRiding.isOwnerWithBook(player)) {
             cir.setReturnValue(null);
         }
     }
 
     @Inject(method = "tickMovement", at = @At("HEAD"))
     private void cataclysm$tickMount(CallbackInfo ci) {
+        if (cataclysm$stoneUntil >= 0) {
+            long left=cataclysm$stoneUntil-getWorld().getTime();
+            if(left<=0){stunTick=0;cataclysm$stoneUntil=-1;}
+            else {
+                // Vanilla decrements the counter later. Keep its automatic shield-recovery roar from firing.
+                stunTick=(int)Math.min(40,left+1);roarTick=attackTick=0;
+                forwardSpeed=sidewaysSpeed=0;setJumping(false);
+                if(!getWorld().isClient)getNavigation().stop();
+            }
+        }
         if (!getWorld().isClient) {
             if (cataclysm$chargeCooldown > 0) cataclysm$chargeCooldown--;
             if (cataclysm$isCharging()) {
                 if (!isAlive() || RavagerRiding.getRider((RavagerEntity)(Object)this) == null || ++cataclysm$chargeTicks > 64) {
                     cataclysm$stopCharge();
+                } else if (cataclysm$chargeTicks == 11) {
+                    IllagerBattleSounds.play(this,IllagerBattleSounds.Cue.CHARGE_ANSWER);
                 } else if (cataclysm$chargeTicks == 21) {
+                    IllagerBattleSounds.play(this,IllagerBattleSounds.Cue.CHARGE_RELEASE);
                     cataclysm$animateRoar();
                     playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.0F, 1.0F);
-                    RavagerRiding.broadcastRoarAnimation((RavagerEntity)(Object)this);
+                    RavagerRiding.broadcastRoarAnimation((RavagerEntity)(Object)this, true);
                 }
             }
         }
         if (cataclysm$biteCooldown > 0) cataclysm$biteCooldown--;
-        if (cataclysm$roarCooldown > 0) cataclysm$roarCooldown--;
+        if (cataclysm$roarCooldown > 0) {
+            int elapsed = CATACLYSM_ROAR_COOLDOWN - --cataclysm$roarCooldown;
+            if (cataclysm$bellowOrigin != null) {
+                IllagerBattleSounds.bellowEcho(this,cataclysm$bellowOrigin,elapsed);
+                if (elapsed >= 11) cataclysm$bellowOrigin = null;
+            }
+        }
         if (roarTick == 0) cataclysm$commandedRoar = false;
         if (RavagerRiding.getRider((RavagerEntity) (Object) this) == null) cataclysm$jumpStrength = 0.0F;
         if (getFirstPassenger() instanceof PlayerEntity player && !RavagerRiding.isOwnerWithBook(player)) {
@@ -75,6 +98,7 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
 
     @Override
     protected void tickControlled(PlayerEntity player, Vec3d movementInput) {
+        if(cataclysm$stoneStunned())return;
         setYaw(player.getYaw());
         setPitch(player.getPitch() * 0.5F);
         prevYaw = bodyYaw = headYaw = getYaw();
@@ -97,7 +121,7 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
 
     @Override
     protected Vec3d getControlledMovementInput(PlayerEntity player, Vec3d movementInput) {
-        if (!RavagerRiding.isOwnerWithBook(player) || attackTick > 0 || stunTick > 0 || roarTick > 0) {
+        if (cataclysm$stoneStunned() || !RavagerRiding.isOwnerWithBook(player) || attackTick > 0 || stunTick > 0 || roarTick > 0) {
             return Vec3d.ZERO;
         }
         float forward = player.forwardSpeed;
@@ -120,7 +144,7 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
     @Override
     public boolean canJump() {
         return RavagerRiding.getRider((RavagerEntity) (Object) this) != null
-                && !cataclysm$isCharging() && attackTick == 0 && stunTick == 0 && roarTick == 0;
+                && !cataclysm$stoneStunned() && !cataclysm$isCharging() && attackTick == 0 && stunTick == 0 && roarTick == 0;
     }
 
     @Override
@@ -143,6 +167,7 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
     @Override
     public boolean cataclysm$beginCharge() {
         if (getWorld().isClient || cataclysm$chargeCooldown > 0 || !canJump() || !isOnGround()) return false;
+        IllagerBattleSounds.play(this,IllagerBattleSounds.Cue.CHARGE_STEP);
         cataclysm$chargeYaw = RavagerRiding.getRider((RavagerEntity)(Object)this).getYaw();
         cataclysm$chargeTicks = 0;
         cataclysm$chargeCooldown = 200;
@@ -150,6 +175,39 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
         setVelocity(Vec3d.ZERO);
         dataTracker.set(CATACLYSM_CHARGING, true);
         return true;
+    }
+
+    @Override public boolean cataclysm$stoneStunned(){return cataclysm$stoneUntil>getWorld().getTime();}
+
+    @Override public void cataclysm$hitStone(){
+        if(getWorld().isClient||cataclysm$stoneStunned())return;
+        cataclysm$stopCharge();cataclysm$stoneUntil=getWorld().getTime()+40;
+        stunTick=40;roarTick=attackTick=0;cataclysm$jumpStrength=0;getNavigation().stop();
+        parzival.cataclysm.character.type.illager.ability.RavagerStun.apply(this,40,this);
+        getWorld().sendEntityStatus(this,(byte)92);
+        playSound(SoundEvents.ENTITY_RAVAGER_STUNNED,1.25F,.8F);
+        playSound(SoundEvents.BLOCK_STONE_HIT,1.25F,.62F);
+    }
+    @Inject(method="handleStatus",at=@At("HEAD"),cancellable=true)
+    private void cataclysm$stoneStatus(byte status,CallbackInfo ci){
+        if(status!=92)return;
+        cataclysm$stoneUntil=getWorld().getTime()+40;
+        stunTick=40;roarTick=attackTick=0;cataclysm$jumpStrength=0;ci.cancel();
+    }
+    @Inject(method="writeCustomDataToNbt",at=@At("TAIL"))
+    private void cataclysm$saveStone(net.minecraft.nbt.NbtCompound nbt,CallbackInfo ci){
+        if(cataclysm$stoneStunned())nbt.putLong("CataclysmStoneStunUntil",cataclysm$stoneUntil);
+    }
+    @Inject(method="readCustomDataFromNbt",at=@At("TAIL"))
+    private void cataclysm$loadStone(net.minecraft.nbt.NbtCompound nbt,CallbackInfo ci){
+        if(nbt.contains("CataclysmStoneStunUntil")){
+            cataclysm$stoneUntil=nbt.getLong("CataclysmStoneStunUntil");
+            if(!cataclysm$stoneStunned()){stunTick=0;cataclysm$stoneUntil=-1;}
+        }
+    }
+    @Inject(method="tryAttack",at=@At("HEAD"),cancellable=true)
+    private void cataclysm$stoneBlocksBite(net.minecraft.entity.Entity target,CallbackInfoReturnable<Boolean> ci){
+        if(cataclysm$stoneStunned())ci.setReturnValue(false);
     }
 
     @Unique
@@ -161,6 +219,7 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
 
     @Override
     public void travel(Vec3d movementInput) {
+        if(cataclysm$stoneStunned()){setVelocity(0,getVelocity().y,0);super.travel(Vec3d.ZERO);return;}
         if (!cataclysm$isCharging()) { super.travel(movementInput); return; }
         // With no controlling passenger during charge, the server owns movement and
         // vanilla rejects client vehicle-move packets. Tracked state also disables prediction.
@@ -191,7 +250,8 @@ public abstract class RavagerMountMixin extends RaiderEntity implements JumpingM
     @Override
     public boolean cataclysm$beginRoar() {
         if (getWorld().isClient || cataclysm$roarCooldown > 0 || !canJump()) return false;
-        cataclysm$roarCooldown = 40;
+        cataclysm$roarCooldown = CATACLYSM_ROAR_COOLDOWN;
+        cataclysm$bellowOrigin = getBoundingBox().getCenter();
         cataclysm$animateRoar();
         return true;
     }

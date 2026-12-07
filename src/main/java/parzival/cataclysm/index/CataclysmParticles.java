@@ -19,11 +19,13 @@ public final class CataclysmParticles {
 
     /** Black cough gunk: arcs out, falls under gravity, and rests on the ground. */
     public static final DefaultParticleType BLACK_SLUDGE = FabricParticleTypes.simple();
+    public static final DefaultParticleType STARFALL_SOUL = FabricParticleTypes.simple();
 
     private CataclysmParticles() {
     }
 
     public static void register() {
         Registry.register(Registries.PARTICLE_TYPE, Cataclysm.id("black_sludge"), BLACK_SLUDGE);
+        Registry.register(Registries.PARTICLE_TYPE, Cataclysm.id("starfall_soul"), STARFALL_SOUL);
     }
 }

@@ -9,6 +9,8 @@ import parzival.cataclysm.character.type.illager.rts.*;
 
 public final class RtsScreen extends Screen {
     private int tab, left, panel, page;
+    private boolean chooseCaptain;
+    private parzival.cataclysm.character.type.illager.raid.CaptainKind captain;
     private BuildingKind kind=BuildingKind.CAMP;
     public RtsScreen(){super(Text.literal("Illager Command Table"));}
     @Override public boolean shouldPause(){return false;}
@@ -17,9 +19,9 @@ public final class RtsScreen extends Screen {
     @Override protected void init(){
         panel=Math.min(620,width-24);left=(width-panel)/2;
         int third=(panel-24)/3;
-        button("Buildings",left+8,52,third,()->{tab=0;page=0;refresh();});
-        button("Raids",left+12+third,52,third,()->{tab=1;page=0;refresh();});
-        button("Settlements",left+16+third*2,52,third,()->{tab=2;page=0;refresh();});
+        button("Buildings",left+8,52,third,()->{chooseCaptain=false;tab=0;page=0;refresh();});
+        button("Raids",left+12+third,52,third,()->{chooseCaptain=false;tab=1;page=0;refresh();});
+        button("Settlements",left+16+third*2,52,third,()->{chooseCaptain=false;tab=2;page=0;refresh();});
         if(tab==0){
             for(BuildingKind k:BuildingKind.values())button(k.title,left+8+k.ordinal()*(third+4),79,third,()->{kind=k;refresh();});
             button("Import .litematic",left+10,height-54,(panel-28)/2,()->RtsClient.importFile(kind));
@@ -30,14 +32,39 @@ public final class RtsScreen extends Screen {
                     button("Cancel",left+panel-80,height-78,70,()->RtsClient.send(4,null,null,job.getString("Id"),0));break;
                 }
             }
+        }else if(tab==1 && chooseCaptain){
+            var choices=parzival.cataclysm.character.type.illager.raid.CaptainKind.values();
+            for(int i=0;i<choices.length;i++){
+                var k=choices[i];button((captain==k?"[Selected] ":"")+k.title,left+10,94+i*23,panel-20,()->{captain=k;refresh();});
+            }
+            button("Dismiss Royal Guards",left+10,163,panel-20,()->{
+                RtsClient.send(RtsNetwork.DISMISS_ROYAL_GUARDS,null,null,null,0);close();
+            });
+            int half=(panel-24)/2;
+            button("Back",left+10,height-38,half,()->{chooseCaptain=false;refresh();});
+            button("Summon Escort",left+14+half,height-38,half,()->{
+                RtsClient.send(RtsNetwork.SUMMON_ROYAL_GUARDS,null,null,null,captain.ordinal());close();
+            });
         }else if(tab==1){
-            int row=Math.max(21,Math.min(27,(height-124)/5));
+            int half=(panel-24)/2;
+            boolean defensive=RtsClient.snapshot.getBoolean("DefensiveRaid");
+            button((defensive?"":"[Selected] ")+"Attacking Raid",left+10,80,half,()->RtsClient.send(6,null,null,null,0));
+            button((defensive?"[Selected] ":"")+"Defensive Raid",left+14+half,80,half,()->RtsClient.send(6,null,null,null,1));
+            int row=22, rows=Math.max(1,Math.min(5,(height-188)/row));page=Math.min(page,4/rows);
             int[] costs=RtsClient.snapshot.getIntArray("Costs"),population=RtsClient.snapshot.getIntArray("RequiredPopulation");
             for(RaidOption option:RaidOption.values()){
-                int i=option.ordinal(),cost=costs.length==5?costs[i]:option.cost(),pop=population.length==5?population[i]:option.population();
+                int i=option.ordinal();if(i<page*rows||i>=(page+1)*rows)continue;int cost=costs.length==5?costs[i]:option.cost(),pop=population.length==5?population[i]:option.population();
                 String chosen=RtsClient.snapshot.getInt("SelectedRaid")==i?"[Selected] ":"";
-                button(chosen+option.title+"  |  "+cost+" materials  |  "+pop+" population",left+10,83+i*row,panel-20,()->RtsClient.send(5,null,null,null,i));
+                button(chosen+option.title+"  |  "+cost+" materials  |  "+pop+" population",left+10,106+(i-page*rows)*row,panel-20,()->RtsClient.send(5,null,null,null,i));
             }
+            if(page>0)button("Previous",left+10,height-82,90,()->{page--;refresh();});
+            if((page+1)*rows<5)button("Next",left+panel-100,height-82,90,()->{page++;refresh();});
+            button("Stop Raids / Retreat ("+RtsClient.snapshot.getInt("ActiveRaids")+")",left+10,height-58,half,()->RtsClient.send(7,null,null,null,0));
+            button("Royal Guards",left+14+half,height-58,half,()->{
+                var last=parzival.cataclysm.character.type.illager.raid.CaptainKind.byId(RtsClient.snapshot.getString("RoyalCaptain"));
+                captain=last==null?parzival.cataclysm.character.type.illager.raid.CaptainKind.ILLUSIONER:last;
+                chooseCaptain=true;refresh();
+            });
         }else{
             button("Via Selected Area",left+10,82,panel-20,RtsClient::area);
             var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);
@@ -71,9 +98,12 @@ public final class RtsScreen extends Screen {
                 int percent=job.getInt("Work")*100/Math.max(1,job.getInt("Duration"));
                 context.drawTextWithShadow(textRenderer,textRenderer.trimToWidth("Construction: "+percent+"%  |  "+(job.getBoolean("Blocked")?"Blocked / no access":percent>=100?"Placing remaining blocks":job.getInt("Speed")+"x speed"),panel-100),left+10,height-70,0xA6FFD2);break;
             }}
+        }else if(tab==1 && chooseCaptain){
+            context.drawTextWithShadow(textRenderer,"Choose one Royal Guard captain",left+10,78,0xE9D5A0);
+            if(height>=257)context.drawTextWrapped(textRenderer,Text.literal("Dismiss sends your current escort away."),left+10,189,panel-20,0xB6C1CD);
         }else if(tab==1){
             int selected=RtsClient.snapshot.getInt("SelectedRaid");int[] waves=RtsClient.snapshot.getIntArray("Waves");
-            context.drawTextWrapped(textRenderer,Text.literal("Blow the Seek horn to summon. Selected army: "+(waves.length==5?waves[selected]:3)+" waves. Free Raid has no requirements."),left+10,height-39,panel-20,0xB6C1CD);
+            context.drawTextWrapped(textRenderer,Text.literal("Blow the Seek horn to start the selected raid ("+(waves.length==5?waves[selected]:3)+" waves). Free Raid has no requirements."),left+10,height-34,panel-20,0xB6C1CD);
         }else{
             var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);int rows=Math.max(1,(height-166)/24),start=page*rows;
             for(int i=start;i<Math.min(areas.size(),start+rows);i++)context.drawTextWithShadow(textRenderer,"Settlement "+(i+1)+"  |  "+areas.getCompound(i).getInt("Size")+" blocks",left+10,118+(i-start)*24,0xDBE6EE);
