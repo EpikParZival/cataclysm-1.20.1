@@ -143,6 +143,7 @@ public final class RaidSabotageGoal extends Goal {
             if (mob.getRaid() != null) StoppedRaids.bind(tnt, mob.getRaid().getRaidId());
             tnt.setFuse(100); // Five seconds gives nearby pillagers time to evacuate.
             if (!world.spawnEntity(tnt)) return false;
+            IllagerBattleSounds.at(mob,site.toCenterPos(),IllagerBattleSounds.Cue.TNT_PLACE);
             mob.playSound(SoundEvents.ENTITY_TNT_PRIMED, 1.0F, 1.0F);
             world.emitGameEvent(mob, GameEvent.PRIME_FUSE, site);
         } else {

@@ -9,5 +9,7 @@ public interface RavagerMountControl {
     boolean cataclysm$beginRoar();
     boolean cataclysm$beginCharge();
     boolean cataclysm$isCharging();
+    void cataclysm$hitStone();
+    boolean cataclysm$stoneStunned();
     void cataclysm$animateRoar();
 }

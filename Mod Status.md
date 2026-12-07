@@ -1367,6 +1367,549 @@ Seek raid; handing over the book cannot bypass the one-active-Seek-raid limit.
   `/illagerrts population add <amount>`, `/illagerrts timeskip [minutes]`. Time skip advances
   budgets and growth; workers still physically place blocks.
 
+A builder who falls below the next stair on an assigned route now chooses a new approach
+from its feet. If another builder reaches the upper floor and can already place the assigned
+block, the distant worker releases the assignment. Both still have to walk, look and obey the
+usual placement order. The walking-and-climbing GameTest passed in three separate fresh worlds.
+
+### Commanded raid captains and Royal Guards (2026-12-06)
+
+| Commanded raid | Captain arrival |
+| --- | --- |
+| Free Raid | No special captain |
+| Lesser Raid | The Beast Tamer in the final wave |
+| Mid Raid | The Duskbinder in the final wave |
+| Big Raid | The Illusioner Captain in the final wave |
+| King's Raid | The Beast Tamer, The Duskbinder and the Illusioner Captain at one third, two thirds and the end, rounded up |
+
+The schedule uses the saved wave count, including the additional Bad Omen wave. With eight
+waves the King's Raid captains arrive in waves 3, 6 and 8. This applies to commanded
+attacking and defensive raids. Vanilla raids keep their existing captains. Each special
+captain has a named boss bar for nearby tracking players. Retreat and removal clear it.
+
+**The Beast Tamer** loads a crossbow and fires five burning arrows in a single spread,
+from a ravager scaled to 118% or on foot. He uses the vanilla crossbow charge and holds
+the loaded shot briefly before release. An older captain carrying a bow switches to his
+Flame crossbow. Each of the five arrows can start fire on impact, under the same rules
+as the raid fire-support arrows. The rider has 36 health,
+the mount has 72, and one boss bar shows their combined remaining health. If the mount dies,
+the rider can continue on foot. The warbeast retains its bite, short dash and close roar.
+Its enhanced charge tracks a target for up to five seconds, launches enemies it hits and
+stops at a solid obstruction. Its empowered roar sends a translucent pressure shell across
+13 blocks in 14 ticks. A nearby player feels a camera shake. The shell refracts the scene
+and catches a reflective highlight. Minimum particle settings and active Iris shader packs
+use the cheaper highlight path. A textured smoke renderer takes its color from the surface.
+
+The roar depresses the collision surface as well as the visible terrain. The center sinks
+one block. From there the depth tapers toward the rim, reaching 0.035 block for the
+empowered roar or 0.018 block for an ordinary roar. The book rider's roar reaches 10 blocks,
+the warbeast's ordinary roar reaches five and its empowered roar reaches 13. After the last
+ring lands, the ordinary depression holds for 120 ticks and the empowered one for 200 ticks
+before the ground rises again over 12 ticks. A standing entity follows the returning
+surface. Terrain returns to its original state. Settlement and building protection, mobGriefing, kinetic terrain settings and solid cover still apply.
+The effect uses the floor already present, including existing support under sand and gravel.
+Each surface block leans in a direction determined by the world seed and its position. Most
+of the bowl tilts by 5–9 degrees. Tilt fades at the deepest center and the rim, keeping
+the top above the support. Its height at the center of each block still matches the walkable
+surface. Adjacent blocks keep their full footprints. Tracking clients receive each tilt
+with the depth, and a client loading the chunk later reads the same pose from block data.
+
+Both the Beast Tamer and the Arch-Illager's book-mounted ravager can dent exposed walls and roofs with a roar. The wave reaches each face in three dimensions. It pushes into the face it hits and tilts the block slightly. Opposing walls move in opposite directions, and a roof hit from below bows upward. Displacement is strongest close to the source and fades toward the rim. Walls, slabs and stair roofs keep their original collision shapes and recover on the same schedule as the ground. Hidden masonry, block inventories and protected RTS buildings stay in place. Right-clicking on the book mount uses the Beast Tamer's glass shockwave, local material dust, camera shake and layered bellow at the rider's existing ten-block range.
+
+A side hit on a supported, one-block-high wall also pushes horizontally.
+
+Both mounts also leave a temporary dent when a dash strikes a stone wall. The stone at the point of contact moves up to 0.49 blocks horizontally into the wall. Nearby stone on the same face moves less. The backing layer stays in place. Blocks return after the configured kinetic dent duration (eight seconds by default). Walls keep stopping the ravager during the visual effect.
+
+Verification on 2026-12-07 covered both real roar entry points, opposite walls, a one-block parapet, roof stairs and upper slabs, protected masonry, inventory contents, collision, reload data and restoration. Both stone dash paths were tested for inward displacement, edge falloff and stun recovery. All 110 Fabric GameTests passed and the remapped JAR was checked. In separate Minecraft client runs the Beast Tamer pressed the front wall inward by up to 0.289 blocks and lifted the roof by up to 0.268. The mounted Arch-Illager reached 0.233 and 0.208 blocks respectively. All 172 building blocks in each run returned to their original states on both client and server. The two roar recordings are in `build/reports/captain-wards/ravager-roar-wall-and-roof.mp4`. A separate Beast Tamer dash against stone bricks pushed 18 face blocks inward, from 0.490 blocks at the center to 0.084 at the edge. All 45 wall blocks were verified in their original states after recovery on server and client. The recording is in `build/reports/captain-wards/ravager-dash-stone-wall.mp4`.
+
+If a charging ridden ravager or the Beast Tamer's warbeast strikes a stone wall, the ravager
+is stunned for 40 ticks. It lowers its head and cannot steer, jump, bite, charge or roar
+until it recovers. Logs and planks still break where terrain damage is permitted. A roar
+also staggers enemies, with a swaying posture and circling sparks. The book roar lasts
+40 ticks and the warbeast's roar lasts 28. Allies in the roar receive Strength I and
+Resistance I for six seconds. This includes the rider, eligible illagers and protected
+players. The roar's colored dust lingers for 34–49 ticks.
+
+
+**The Duskbinder** starts with 90 health and two guardian vexes. His gold-and-jade ward
+follows his position, centered 0.9 block above his feet, with a radius of 14 blocks. He can
+raise it after 20 ticks in combat. Once raised, it stays active even if he loses his target.
+Using the ward event again leaves the same shield and crown in place. The totem, ricochets,
+beam contacts and ally bonuses move with him. A ripple marks each entry or re-entry. Allies inside
+receive Regeneration II and gain four armor points, 20% movement speed and two attack damage where the attribute
+exists. Pillagers firing from the ward also gain 35% projectile damage. These benefits
+apply to allied illagers, ravagers, protected book wearers and Pillager Plus players.
+Leaving the sphere removes its bonuses. Overlapping wards do not stack them.
+
+Eligible iron golems inside the ward freeze while black patches spread across their bodies.
+Their vines turn blue and their eyes dark blue. A converted golem guards the captain for
+up to 32 seconds. The captain can corrupt each golem once during the same encounter. His
+eclipse inflicts Blindness and Darkness on eligible enemies. With the crown and ward intact, the giant fang bites for
+12 damage, draws its victims inward and lowers their models and first-person view briefly.
+The collision floor stays intact. Lodestone draws the aura, eclipse, corrupting bands and
+fang effects. A depth-tested mesh draws the ward shell with rings at the points of entry.
+Vanilla gold and green totem motes drift throughout the open space inside the sphere.
+Emission is local, capped across overlapping wards and reduced at lower particle settings.
+A totem sigil and a short increase in motes mark the transition into Phase II. The bite's
+dust ring takes the color of the ground.
+Ordinary evokers and their fangs retain their vanilla particles.
+
+**Burrowing evocation fangs.** Breaking the Duskbinder's crown or shattering his ward
+changes his next giant bite. An attack already emerging still finishes. Three giant sets
+of vanilla Evoker jaws travel underground with the captain. A curved wake of local
+block fragments traces their movement. They wait below ground when the area is quiet
+and seek eligible enemies within 24 blocks, giving players priority. On an open floor
+they prefer to emerge five blocks away from their victim and lunge toward it. A tighter
+space allows a shorter lunge if the floor, wall or ceiling offers a clear path. Each set of jaws
+can hunt a separate victim. They can breach an exposed floor, wall or ceiling. Loose
+fragments and a low cracking sound warn of the breach. Seven square stone segments connect the burrow to the giant vanilla
+jaws. Each segment has four flat faces and a raised collar textured with the side panels
+from `minecraft:textures/entity/illager/evoker_fangs.png`. The middle undulates and
+the final two segments stay aligned with the back of the jaw as it turns.
+
+After 1.2 seconds, a successful bite closes around the lower third of the enemy on the
+spot where the server confirmed the hit. The space between the teeth accounts for
+the target's width. The jaws follow that point as the victim moves or sinks. A hit on
+terrain that cannot support burial still plays the bite. Moving out of reach or taking
+cover before the snap still avoids damage. The body shares the jaws' render pass,
+adds no hitboxes and requires no updates for individual segments.
+
+A hit deals 6 points of magic damage before defenses. Over suffocating terrain it
+also drags the victim underground over 8 ticks, leaving Minecraft to deal in-wall
+damage. The grab ends within 2 seconds. Digging away the enclosing block can break
+it early. When the captain dies, retreats or unloads, the victim is released. The
+spell leaves the actual blocks in place. Pillager Plus protection and the current
+raid's hostility rules apply throughout the attack.
+
+Eight GameTests cover both unlock conditions, valid surfaces, dodging, repeat attacks,
+suffocation, release on caster removal and body geometry. Moving targets are checked
+both inside and outside striking distance. The geometry checks cover the midpoint
+between the teeth, their opening and the alignment of the two links behind the jaw
+throughout closure on all six block faces. In the
+[in-game recording](build/reports/captain-wards/duskbinder-blocky-bite.mp4), a husk
+moves more than a block during each windup. The floor, wall and ceiling attacks each
+produce a confirmed hit. The [wall bite still](build/reports/captain-wards/duskbinder-blocky-wall-hit.png)
+shows where the teeth close around the moving enemy. The final run passed all 101 required
+GameTests and the remapped JAR passed a ZIP integrity check. During earlier runs the
+existing settlement cleanup and ward intruder tests each failed once. Both passed in
+the final run. The player suffocation test now uses an isolated arena with the
+captain's auxiliary vex AI disabled for that test only.
+
+The Duskbinder's first lethal hit triggers **Phase II**. He revives on 64 of 112 health and
+can have three guardian vexes. His active ward expands to a 16-block radius and continues to follow him. The golem takeover shortens from 36 to 24 ticks. His intact-crown giant bite
+deals 16 damage and becomes available every 82 ticks instead of 112. Eclipse's cooldown
+falls from 185 to 125 ticks. Phase II persists on save and reload. A second lethal hit
+can kill him. Damage that bypasses invulnerability also bypasses this rescue.
+
+The crown uses the vanilla Totem of Undying artwork and pixel silhouette, centered 1.25
+blocks above the top of the sphere. Its front and back are one Minecraft model pixel apart.
+Exposed edge faces give it a visible thin profile when seen from the side. It rotates
+independently of the camera. The first direct melee or projectile hit opens fine luminous cracks. The second extends the cracks and
+sends a stronger flash from the idol. The fine cracks themselves project sustained gold and
+jade light using the same light fans as the shield, on both faces. Both stages preserve the Evoker's protection.
+The third hit breaks the idol into pieces, releases a final burst of light and disables
+this captain's crown for the remainder of the fight. Each projectile counts once. The
+Evoker retains crown damage while moving, entering Phase II and reloading.
+A broken crown leaves the sphere's other effects and the personal phase transition available.
+
+A hostile player with Sorcery selected can fire a Stun Orb (default Z) at the ward and
+maintain a beam by aiming at its surface from within 48 blocks of contact. The Duskbinder
+raises both arms and sends two gold-green beams up toward the shell. They use the
+same continuous beam geometry, material and shader path as a Cataclysm Sorcery duel. One, two or three
+incoming beams make ripples at their contact points. They cannot damage the ward.
+
+Four distinct hostile players must maintain beams on the **same ward at the same time**
+for 240 consecutive ticks (12 seconds). Thin, tapered fissures start after 1.5 seconds,
+branch further after five seconds, and intensify again at 8.75 seconds. Each of the four
+beam contacts has its own fracture pattern and dust cloud. Broad shafts of
+light extend out from the growing fractures as the glass sounds and heartbeat build. Dropping below four interrupts the overload and clears its
+progress. At detonation two lights appear at the Evoker’s raised hands and merge in five ticks.
+A single white-gold ball then expands for eight ticks, reaching beyond the old shield. It fades
+out over the following 28 ticks. Hide Lightning Flashes suppresses the bright expansion and the
+screen flash. Damage still occurs at detonation. The crater and its crooked rim
+form together in that same server tick. An outward pressure front and successive gusts
+roll colored dust over the ground. The ward overload uses the Beast Tamer's lit smoke
+atlas, sampling the terrain around the crater. Its wind reaches 22.4 blocks in Phase I
+and 25.6 in Phase II. It resists movement toward the explosion for 2.1 seconds and does
+not add damage to the totem rescue. See `build/reports/captain-wards/duskbinder-overload-dust.mp4`. The glare fades with distance. Hide Lightning Flashes disables the bright wash. Nearby simultaneous blasts do not
+stack that brightness. The typical terrain radius including the rim is 17 blocks in Phase I and 19 in Phase II. The crater respects
+`mobGriefing`, protected RTS areas, block inventories and blast-resistant blocks.
+
+An intact crown is consumed to save the Evoker and **every living occupant** from the
+blast, including enemies. He enters Phase II if he has not already used it. If the
+crown was destroyed before the explosion, the Evoker dies even in Phase I. The blast
+also deals 8–18 points of damage before armor to living occupants, including his own
+raiders. Nobody outside the sphere receives this damage. A shattered ward cannot
+reopen during that fight, including after reloading the Evoker. A surviving captain
+hunts with burrowing evocation fangs and can corrupt nearby golems without the ward. While up, the
+shell reflects incoming projectiles. Ordinary shots also ricochet off the crown, including on
+its breaking hit. They retain their owner, item and enchantments and leave at 80% of their
+incoming speed at the reflected angle. If Enchancement is installed, its Brimstone beam
+returns 180 degrees along the incoming line with native damage. A Stun Orb that starts
+a valid clash still channels at the shell. Eligible enemies inside move
+about 90% slower. At the shell, outgoing arrows (including spectral arrows) gain 35%
+speed once per crossing. Other outgoing projectiles keep their speed. A ripple marks
+both a deflection and a shot passing out. The exposed crown can still be hit.
+
+At the phase transition, an intact totem grants a single magical rescue to living occupants
+of the existing sphere, including enemies, neutral mobs and players. If he has not yet raised a ward,
+he creates one and grants the rescue to its current occupants. A shattered ward stays broken. The casting Duskbinder
+has already used his own rescue. Spectators and armor stands receive no charge.
+Late entrants receive ordinary ward benefits but no retroactive charge.
+
+Leaving the sphere preserves the gift while its source survives. Breaking the top totem,
+killing the captain or dismissing him removes that source's gifts, including those held by
+offline players and creatures in unloaded chunks. A world-saved ledger tracks the sources.
+If another active Duskbinder also granted a rescue, that contribution remains available.
+A lethal hit spends every contribution to that one rescue before either hand is checked
+for a vanilla totem. Reloading the captain or re-entering the ward cannot repair a broken
+totem. Old unsourced gifts from the earlier local version expire on migration.
+
+Unloading the captain releases temporary bonuses and retires the physical crown. His saved
+state records whether he raised the ward. When he loads again, an intact shield follows him
+without needing a new target. It reapplies bonuses in range and restores one crown with its previous
+damage, provided the crown survived. Death, raid dismissal and a completed overload still remove the shield. Further tests cover interruption, four-player overloads, and revocation of Phase II gifts held outside the sphere.
+
+**The Illusioner Captain** has 64 health. He keeps his vanilla illusion spells and carries
+no bow or crossbow in either hand. A floating defensive bow fires three real,
+non-explosive magical arrows in a spread. Each arrow checks its own path and can deal five
+direct damage. Vanilla hurt immunity applies. After firing, the bow curves back into the
+moving captain's chest over 14 ticks and reforms above him over the next ten. His Starfall
+Domain keeps its own eighteen-bow volley and greatbow finisher. A small floating ring near the
+captain’s bow bears the same glyphs as the vanilla enchanting table. Starfall adds two
+counter-rotating bands of inscriptions around the perimeter of the open domain, one above the
+other. They expand with the domain and shrink during recall. Nearby observers can read the
+lettering from either side. Ordinary Illusioners do not display the captain’s rings.
+All three captains respect commanded raid stance and allied targets during their normal attacks.
+
+**The Illusioner Captain’s last stand** lasts 24.4 seconds. A lethal hit makes him drop to
+both knees. The starfield spreads to a radius of 40.5 blocks, one and a half times his
+normal domain. Sixteen inscribed circles open around the field. At 3.2 seconds they begin
+a barrage of 76 shots, one every two ticks. The rays deal one point of magic damage on
+contact, stop at solid cover, and can hit players, allied raiders and other living mobs.
+Creative and spectator players are exempt. With no targets, the circles fire into the ground.
+
+During this last stand, the expanding ground sigil applies **Starfall Gravity** to survival
+and adventure players and to enemy mobs, including hostile undead and uncorrupted iron golems.
+It slows movement by 30% inside the runes, up to 40.5 blocks from the captain and within
+12 blocks of his elevation. On solid ground the body sinks up to 0.16 block over nine ticks.
+Small blue souls spiral inward and downward around the ankles. The first-person camera
+follows the same motion. The hitbox and blocks stay in place, so movement and jumping
+remain possible. After leaving, the body rises over six ticks. The visual pull pauses in
+the air, in water and on mounts. Passive bystanders and friendly illagers are unaffected.
+The ordinary Starfall Domain never applies this effect.
+
+At 10.8 seconds he raises his arms. Eleven rings of enchanting-table script assemble above
+him, reaching 112 blocks into the sky. A thin ray descends through the rings before the
+full beam strikes at 17.2 seconds. The strike deals 80 points of magic damage before
+defenses. Living targets still touching the beam, including later arrivals, take 40 more every
+half second while the beam is present at their position. Its initial width is 54 blocks,
+the full width of the normal Open Domain. The outer glow and the gaps deal no damage.
+The wind front reaches 40.5 blocks in 1.2 seconds. Gusts keep pushing outward every
+quarter second for the duration of the 7.2-second beam. They oppose walking toward
+the source and scale with knockback resistance. The caster, creative players and
+spectators can watch without being pushed. The dust originates in a ring roughly
+33–42 blocks from the axis, beyond the full beam and its glow. Each cloud stays
+outside the column as it rises. For a camera outside the beam, foreground smoke
+and wind ribbons fade wherever they would cover a visible beam segment. A viewer
+inside the column can still see the dust ring outside. This affects the rendering
+only. At impact each dust cloud shoots radially away from the beam before it slows
+and disperses. In its first ten ticks an individual cloud travels about 17–25 blocks.
+Subsequent gusts kick up fresh dust with the same outward motion.
+
+Measured from impact, the 54-block-wide beam stays fully open for 2.1 seconds. It
+then narrows smoothly to a 1.62-block diameter at 4.9 seconds. This thin line is
+continuous for another 0.3 seconds. Only then does the first interruption open,
+roughly 41 blocks above the ground. A second break opens at 5.75 seconds, roughly
+74 blocks up. The three sections flicker individually and taper away. The laser is
+gone at 7.2 seconds. Gaps and completely dark sections cause no beam damage.
+The original 80 damage on impact and 40 per half-second of exposure are unchanged.
+The beam hum follows the remaining light. The runic lenses and their inscriptions dim
+smoothly from the top down. **Hide Lightning Flashes** also reduces the glare.
+Eight ticks after the full beam strikes, the captain dies and the original attacker
+receives the kill. The already-fired beam persists for 6.8 more seconds after
+his death. Its remaining pieces can still damage a new arrival after the captain’s
+entity is gone. The terrain survives. Chunk or world reloads preserve the remaining
+attack, including its wind phase. Ordinary Illusioners still die normally. A seven-note flute and bass phrase follows
+the Music slider. Beacon, amethyst, the impact and the passing wind follow Hostile Creatures.
+The current client recording with in-game audio is
+`build/reports/captain-wards/illusioner-last-stand-extended.mp4`. It includes all
+167 consecutive game ticks from immediately before impact through the fading runes.
+The stills `illusioner-extended-beam-intact.png` and
+`illusioner-extended-beam-double-break.png` in the same folder show the thin
+continuous shaft and the later gaps respectively.
+The earlier clip `build/reports/captain-wards/illusioner-final-blast-wind.mp4` shows
+the previous, shorter release from ground level and from above. In both takes, the
+client continued drawing the beam after the server had removed the dead captain.
+The client geometry regression can be run with
+`python3 src/test/client/check_starfall_dust.py` from the repository root. It checks the dust launch speed and the outer ring, then verifies that clouds remain
+visible outside the shaft and through fully dark sections. The release and Last Stand
+GameTests passed, including damage inside lit sections and safe openings during the
+flicker. The last full run passed 104 of 108 tests. Four intermittent failures were in
+the settlement alarm, the standalone counter-clash, the moving ward and the ward
+overload preview. The previous release had passed all 108. The remapped JAR was built
+and its ZIP integrity checked independently.
+
+The release GameTest samples the beam four times per tick. It checks the full initial
+strike, progressive narrowing, the two distinct gaps, erosion at both ends and complete
+extinction. It also checks that the rune brightness decreases continuously. All 93 required
+Fabric GameTests passed. A Minecraft client recorded the full strike, the first gap, the
+two gaps together and the shrinking pieces from a fixed camera near ground level.
+In that earlier version, the captain survived until the animation ended. See
+`build/reports/captain-wards/illusioner-fractured-beam.mp4` for the clip with game audio.
+
+In a separate Minecraft test world, a survival player and a husk each sank 0.16 block.
+The player's first-person camera followed to within 0.001 block. A nearby cow and allied
+pillager stayed at their ordinary height. The client recorded blue soul sprites moving
+down at both sets of feet. The earlier ankle-particle recording is at
+`build/reports/captain-wards/illusioner-soul-sink.mp4`.
+
+A Sorcery stun blast aimed at an exposed hostile captain draws a countershot from his
+hand. Both stun projectiles fly toward each other. When they meet, they start the same
+two-person beam clash used by Sorcery, including its beams, strike prompts, opening
+sound and impact. The captain drives the meeting point toward the attacker over seven
+seconds (140 ticks). The special counter-clash explosion also sends a 16-block dust front
+and a short outward wind lasting 1.7 seconds. Ordinary Sorcery duels keep their original
+effects. The pitch rises during the last two seconds and the final notes
+come in at four-tick intervals. He wins even if the player lands every timed strike. Releasing early or running
+out of energy gives him the win sooner. Other players cannot join this duel. An
+interrupted encounter ends without a hit if the captain dies, retreats or leaves.
+Walls, a nearer body, allied-player protection and the server's PvP setting apply.
+Ordinary Illusioners and ordinary Sorcery duels retain their existing behaviour.
+Three GameTests cover a genuine player throw with perfect return strikes, a normal
+Illusioner and a walled-off captain, and cancellation when the captain is removed.
+A live client received both beam states, played the clash audio, and cleared the clash
+after impact. The server measured exactly 140 ticks before the finishing beam began.
+Perfect strikes still left the test player at 110.17 of 160 health. The captain took no
+damage. An equipped Illager book prevented the counter in a separate run.
+
+
+Summon a standalone captain with one of these commands. All three also accept an
+optional block position, including relative coordinates. The command requires permission
+level 2 or the equipped Illager Character Book.
+
+- `/illagerrts summon_beast_tamer` spawns the mounted Beast Tamer.
+- `/illagerrts summon_duskbinder` spawns the evoker.
+- `/illagerrts summon_illusioner` spawns the Illusioner Captain.
+
+The existing `/illagerrts summon_captain <beast_tamer|duskbinder|illusioner>` forms
+also work.
+
+### Playing individual captain events (2026-12-07)
+
+Use `/illagerrts captain_event <captain> <event>` on **Easy or higher**. The equipped Illager
+Character Book or permission level 2 grants access. Enter just the captain name for the English
+event list. Tab completes both the captain and the event.
+
+| Captain | Event | What plays |
+| --- | --- | --- |
+| `beast_tamer` | `roar` | Expanding pressure shell, terrain depression, dust and enemy stun |
+| | `ordinary_roar` | Short-range roar and stagger |
+| | `dash` / `short_dash` | Five-second pursuit or short charge toward a target |
+| | `stone_stun` | Stone-impact reaction and two seconds of stun |
+| `duskbinder` | `ward` | Gold-green bubble, crown totem, particles and ripples when entities enter |
+| | `corruption` | A nearby iron golem becomes corrupted. An empty arena gets a temporary golem |
+| | `giant_fang` | Play the current fang attack against a target |
+| | `burrowing_fangs` | Stage a broken crown and release the burrowing Evoker jaws against an eligible target or practice husk. The earlier `serpent_ambush` command remains available |
+| | `phase_two` | The captain uses his extra life and grants the ward's revival effect |
+| | `brimstone_reflect` | Fire a native Brimstone demonstration at the shield when Enchancement is installed |
+| | `totem_hit` | Apply one hit and inspect the new crack stage |
+| | `totem_break` | Replay the remaining hits with 0.6 seconds between them, ending in the 3D crown breaking apart |
+| | `beam_clash` / `two_beams` / `three_beams` | One, two or three practice casters create ripples. The Evoker answers with two upward beams |
+| | `shield_overload` | Four practice casters sustain the 12-second overload. The current crown decides the outcome |
+| | `overload_with_totem` / `overload_without_totem` | Run the full four-beam explosion with an intact or broken crown. The command can stage a fresh captain if the previous one is spent |
+| | `projectile_block` / `slow_intruder` | Test an incoming arrow or watch a hostile practice mob enter the ward and slow down |
+| `illusioner` | `domain` | Full Starfall attack from the opening charge through the volley, fissures, greatbow and recall |
+| | `ward_bow` | Floating guard bow fires three arrows |
+| | `last_stand` | Trigger the fatal kneeling ritual, rapid laser barrage and final sky beam. The captain dies during the beam |
+| | `volley` / `fissure` / `finisher` | Play the bow volley, the ground fissure and beam, or the charged greatbow separately |
+| | `beam_clash` | Two Stun Orbs meet and the captain wins the seven-second duel against a temporary practice caster |
+
+The command reuses the nearest available standalone captain of the chosen kind within
+32 blocks. Otherwise it spawns one on open ground nearby. Active raids, Royal Guards and
+another player's event captains are skipped. These are real attacks that can damage nearby
+entities and affect terrain. Offensive spells can use a temporary practice target on an
+empty field. Neither clash demonstration needs Sorcery equipped on the watching player.
+
+Use `/illagerrts captain_event clear` within 64 blocks to remove your command-created
+captains, mounts and practice actors. Temporary targets also expire on their own within about 35 seconds.
+A spent revival, broken totem or shattered ward stays spent on that Duskbinder. Clear the
+event captain and run the command again for a fresh one. A manually summoned captain stays
+when you clear, so move outside his 32-block range to stage a fresh fight.
+
+The earlier 2026-12-07 ward build passed all 89 then-required Fabric GameTests. An earlier full run
+missed the walking-distance threshold in the unrelated builder break test. The complete rerun
+passed without changes to the builder. Dedicated-server tests check moving protection, crown
+damage, repeated ward commands and actual chunk reload. In an isolated client, 262 sampled
+frames during a walk and teleport kept the shield centered on the interpolated captain.
+See `duskbinder-mobile-ward.mp4` and `duskbinder-hand-sphere.mp4` under
+`build/reports/captain-wards` for the moving shield and the hand-light overload. The same
+folder contains `illusioner-captain-inscriptions.png` and `illusioner-domain-inscriptions.png`
+from a separate live Starfall cast. The command tests exercise
+the real dispatcher, the protected and exposed crown, the incoming arrow and the moving
+intruder, and count the individual projectiles from the Illusioner's spell. A four-player
+Sorcery test verifies the 30, 100, 175 and 240 tick thresholds and resets progress when a
+participant leaves. The terrain test checks the crater core, distant terrain and displaced rim in the instant of detonation. The remapped JAR passed
+its ZIP integrity and class-presence checks. In a separate live client, four practice beams
+started at tick 168. Fracture cues arrived at ticks 198, 268 and 343, and the crowned shield
+burst at tick 408. The two native hand beams, thin seams, outward light fans and sustained
+burst are visible in the frame captures under `build/reports/captain-wards`. The short
+`duskbinder-shield-overload.mp4` shows the late fracture, burst and aftermath with game audio. A second live capture,
+`duskbinder-crown-three-hits.mp4`, shows the vanilla front, the one-pixel side and three
+individual arrow rebounds. Each arrow retained its UUID and owner and left with 80% of
+its incoming speed. The crown kept its gold/jade light shafts between hits and shattered
+on the third. `duskbinder-overload-flash.mp4` shows the immediate terrain change and
+white-gold glare. The reduced-flash comparison suppresses the bright pulse and preserves
+the visible shockwave and debris.
+
+The standard dev runtime has no Enchancement dependency. An additional disposable
+Minecraft 1.20.1 server with Enchancement 1.20-26 passed its native beam integration test.
+Real Brimstone shots returned from the crown and shell toward their respective shooters,
+dealing damage, while a witness behind the shield remained unharmed. A nearer stone wall
+stopped the shot before it could reflect. The XML report and measurements are saved under
+`build/reports/captain-wards/brimstone-enchancement-1.20-26.*`.
+
+### Illusioner Captain and Starfall Domain (2026-12-06)
+
+Use `/illagerrts summon_captain` to spawn a standalone captain near the player, or
+`/illagerrts summon_captain <x> <y> <z>` to place him explicitly. OP or the worn Illager
+Character Book is required. Put an eligible target, such as a villager, in sight within 24
+blocks to see the attack. The captain first charges for 1.8 seconds inside a rising seal. The
+open domain then spreads across a 27-block radius. A midnight-blue
+starfield with violet nebulae and drifting cyan stars coats visible floor and wall faces,
+including steps and doorways. Three circular rings trace the perimeter and eight rotating
+seals mark its edge. Players and mobs can cross
+freely. The terrain keeps its original blocks and collision. Blue vanilla soul particles
+rise from exposed ground across the open domain, including the outer edge. Open space above
+the surface is required. New souls stop when the greatbow releases. Distance, the particle
+setting and a shared client budget limit the effect during simultaneous casts.
+
+Eighteen floating recurve bows take different positions around the circle each cast. Each
+charges for 1.6 seconds as crystals draw inward, its string bends and its arrow forms.
+Up to six are charging together. The bows split their fire among eligible living targets,
+including animals, and check for a clear shot. Each bow vanishes as its arrow leaves.
+A standalone or attacking captain can start a cast on neutral creatures. A defensive captain
+waits for a threat, and a Royal Guard captain initiates the spell to defend its summoner.
+Both impact sizes spare allied illagers, the book wearer and Pillager Plus.
+
+The captain's magical arrows leave a continuous tapered cobalt trail with a cyan core.
+Nearby viewers can also see a fine silver-blue strand. Distant shots use fewer vertices.
+Peak speeds are 1.50 blocks per tick for the defensive spread, 1.55 for the domain volley
+and 2.05 for the finisher. These limits apply only to the captain's projectiles.
+
+The small arrows cause explosion damage within 2.75 blocks. After the volley the captain
+draws a gem-set greatbow for three seconds and marks the impact area. At release, 12.8
+seconds into the cast at normal tick speed, the domain stops dealing damage. Its surface
+contracts inward for 25 ticks while the greatbow and remaining light converge on the
+captain. The client then releases the terrain meshes.
+The arrow keeps flying and causes a six-block explosion on impact. Both blasts respect
+solid cover and leave blocks intact. A flash of stars, a ring of wisps and falling sparks
+mark the final blast. Particle counts scale with the player's particle settings.
+
+Three blue fissures open in succession. Each jagged warning runs from edge to edge of the
+domain on open ground, about 54 blocks. The crack widens for 1.2 seconds. Dark lips and
+branching cyan seams show where it will open. A flash marks the eruption. A blue-violet
+wall with a white-blue core and rising shards fills the same line for one second.
+It is 1.92 blocks wide and reaches 8–10 blocks high on open ground. The warning is harmless.
+The wall deals 10 indirect magic damage once per target per eruption, including between
+sampled positions. Low ceilings cap the wall. Solid walls and gaps interrupt light and
+damage locally, and both resume on exposed ground beyond. Allies and terrain are unharmed.
+The warning uses pitched deepslate and amethyst sounds, followed by a phantom swoop.
+Lower-pitched vanilla lightning and respawn-anchor sounds mark the eruption. Each listener
+hears these cues from the nearest sampled point on the fissure.
+A 512 × 512 texture supplies both moving layers with two texture samples per pixel. An active
+Iris shader pack uses the same star map as a still texture. The client keeps up to four GPU
+meshes for each domain and updates affected terrain after block or chunk changes. It releases
+those meshes when the cast ends or the client leaves. Distant bows and circles use fewer
+vertices, and simultaneous impacts and arrow trails share a particle budget.
+A positional vanilla beacon hum rises in pitch during the draw, following the sorcery beam's
+sound design. Each bow has its own pitched arrow and amethyst sounds. The timing of the magical volley
+takes inspiration from [Radahn's Rain](https://eldenring.wiki.gg/wiki/Unique_Skill:_Radahn%27s_Rain).
+The bows, fissures and sigils use procedural geometry over an original star map.
+
+Equip the Arch-Illager Character Book, press **P**, open **Raids**, then **Royal Guards**.
+Select one captain and confirm with **Summon Escort**. Six pillagers accompany the chosen
+captain, with two fire crossbows, two standard crossbows and two iron axes. The Beast
+Tamer also brings his mount. Summoning replaces that wearer’s previous squad, including
+members that load later in a different dimension. The last choice is saved per summoner.
+Escorts need no active raid, Seek horn, materials or population. The command accepts the
+same three captain IDs under `/illagerrts summon_royal_guards`. With no ID it uses the
+last chosen captain and defaults to the Illusioner on first use. The escort protects its
+summoner and captain. Choose **Dismiss Royal Guards** to send your current escort away. Its surviving
+guards, selected captain and any Beast Tamer mount leave combat and retreat before
+despawning. Dismissal only affects your escort. A dismissed member in an unloaded
+chunk leaves when it loads. You can summon another escort immediately and your last
+captain selection is preserved. On open ground the guards leave after running at
+least 16 blocks for at least 2.5 seconds. A blocked guard departs within nine seconds
+of active ticking. Equipment and experience do not drop. In a separate client world,
+the menu button sent all six guards, the Beast Tamer and his mount 17–26 blocks away.
+All eight disappeared after 2.5 seconds. See
+`build/reports/captain-wards/royal-guards-dismiss.mp4` for the menu and departure.
+Guards also engage visible hostile and potentially hostile mobs
+near the summoner (20 blocks), including spiders and endermen before they attack.
+Allies, domesticated pets and villagers remain protected. The escort does not count
+towards raid progress.
+The fire guards use real crossbows for
+combat and choose enemies rather than looking for buildings to burn. Their arrows use the
+same fire-placement rules as the raid specialists. Guards do not
+count toward an active raid.
+
+The previous captain build passed all 71 required Minecraft GameTests on Fabric 1.20.1.
+That older build was recorded with its former single-hit crown and two-piece break. That recording predates the four-player threshold and shows the old single-caster fracture and falling facets. The recordings include
+in-game audio. The crown and full ward have separate counters and separate break animations.
+The tests also cover the original gift recipient logging out, a second ward still protecting
+the same recipient, and unloading and reloading the caster, vexes and crown in their chunk.
+
+The earlier captain build passed all 61 Minecraft GameTests, including all six standalone
+command forms (three names, each tested with and without coordinates), wave scheduling
+across a simulated reload, replacing a royal escort and restoring the center-first roar
+depression. CLI GameTests use a fresh generated world per invocation so old forced
+arena chunks cannot spill into a later run.
+The glass and rendered smoke were also exercised at 2000 × 1240 with three simultaneous
+roars and three Duskbinders. Two active samples averaged 4.59 and 4.85 ms per frame
+(95th percentiles 6.69 and 7.55 ms) in the eight-chunk test scene without a shader pack.
+These frame times were measured before the full terrain bowl, stationary ward, ambient particles and new arrow trails.
+In a later 1.20.1 client test, the Beast Tamer displaced all 529 cells of a flat 13-block
+disc. The center reached one full block, the rim reached 0.035 block, and all 529 original
+surfaces returned with the support layer intact. A later client run at 2000 × 1240
+received 529 tilted blocks, measured slopes in all four directions up to 8.999 degrees
+and displayed the warbeast's stone-stun pose after its head met mossy stone bricks.
+The coverage test also verified the same angles on a second cast and after loading
+the initial chunk data. Screenshots are saved under `build/reports/captain-wards`
+as `ravager-tilt.png` and `ravager-stone-stun.png`. In a separate client run, the defensive
+bow fired three distinct arrows and all eighteen domain shots fired before the greatbow.
+Four domain mesh buffers were released as the spell returned to the moving captain. A
+particle audit saw blue souls in all four quadrants, including on Minimal, and no new souls
+after the greatbow released.
+The captain selection screen was opened in the Minecraft client. The menu GameTest
+checks book authorization, all three choices, exclusive ownership, composition and no
+raid or resource cost. The default escort and typed commands remain available.
+In the recorded test, all three boss bars appeared at full health and fell after 14 damage.
+The Beast Tamer's bar fell to 87.0% after hitting its mount, the Duskbinder's to 84.4%
+and the Illusioner's to 78.1%. The same 296 sand and 130 gravel blocks stood on stone
+before the roar and after the dash. The live recording includes the corrupted golem,
+giant bite, floating ward, Starfall rings and the English captain menu.
+The tests exercise Big Raid captain promotion, both summon commands, the eighteen-arrow volley
+and its timing, finisher damage, terrain and doorway preservation, guard formation, following
+and all three guard weapon types in combat.
+In a live Minecraft 1.20.1 client, the warning and eruption both reached opposite edges of the
+domain. The blue-white sheet, rising shards, bow volley, greatbow and final impact were captured
+with in-game audio. Removing a wall block mid-cast refreshed its mesh. All four surface buffers
+were released when the cast ended. The fissure GameTests cover both ends, the middle, grazing
+hits between samples, exact damage and timing, allies, ceilings, wall and pit breaks, resumption
+beyond cover, and a client snapshot round trip.
+
+Before the captain roster and decorative ring updates, three Illusioners casting at once
+on an Apple M1 Pro at 2000 × 1240 with full-width fissures
+averaged 2.18 and 2.07 ms per frame on the second and third casts. The 95th percentiles were
+4.44 and 4.28 ms. The same setup used the same camera and eight-chunk view distance without
+recording or a shader pack. These are measurements of the test scene. External shader packs
+were not tested.
+The Illager RTS integration is based on revision `3832ddc` of `fabric+1.20.1_dev` in
+`EpikParZival/cataclysm-1.20.1`. On 2026-12-07 all 110 Fabric GameTests passed, the
+Starfall dust projection test passed, and the remapped mod JAR passed its archive check.
+Recording paths under `build/reports/` refer to local verification artifacts.
+
 ### Raid commands, fire support and ravager impacts (2026-11-16)
 
 Active IntelliJ checkout: `Downloads/cataclysm-1.20.1`, branch `fabric+1.20.1_dev`.
@@ -1378,10 +1921,11 @@ The P-menu Raids tab now has **Attacking Raid**, **Defensive Raid** and
 stance and each active raid's stance persist across reloads. Small screens paginate the army
 tiers to keep the mode controls and retreat button accessible. The retreat action requires the
 worn Illager book, stops all active commanded raids across dimensions, cancels their rewards
-and further waves, clears dangerous projectiles/vexes/TNT, and sends peaceful surviving troops
-to a shared exit. It does not award victory, celebrate or collect animals. Troops disappear
-only after walking away as a group; a four-minute recovery timeout handles blocked/unloaded
-stragglers. The older administrative `/seekraid stop` command retains its immediate cleanup.
+and further waves, and clears dangerous projectiles, vexes and TNT. Both the menu and
+`/seekraid stop` now send surviving troops sprinting away. Each raider tries alternate paths
+around obstacles and disappears individually after running away. The four-minute timeout
+cleans up blocked or unloaded units. Retreat skips victory, celebration and animal collection.
+The victory caravan still gathers and leaves together.
 
 Commanded wave members now use distinct, collision-checked ground positions around their
 spawn location. Normal uncommanded vanilla raids keep vanilla spawning. Defensive troops
@@ -1393,16 +1937,60 @@ follow the same target rules. Defensive raids never spawn firestarters, bombers 
 An attacking raid's first wave includes **three crossbow fire-support pillagers**, initially
 behind the commander. Their dedicated ranged goal stays about **22–44 blocks** from the village
 and backs off from enemies closer than 18 blocks. They load actual crossbows and fire staggered
-salvos on real ballistic arcs at villagers and exposed flammable building faces/roofs. Burning
-arrows have smoke/flame trails and really ignite valid impact faces. No projectile effects are
-added to ordinary pillagers. Normal mobGriefing, world-border and protected-building/settlement
-checks apply; fire support arrows do not ignite protected allies they collide with.
+salvos using trajectories that account for arrow drag and gravity. They prioritize exposed
+flammable roofs and building surfaces near the village center, and choose enemies or villagers
+when no suitable building target is available. Burning arrows place actual fire beside the
+struck block where vanilla fire can survive, trying another exposed adjacent face if
+needed. On these arrows the animated Minecraft fire texture covers only the arrowhead.
+It rotates with the tip, leaving the shaft and fletching visible. The fletching sheds
+gray smoke along the actual path. The wisps stay in the air as the arrow moves on,
+then drift upward, widen and fade over 18–25 game ticks (0.9–1.25 seconds at 20 TPS).
+The smoke uses the same lit atlas and rendering code as the Beast Tamer’s roar. Smoke density follows
+the particle setting and has a shared per-client limit. Impact and extinguishing stop
+new smoke. The fire on a lodged arrowhead lasts while the arrow remains on fire.
+Only the Beast Tamer’s volley,
+the attacking raid’s fire support and the two fire-crossbow Royal Guards use this effect.
+Ignition respects mobGriefing, the world border, waterlogged impacts, protected buildings
+and settlements. Fire spreads and consumes flammable blocks under the world's normal
+fire rules. A defensive Beast Tamer may fire at an enemy but cannot set the terrain
+alight. Ordinary pillager shots, player Flame arrows and celebration rockets keep their
+existing behavior.
 
 Firestarters now show a **torch**, wind up, swing their arm and throw a visible torch projectile
 with a larger flame and smoke trail. Fire starts on an eligible impact rather than appearing
 instantly beside the pillager. Bombers retain visible TNT placement and sword fallback. Rendering
-uses existing vanilla projectiles, tracked item/charging states and particles; Lodestone is
-already bundled, and no Dungeons assets or new rendering dependency were imported.
+uses vanilla projectiles, tracked item/charging states and particles. The existing effects
+library is Lodestone 1.6.2.3f for Fabric 1.20.1, declared in `build.gradle` and supplied in
+`libs/lodestone-1.20.1-1.6.2.3f-fabric.jar`. Existing Lodestone particle code can be found
+in `CataclysmChargeVfx` and `ScorchedEarthChargeVfx`.
+
+The RTS uses short cues built from Minecraft's own sounds. Attack and defense orders
+have distinct rhythms. Waves, retreat, guard summons and dismissals, settlement alarms
+and victory each have a separate cue. Builders use work sounds and a completion bell.
+Settlement work uses the sound of the assigned profession. Trade, placement and area
+selection also have feedback. The Beast Tamer's charge and roar build on percussion,
+the Duskbinder's ward uses sculk and tuned glass sounds at the beam contacts, and the
+Illusioner's final laser has its own musical phrase. World cues play near the action;
+repeated orders in the same location are limited to keep multiplayer battles audible.
+
+The client recordings in `build/reports/captain-wards/` cover these events.
+
+- `incendiary-arrowhead-smoke.mp4` compares a marked pillager arrow (upper) with
+  an ordinary burning arrow (lower). The ordinary arrow kept its vanilla appearance
+  throughout 36 comparison frames. After extinguishing the marked arrow, the last
+  remaining gray wisp dispersed 23 ticks later.
+- `raid-captain-sound-preview.mp4` combines all three captains and their in-game audio.
+- `beast-tamer-roar-and-volley.mp4` captures the crossbow loading, five arrows firing
+  together and three fires starting at a wooden wall. The smoke remains visible after impact.
+
+**Verification on Fabric 1.20.1.** All 107 required GameTests passed and the remapped
+mod JAR passed an integrity check. The tests cover the five-shot crossbow, firework
+ammunition, ordinary crossbows, mobGriefing, protected settlements and schematics.
+
+**2026-12-06 verification:** all 47 Minecraft GameTests passed and `remapJar` succeeded.
+The tests cover sprinting before despawn, stopping through the current book wearer, cleanup of
+reloaded hazards, and an actual crossbow volley igniting a roof with a villager in range.
+Verified on the GameTest server; the effects were not reviewed in a live client window.
 
 Completed buildings replenish one garrison member per **30 seconds**, up to **4/6/8** for
 Camp/Outpost/Big Outpost. Garrison identities and cooldowns persist, including unloaded members,

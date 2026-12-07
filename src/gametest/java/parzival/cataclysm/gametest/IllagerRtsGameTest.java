@@ -53,8 +53,9 @@ public final class IllagerRtsGameTest implements FabricGameTest {
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_1",tickLimit=100)
     public void constructionTransactionsTimersAndCampBonus(TestContext context){
-        ServerWorld world=context.getWorld();RtsState old=RtsState.get(world.getServer()),state=new RtsState();set(world,state);
-        BlockPos center=context.getAbsolutePos(new BlockPos(0,180,240));SeekRaidGameTest.floor(world,center.down(),32);
+        ServerWorld world=context.getWorld();BlockPos center=context.getAbsolutePos(new BlockPos(0,180,240));SeekRaidGameTest.floor(world,center.down(),32);
+        SeekRaidGameTest.whenArenaReady(context,center,32,()->{
+        RtsState old=RtsState.get(world.getServer()),state=new RtsState();set(world,state);
         var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",center.west(4));SeekRaidGameTest.equipBook(owner);
         var small=new RtsTemplate("Timing fixture",List.of(new RtsTemplate.Entry(BlockPos.ORIGIN,Blocks.OAK_PLANKS.getDefaultState()),
                 new RtsTemplate.Entry(new BlockPos(1,0,0),Blocks.OAK_PLANKS.getDefaultState()),new RtsTemplate.Entry(new BlockPos(2,0,0),Blocks.OAK_PLANKS.getDefaultState())));
@@ -81,6 +82,7 @@ public final class IllagerRtsGameTest implements FabricGameTest {
             context.assertTrue(loaded.materials==200&&loaded.buildings.size()==3&&loaded.buildings.stream().allMatch(b->b.complete),"Currency, schematics and construction progress must persist");
         }finally{cleanup(world,state);owner.discard();set(world,old);}
         context.complete();
+        });
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_2",tickLimit=100)
@@ -129,35 +131,60 @@ public final class IllagerRtsGameTest implements FabricGameTest {
         }finally{for(Raid raid:raids)SeekRaidCommand.stopRaid(world,raid);poi.remove(bed);set(world,old);}context.complete();
     }
 
-    @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_4",tickLimit=160)
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_4",tickLimit=200)
     public void citizensAlarmAtBellAndPassivePopulationGrowth(TestContext context){
-        ServerWorld world=context.getWorld();RtsState old=RtsState.get(world.getServer()),state=new RtsState();set(world,state);
-        int originalGrowth=RtsConfig.INSTANCE.populationGrowthTicks;RtsConfig.INSTANCE.populationGrowthTicks=20;
-        BlockPos center=context.getAbsolutePos(new BlockPos(0,120,400));SeekRaidGameTest.floor(world,center.down(),24);
-        var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",center);SeekRaidGameTest.equipBook(owner);
-        context.assertTrue(RtsEngine.selectArea(owner,center.add(-8,-1,-8),center.add(8,-1,8)),"Commander must be able to select a citizen area");
-        var area=state.areas.get(0);world.setBlockState(center.west(2),Blocks.BELL.getDefaultState());
-        var guard=RtsActors.spawn(world,center.add(-4,-1,0),RtsActors.GUARD,area.id);guard.setOnGround(true);
-        List<RaiderEntity> civilians=new ArrayList<>();
-        for(int i=0;i<4;i++){var mob=RtsActors.spawn(world,center.add(i,-1,2),RtsActors.CITIZEN,area.id);mob.setOnGround(true);civilians.add(mob);}
-        context.assertTrue(civilians.stream().allMatch(c->c.getMainHandStack().isEmpty()&&c.getTarget()==null),"Citizens must start unarmed and peaceful");
-        var enemy=SeekRaidGameTest.player(world,UUID.randomUUID(),"Invader",center.east(5));enemy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(1000);enemy.setHealth(1000);world.spawnEntity(enemy);
-        civilians.get(0).damage(world.getDamageSources().playerAttack(enemy),1);
-        context.assertTrue(area.bell!=null&&area.messenger!=null,"An attacked citizen must send a guard to a reachable bell");
-        context.waitAndRun(70,()->{
+        ServerWorld world=context.getWorld();
+        BlockPos center=context.getAbsolutePos(new BlockPos(0,120,400));
+        SeekRaidGameTest.floor(world,center.down(),24);
+        // A forced chunk can contain the bell blocks before its residents appear in entity queries.
+        SeekRaidGameTest.whenArenaReady(context,center,24,()->{
+            var old=RtsState.get(world.getServer());var state=new RtsState();set(world,state);
+            int growth=RtsConfig.INSTANCE.populationGrowthTicks;RtsConfig.INSTANCE.populationGrowthTicks=20;
+            var bell=center.west(2);var oldBell=world.getBlockState(bell);
+            var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",center);
+            var enemy=SeekRaidGameTest.player(world,UUID.randomUUID(),"Invader",center.east(5));
+            Runnable finish=()->{cleanup(world,state);owner.discard();enemy.discard();world.setBlockState(bell,oldBell);
+                RtsConfig.INSTANCE.populationGrowthTicks=growth;set(world,old);};
             try{
-                context.assertTrue(area.messenger==null&&area.militia.size()==2,"Guard must ring the bell and mobilize exactly half of four civilians");
-                context.assertTrue(civilians.stream().filter(c->RtsActors.role(c,RtsActors.MILITIA)&&c.getMainHandStack().isOf(Items.IRON_SWORD)).count()==2,"Mobilized civilians must visibly equip swords");
-                context.assertTrue(civilians.stream().filter(c->!RtsActors.role(c,RtsActors.MILITIA)).allMatch(c->c.getMainHandStack().isEmpty()),"The other half must remain unarmed");
-                context.assertTrue(state.passivePopulation>0,"Settlements must grow population over elapsed server time");
-                context.assertTrue(RtsActors.residents(world,area).stream().noneMatch(c->c.getCommandTags().contains("cataclysm_raid_firestarter")||c.getCommandTags().contains("cataclysm_raid_bomber")),"Settlements must never spawn pyromaniacs or TNT pillagers");
-                context.complete();
-            }finally{cleanup(world,state);owner.discard();enemy.discard();RtsConfig.INSTANCE.populationGrowthTicks=originalGrowth;set(world,old);}
+                SeekRaidGameTest.equipBook(owner);
+                context.assertTrue(RtsEngine.selectArea(owner,center.add(-8,-1,-8),center.add(8,-1,8)),"Commander must be able to select a citizen area");
+                var area=state.areas.get(0);
+                // Fix the head count for the 50% mobilization check. Random resident populations have separate tests.
+                area.nextSpawn=Long.MAX_VALUE;
+                world.setBlockState(bell,Blocks.BELL.getDefaultState());
+                context.assertTrue(world.getBlockEntity(bell) instanceof net.minecraft.block.entity.BellBlockEntity,
+                        "The alarm fixture needs a loaded standing bell on the stone floor");
+                var guard=RtsActors.spawn(world,center.add(-8,-1,0),RtsActors.GUARD,area.id);
+                context.assertTrue(guard!=null && world.getEntity(guard.getUuid())==guard && guard.squaredDistanceTo(bell.toCenterPos())>9,
+                        "The designated guard must be tracked and must actually walk to ring the bell");guard.setOnGround(true);
+                List<RaiderEntity> civilians=new ArrayList<>();
+                for(int i=0;i<4;i++){var mob=RtsActors.spawn(world,center.add(i,-1,2),RtsActors.CITIZEN,area.id);
+                    context.assertTrue(mob!=null && world.getEntity(mob.getUuid())==mob,"Every civilian must be entity-tracked before the attack");
+                    mob.setOnGround(true);civilians.add(mob);}
+                context.assertTrue(RtsActors.residents(world,area).size()==5 && civilians.stream().allMatch(c->c.getMainHandStack().isEmpty()&&c.getTarget()==null),
+                        "One guard and four peaceful unarmed citizens must inhabit the settlement");
+                enemy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(1000);enemy.setHealth(1000);
+                context.assertTrue(world.spawnEntity(enemy) && RtsActors.validThreat(enemy),"The attacking player must be an eligible invader");
+                context.assertTrue(civilians.get(0).damage(world.getDamageSources().playerAttack(enemy),1),"The invader must land a real hit on a citizen");
+                context.assertTrue(bell.equals(area.bell)&&guard.getUuid().equals(area.messenger)&&!area.bellRung&&area.militia.isEmpty(),
+                        "The attacked citizen must send the guard to the reachable bell before anyone mobilizes");
+                context.waitAndRun(80,()->{
+                    try{
+                        context.assertTrue(area.bellRung&&area.messenger==null&&area.militia.size()==2,"Guard must ring the bell and mobilize exactly half of four civilians");
+                        context.assertTrue(civilians.stream().filter(c->RtsActors.role(c,RtsActors.MILITIA)&&c.getMainHandStack().isOf(Items.IRON_SWORD)).count()==2,"Mobilized civilians must visibly equip swords");
+                        context.assertTrue(civilians.stream().filter(c->!RtsActors.role(c,RtsActors.MILITIA)).allMatch(c->c.getMainHandStack().isEmpty()),"The other half must remain unarmed");
+                        context.assertTrue(state.passivePopulation>0,"Settlements must grow population over elapsed server time");
+                        context.assertTrue(RtsActors.residents(world,area).stream().noneMatch(c->c.getCommandTags().contains("cataclysm_raid_firestarter")||c.getCommandTags().contains("cataclysm_raid_bomber")),"Settlements must never spawn pyromaniacs or TNT pillagers");
+                        context.complete();
+                    }finally{finish.run();}
+                });
+            }catch(Throwable failure){finish.run();throw failure;}
         });
     }
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_5",tickLimit=100)
     public void buildingEffectsOnlyReachAllies(TestContext context){
         ServerWorld world=context.getWorld();BlockPos center=context.getAbsolutePos(new BlockPos(0,220,500));SeekRaidGameTest.floor(world,center.down(),8);
+        SeekRaidGameTest.whenArenaReady(context,center,8,()->{
         var members=world.getServer().getOverworld().getPersistentStateManager().getOrCreate(
                 parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState::fromNbt,
                 parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState::new,"cataclysm_pillager_plus");
@@ -182,12 +209,14 @@ public final class IllagerRtsGameTest implements FabricGameTest {
             context.assertTrue(enemy.getStatusEffects().isEmpty()&&cow.getStatusEffects().isEmpty(),"Strangers and unrelated mobs must not receive building effects");
         }finally{entities.forEach(Entity::discard);world.getServer().getOverworld().getPersistentStateManager().set("cataclysm_pillager_plus",parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState.fromNbt(previous));}
         context.complete();});
+        });
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_worker_migration",tickLimit=100)
     public void oldConstructionGetsWorkersAndKeepsProgress(TestContext context){
         ServerWorld world=context.getWorld();RtsState old=RtsState.get(world.getServer()),state=new RtsState();set(world,state);
         BlockPos center=context.getAbsolutePos(new BlockPos(0,180,1250));SeekRaidGameTest.floor(world,center.down(),20);
+        SeekRaidGameTest.whenArenaReady(context,center,16,()->{
         var template=new RtsTemplate("Migration",List.of(new RtsTemplate.Entry(BlockPos.ORIGIN,Blocks.STONE.getDefaultState()),new RtsTemplate.Entry(new BlockPos(1,0,0),Blocks.STONE.getDefaultState()),new RtsTemplate.Entry(new BlockPos(2,0,0),Blocks.STONE.getDefaultState())));
         var job=new RtsState.Construction();job.kind=BuildingKind.BIG_OUTPOST;job.dimension=RtsEngine.dimension(world);job.origin=center;job.template=template;job.cursor=1;
         NbtCompound legacy=job.save();legacy.remove("Placed");legacy.remove("WorkersIssued");var restored=RtsState.Construction.load(legacy);state.buildings.add(restored);
@@ -206,6 +235,7 @@ public final class IllagerRtsGameTest implements FabricGameTest {
             RtsBuilders.retireScaffolding(state,restored);var saved=RtsState.load(state.writeNbt(new NbtCompound()));
             context.assertTrue(saved.scaffoldCleanup.get(restored.dimension).contains(scaffold.asLong()),"Deferred scaffold cleanup must persist for unloaded chunks");
         }finally{cleanup(world,state);set(world,old);}context.complete();
+        });
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_vanilla_workers",tickLimit=36500)
@@ -383,8 +413,12 @@ public final class IllagerRtsGameTest implements FabricGameTest {
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="rts_merge",tickLimit=100)
     public void overlappingSettlementsMergeWithoutDoubleCounting(TestContext context){
+        BlockPos ground=context.getAbsolutePos(new BlockPos(0,180,700));
+        SeekRaidGameTest.floor(context.getWorld(),ground,32);
+        SeekRaidGameTest.whenArenaReady(context,ground,32,()->exerciseSettlementMerge(context,ground));
+    }
+    private static void exerciseSettlementMerge(TestContext context,BlockPos ground){
         ServerWorld world=context.getWorld();RtsState old=RtsState.get(world.getServer()),state=new RtsState();set(world,state);
-        BlockPos ground=context.getAbsolutePos(new BlockPos(0,180,700));SeekRaidGameTest.floor(world,ground,32);
         var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",ground.west(4).up());SeekRaidGameTest.equipBook(owner);
         List<Entity> actors=new ArrayList<>();
         try{
@@ -406,7 +440,10 @@ public final class IllagerRtsGameTest implements FabricGameTest {
             var loaded=RtsState.load(state.writeNbt(new NbtCompound()));set(world,loaded);
             var restoredArea=loaded.areas.stream().filter(a->a.matches(second.id)).findFirst().orElseThrow();
             context.assertTrue(restoredArea.size()==208&&restoredArea.matches(first.id),"Footprints and old settlement IDs must survive saving");
-            guard.discard();var restoredGuard=EntityType.PILLAGER.create(world);restoredGuard.readNbt(savedGuard);world.spawnEntity(restoredGuard);actors.add(restoredGuard);
+            guard.discard();var restoredGuard=EntityType.PILLAGER.create(world);restoredGuard.readNbt(savedGuard);actors.add(restoredGuard);
+            context.assertTrue(world.spawnEntity(restoredGuard)&&world.getEntity(restoredGuard.getUuid())==restoredGuard
+                            &&world.getEntity(citizen.getUuid())==citizen,
+                    "Both original resident IDs must refer to loaded entities before removing the merged settlement");
             context.assertTrue(!restoredGuard.isRemoved()&&RtsActors.area(restoredGuard)==restoredArea,"Residents from unloaded chunks must rejoin the merged settlement");
             while(loaded.areas.size()<8){var a=new RtsState.Settlement();a.dimension=RtsEngine.dimension(world);a.min=ground.add(1000+loaded.areas.size()*16,0,0);a.max=a.min.add(3,0,3);loaded.areas.add(a);}
             context.assertTrue(RtsEngine.selectArea(owner,ground,ground.add(7,0,7))&&loaded.areas.size()==8,"Existing settlements must remain expandable at the settlement limit");

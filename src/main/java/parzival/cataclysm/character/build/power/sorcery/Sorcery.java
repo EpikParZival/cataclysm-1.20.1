@@ -558,12 +558,16 @@ public final class Sorcery implements CharacterPower {
      * so whoever it is pushed at, it gets to.
      */
     static final class Clash {
+        @Nullable DuskWardClash.Channel wardChannel;
+        boolean wardBeam;
         final int id;
         final ServerWorld world;
         final List<LivingEntity> members = new ArrayList<>();
         Vec3d point;
         Vec3d velocity = Vec3d.ZERO;
         final int startedAt;
+        @Nullable net.minecraft.entity.mob.IllusionerEntity counterCaptain;
+        @Nullable LivingEntity counterPractice;
         /** How far apart the first two were, for how far a strike pushes. */
         final float spacing;
         /** How hard it is being fought, 0 to 1: everyone's view turning, the point moving. */
@@ -672,6 +676,7 @@ public final class Sorcery implements CharacterPower {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             CASTERS.clear();
             CLASHES.clear();
+            DuskWardClash.clear();
             STUNS.clear();
             HOLDS.clear();
             GUEST_OF.clear();
@@ -1230,6 +1235,7 @@ public final class Sorcery implements CharacterPower {
         for (Clash clash : new ArrayList<>(CLASHES)) {
             if (CLASHES.contains(clash)) step(clash, config);
         }
+        DuskWardClash.tickSessions();
 
         stuns();
         holds(config);
@@ -1256,6 +1262,7 @@ public final class Sorcery implements CharacterPower {
     static void collide(EnergyBoltEntity first, EnergyBoltEntity second) {
         if (!(first.getWorld() instanceof ServerWorld world)) return;
         Vec3d point = first.getPos().add(second.getPos()).multiply(0.5D);
+        if(IllusionerCounterClash.meet(first,second,world,point))return;
         boolean stunA = first.kind() == EnergyBoltEntity.KIND_STUN;
         boolean stunB = second.kind() == EnergyBoltEntity.KIND_STUN;
         Config config = config();
@@ -1342,12 +1349,14 @@ public final class Sorcery implements CharacterPower {
      * either, and is gone.
      */
     static boolean intoClash(EnergyBoltEntity bolt) {
+        if (DuskWardClash.start(bolt)) return true;
+        if (parzival.cataclysm.character.type.illager.raid.DuskbinderDefenses.blockIncoming(bolt)) return true;
         if (CLASHES.isEmpty()) return false;
         Config config = config();
         Vec3d from = bolt.getPos();
         Vec3d to = from.add(bolt.getVelocity());
         for (Clash clash : new ArrayList<>(CLASHES)) {
-            if (clash.world != bolt.getWorld()) continue;
+            if (clash.wardChannel != null || clash.world != bolt.getWorld()) continue;
             Entity owner = bolt.getOwner();
             if (owner instanceof LivingEntity living && clash.members.contains(living)) continue;
             boolean stun = bolt.kind() == EnergyBoltEntity.KIND_STUN;
@@ -1362,7 +1371,7 @@ public final class Sorcery implements CharacterPower {
 
             Vec3d at = nearestOn(from, to, clash.point);
             bolt.discard();
-            if (stun && owner instanceof LivingEntity living && clash.members.size() < CLASH_MAX && clash.overloadAt < 0
+            if (stun && clash.counterCaptain==null && owner instanceof LivingEntity living && clash.members.size() < CLASH_MAX && clash.overloadAt < 0
                     && living.squaredDistanceTo(clash.point) < 48.0D * 48.0D) {
                 Caster caster = CASTERS.get(living.getUuid());
                 if (caster != null && free(living, caster)) {
@@ -1381,7 +1390,7 @@ public final class Sorcery implements CharacterPower {
     }
 
     /** Free to clash: on Sorcery and doing nothing else (the echoes always are). */
-    private static boolean free(LivingEntity entity, Caster caster) {
+    static boolean free(LivingEntity entity, Caster caster) {
         if (entity instanceof ServerPlayerEntity player && PowerSlots.resolve(player).orElse(null) != INSTANCE) return false;
         return !busy(entity, caster);
     }
@@ -1391,19 +1400,28 @@ public final class Sorcery implements CharacterPower {
      * blinding flash) or of the brawling echoes.
      */
     static Clash startClash(ServerWorld world, List<LivingEntity> members, Vec3d point, boolean opening) {
+        return startClash(world,members,point,opening,false);
+    }
+
+    static Clash startWardBeam(ServerWorld world,LivingEntity attacker,Vec3d point){
+        return startClash(world,List.of(attacker),point,false,true);
+    }
+
+    private static Clash startClash(ServerWorld world,List<LivingEntity> members,Vec3d point,boolean opening,boolean ward){
         Config config = config();
         float spacing = members.size() >= 2 ? (float) handOf(members.get(0)).distanceTo(handOf(members.get(1))) : 10.0F;
         // Met right by someone's hand: started nearer the middle of them, so nobody has lost before it begins.
         Vec3d middle = Vec3d.ZERO;
         for (LivingEntity member : members) middle = middle.add(handOf(member));
         middle = middle.multiply(1.0D / Math.max(1, members.size()));
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; !ward && i < 12; i++) {
             double nearest = Double.MAX_VALUE;
             for (LivingEntity member : members) nearest = Math.min(nearest, handOf(member).distanceTo(point));
             if (nearest >= config.clashLossRange + 1.0D) break;
             point = point.lerp(middle, 0.25D);
         }
         Clash clash = new Clash(nextClashId++, world, point, now, Math.max(3.0F, spacing));
+        clash.wardBeam=ward;
         clash.graceUntil = now + config.clashGraceTicks;
         CLASHES.add(clash);
         for (LivingEntity member : members) {
@@ -1416,6 +1434,11 @@ public final class Sorcery implements CharacterPower {
             if (opening && !(member instanceof ServerPlayerEntity)) {
                 shove(member, horizontal(member.getPos().subtract(point)), config.clashOpeningPush, 0.15D);
             }
+        }
+        if(ward){
+            sound(world,point,SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,.65f,.82f);
+            sendClash(clash);
+            return clash;
         }
         int other = members.size() >= 2 ? members.get(1).getId() : -1;
         event(members.get(0), EVENT_CLASH, point, point, other, opening ? 1.0F : 0.5F, palettes(members));
@@ -1473,9 +1496,20 @@ public final class Sorcery implements CharacterPower {
             if (caster != null && caster.clash == clash) caster.clash = null;
             if (member instanceof ServerPlayerEntity player) unslow(player, BEAM_SLOW);
         }
+        if(clash.counterPractice!=null){
+            Caster actor=CASTERS.get(clash.counterPractice.getUuid());
+            if(actor!=null && actor.clash==null)CASTERS.remove(clash.counterPractice.getUuid(),actor);
+            if(!clash.counterPractice.isRemoved())sendState(clash.counterPractice,null);
+        }
+        if(clash.counterCaptain!=null){
+            if(!clash.counterCaptain.isRemoved()) sendState(clash.counterCaptain,null);
+            Caster c=CASTERS.get(clash.counterCaptain.getUuid());
+            if(c!=null && c.clash==null)CASTERS.remove(clash.counterCaptain.getUuid(),c);
+        }
         clash.members.clear();
         CLASHES.remove(clash);
         sendClash(clash);
+        DuskWardClash.closed(clash);
     }
 
     /**
@@ -1483,6 +1517,7 @@ public final class Sorcery implements CharacterPower {
      * goes on into them ({@link #driveIn}), over {@code breakBeamTicks}, as a clash lost.
      */
     private static void breakOff(ServerPlayerEntity player, Clash clash) {
+        if (clash.wardChannel != null) { DuskWardClash.cancel(clash); return; }
         Config config = config();
         Vec3d point = clash.point;
         sound(clash.world, point, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.2F);
@@ -1512,6 +1547,18 @@ public final class Sorcery implements CharacterPower {
      * projectiles back. With five in it, it stops moving, swells and goes off.</p>
      */
     private static void step(Clash clash, Config config) {
+        if (DuskWardClash.step(clash)) return;
+        if(clash.counterCaptain!=null && (!clash.counterCaptain.isAlive() || clash.counterCaptain.isRemoved()
+                || parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(clash.counterCaptain))){
+            endClash(clash);return;
+        }
+        if(clash.counterCaptain!=null){
+            if(clash.finishing instanceof ServerPlayerEntity p && !IllusionerCounterClash.eligible(clash.counterCaptain,p)){
+                endClash(clash);return;
+            }
+            syncEcho(clash.counterCaptain);
+            if(clash.counterPractice!=null)syncEcho(clash.counterPractice);
+        }
         if (clash.finishing != null) {
             finishing(clash);
             return;
@@ -1532,6 +1579,13 @@ public final class Sorcery implements CharacterPower {
             return;
         }
 
+        if(clash.counterCaptain!=null){
+            LivingEntity shooter=clash.members.get(1);
+            if(shooter!=clash.counterPractice && (!(shooter instanceof ServerPlayerEntity p) ||
+                    !IllusionerCounterClash.eligible(clash.counterCaptain,p))){endClash(clash);return;}
+            if(IllusionerCounterClash.advance(clash,shooter))lose(clash,shooter,config);
+            return;
+        }
         int n = clash.members.size();
         Vec3d[] hands = new Vec3d[n];
         Vec3d centre = Vec3d.ZERO;
@@ -1889,6 +1943,7 @@ public final class Sorcery implements CharacterPower {
 
     /** Driven all the way in: the beam goes on into them ({@link #driveIn}), the last of the way, and they have lost. */
     private static void lose(Clash clash, LivingEntity loser, Config config) {
+        if (clash.wardChannel != null) { DuskWardClash.cancel(clash); return; }
         driveIn(clash, loser, config.lossBeamTicks, config);
     }
 
@@ -1945,6 +2000,9 @@ public final class Sorcery implements CharacterPower {
         clash.velocity = Vec3d.ZERO;
         if (now < clash.finishLands) return;
         Vec3d from = clash.finishFrom;
+        if(clash.counterCaptain!=null && winner==clash.counterCaptain)
+            parzival.cataclysm.character.type.illager.raid.CaptainWinds.counterImpact(
+                    clash.world,winner.getUuid(),target.getBoundingBox().getCenter());
         endClash(clash);
         beamLands(target, winner, from, clash.finishDamage, clash.finishKnockback);
     }
@@ -3782,6 +3840,7 @@ public final class Sorcery implements CharacterPower {
 
     /** A caster's colours: their character's theme's ({@link SorceryThemes}), an echo's own, or the default violet. */
     public static Palette paletteOf(LivingEntity entity) {
+        if(IllusionerCounterClash.captain(entity))return IllusionerCounterClash.COLOURS;
         Palette echo = SorceryEcho.paletteOf(entity);
         if (echo != null) return echo;
         return SorceryThemes.orDefault(CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null)).palette();
@@ -3811,7 +3870,7 @@ public final class Sorcery implements CharacterPower {
     // Telling clients
     // -------------------------------------------------------------------------
 
-    private static void sync(LivingEntity entity, Caster caster) {
+    static void sync(LivingEntity entity, Caster caster) {
         Config config = config();
         int flags = (caster.holding && caster.charge < caster.chargeTarget ? CHARGING : 0) | (caster.holding ? LOADED : 0)
                 | (caster.clash != null ? BEAM : 0) | (caster.bubble ? BUBBLE : 0)
@@ -3927,6 +3986,7 @@ public final class Sorcery implements CharacterPower {
         buf.writeVarInt(clash.overloadAt < 0 ? -1 : now - clash.overloadAt);
         buf.writeVarInt(Math.max(0, now - clash.startedAt));
         buf.writeVarInt(config().clashOverloadTicks);
+        if(clash.wardBeam)buf.writeBoolean(true);
         for (ServerPlayerEntity viewer : PlayerLookup.around(clash.world, clash.point, 160.0D)) {
             ServerPlayNetworking.send(viewer, CLASH, PacketByteBufs.copy(buf));
         }

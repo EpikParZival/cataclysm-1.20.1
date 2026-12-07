@@ -275,7 +275,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
-    public void stopCommandCleansOnlyItsRaidAndBlocksReload(TestContext context)
+    public void stopCommandStartsRetreatAndClearsRaidHazards(TestContext context)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerWorld world = context.getWorld();
         BlockPos center = context.getAbsolutePos(new BlockPos(0, 140, 0));
@@ -318,18 +318,23 @@ public final class SeekRaidGameTest implements FabricGameTest {
                 "An equipped Illager book must grant raid-stop access without OP");
         context.assertTrue(raid.hasStopped() && manager.cataclysm$getRaids().get(raid.getRaidId()) == null,
                 "Stopping must remove the raid from its manager and stop the boss bar/waves");
-        context.assertTrue(evoker.isRemoved() && vex.isRemoved() && tnt.isRemoved() && legacyTnt.isRemoved(),
-                "Stopping must remove raiders, their summoned vexes and primed TNT, including older untagged TNT");
+        context.assertTrue(!evoker.isRemoved() && parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(evoker),
+                "Stopping must keep raiders alive for the retreat");
+        context.assertTrue(vex.isRemoved() && tnt.isRemoved() && legacyTnt.isRemoved(),
+                "Stopping must remove summoned vexes and primed TNT, including older untagged TNT");
         context.assertTrue(!unrelated.isRemoved() && !other.hasStopped(), "Stopping one raid must preserve other raids and their mobs");
         raid.tick();
         context.assertTrue(raid.getRaiderCount() == 0, "A stopped raid must not spawn another wave");
         context.assertTrue(StoppedRaids.read(StoppedRaids.get(world).writeNbt(new NbtCompound())).contains(raid.getRaidId()),
                 "Stopped raid IDs must persist across server restarts");
-        var reloadedMob = EntityType.EVOKER.create(world); reloadedMob.readNbt(savedMob); world.spawnEntity(reloadedMob);
+        var reloadedMob = EntityType.EVOKER.create(world); reloadedMob.readNbt(savedMob); reloadedMob.setUuid(UUID.randomUUID()); world.spawnEntity(reloadedMob);
         var reloadedTnt = EntityType.TNT.create(world); reloadedTnt.readNbt(savedTnt); world.spawnEntity(reloadedTnt);
         var reloadedVex = EntityType.VEX.create(world); reloadedVex.readNbt(savedVex); world.spawnEntity(reloadedVex);
-        context.assertTrue(reloadedMob.isRemoved() && reloadedTnt.isRemoved() && reloadedVex.isRemoved(),
-                "Raid entities loading later must be discarded, including legacy saved raiders");
+        context.assertTrue(!reloadedMob.isRemoved() && parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(reloadedMob),
+                "Unloaded legacy raiders must join the retreat when they load");
+        context.assertTrue(reloadedTnt.isRemoved() && reloadedVex.isRemoved(),
+                "Raid hazards loading later must still be discarded");
+        evoker.discard(); reloadedMob.discard();
         context.assertTrue(dispatcher.execute("seekraid stop", owner.getCommandSource().withLevel(0)) == 0,
                 "Repeating stop with no owned raid must be harmless");
         context.assertTrue(dispatcher.execute("seekraid stop", stranger.getCommandSource().withLevel(2)) == 1
@@ -342,9 +347,12 @@ public final class SeekRaidGameTest implements FabricGameTest {
     public void onlyPillagerPlacedTntCreatesFire(TestContext context) {
         ServerWorld world = context.getWorld();
         BlockPos origin = context.getAbsolutePos(new BlockPos(0, 280, 160));
+        floor(world,origin.west(12).down(),8);
+        floor(world,origin.east(12).down(),8);
+        whenArenaReady(context,origin,20,()->{
         for (boolean pillagerPlaced : new boolean[]{false, true}) {
             BlockPos center = origin.add(pillagerPlaced ? 12 : -12, 0, 0);
-            floor(world, center.down(), 8);
+
             // An indestructible floor leaves plenty of surfaces for vanilla explosion fire.
             for (BlockPos pos : BlockPos.iterate(center.add(-7, -1, -7), center.add(7, -1, 7))) {
                 world.setBlockState(pos, Blocks.BEDROCK.getDefaultState());
@@ -384,6 +392,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
             victim.discard();
         }
         context.complete();
+        });
     }
 
     private static void assertWave(TestContext context, Raid raid) {
@@ -425,6 +434,16 @@ public final class SeekRaidGameTest implements FabricGameTest {
             world.setBlockState(pos, Blocks.STONE.getDefaultState());
             for (int y = 1; y <= 4; y++) world.setBlockState(pos.up(y), Blocks.AIR.getDefaultState());
         }
+    }
+    /** A FULL block chunk can load several ticks before the server admits entities in it. */
+    static void whenArenaReady(TestContext ctx,BlockPos center,int radius,Runnable ready){
+        ctx.createTimedTaskRunner().createAndAdd(()->{
+            var world=ctx.getWorld();
+            for(int x=(center.getX()-radius)>>4;x<=(center.getX()+radius)>>4;x++)
+                for(int z=(center.getZ()-radius)>>4;z<=(center.getZ()+radius)>>4;z++)
+                    ctx.assertTrue(world.shouldTickEntity(new BlockPos((x<<4)+8,center.getY(),(z<<4)+8)),
+                        "Waiting for entity-ticking arena chunk "+x+", "+z);
+        }).createAndAddReported(ready);
     }
     static ServerPlayerEntity player(ServerWorld world, UUID uuid, String name, BlockPos pos) {
         ServerPlayerEntity player = new ServerPlayerEntity(world.getServer(), world, new GameProfile(uuid, name));

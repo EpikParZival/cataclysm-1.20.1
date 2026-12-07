@@ -43,6 +43,7 @@
       "environment": "client"
     },
     "cataclysm.bewitchment.mixins.json",
+    "cataclysm.enchancement.mixins.json",
     "cataclysm.arsenal.mixins.json"
   ],
   "depends": {

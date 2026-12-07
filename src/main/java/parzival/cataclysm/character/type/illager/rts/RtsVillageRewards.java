@@ -90,7 +90,7 @@ public final class RtsVillageRewards {
             String key=c.dimension+":"+c.raidId;
             if(!live.isEmpty()||c.victims.isEmpty()){quiet.remove(key);continue;}
             int ticks=quiet.merge(key,20,Integer::sum);if(ticks<100)continue;
-            c.rewarded=true;c.failed=false;RaidAftermath.begin(world,c,raid);c.fire.clear();state.materials+=150;state.markDirty();quiet.remove(key);
+            c.rewarded=true;c.failed=false;RtsSounds.emit(world,c.center,RtsSounds.Cue.VICTORY);RaidAftermath.begin(world,c,raid);c.fire.clear();state.materials+=150;state.markDirty();quiet.remove(key);
             for (var owner : server.getPlayerManager().getPlayerList()) if(RtsEngine.authorized(owner)){owner.networkHandler.sendPacket(new TitleFadeS2CPacket(10,70,20));owner.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("VICTORY")));
                 owner.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("Village defeated  |  +150 materials")));RtsNetwork.sync(owner);}
         }

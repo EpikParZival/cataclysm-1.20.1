@@ -168,6 +168,15 @@ public final class RtsBuilders {
             if(!world.isChunkLoaded(target)||(!existing.isReplaceable()&&!existing.equals(entry.state()))){fail(world);return;}
             if(!withinReach(worker,target)) {
                 lookTicks=0;
+                // An upstairs builder can become free after this block was assigned.
+                // Release the reservation instead of forcing a colleague who fell under
+                // the staircase to exhaust its path timeout while the upper floor waits.
+                if(taskTicks>=20 && taskTicks%20==0 && crew(world,job).stream().anyMatch(other->
+                        other!=worker && !job.assignments.containsValue(other.getUuid()) && withinReach(other,target)
+                        && job.workerRetry.getOrDefault(other.getUuid(),Map.of()).getOrDefault(index,0L)<=world.getTime())){
+                    job.workerRetry.computeIfAbsent(worker.getUuid(),k->new HashMap<>()).put(index,world.getTime()+35);
+                    release();worker.getNavigation().stop();cooldown=4;return;
+                }
                 if(++taskTicks>600){fail(world);return;}
                 if(taskTicks%40==0){stuckTicks=progressPos!=null&&worker.squaredDistanceTo(progressPos)<0.1?stuckTicks+40:0;progressPos=worker.getPos();}
                 if(stuckTicks>=120){fail(world);return;}
@@ -262,6 +271,12 @@ public final class RtsBuilders {
             // narrow stairs, walk through each tread's centre before turning upward.
             while(routeIndex<route.size()) {
                 Vec3d next=route.get(routeIndex),delta=next.subtract(worker.getPos());
+                // A mob can be pushed off the side of a built staircase. Once it is
+                // grounded beneath the next tread, walking into the overhead stair
+                // cannot reach it. Ask navigation for a new approach from its actual feet.
+                if(!resting && worker.isOnGround() && delta.y>1.45 && delta.horizontalLengthSquared()<2.25){
+                    route=null;worker.getNavigation().stop();return;
+                }
                 if(delta.horizontalLengthSquared()<0.04&&Math.abs(delta.y)<0.6){routeIndex++;continue;}
                 worker.getNavigation().stop();
                 worker.getMoveControl().moveTo(next.x,next.y,next.z,resting?0.65:1.0);

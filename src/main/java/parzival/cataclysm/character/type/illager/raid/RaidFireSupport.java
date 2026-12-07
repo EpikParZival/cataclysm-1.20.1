@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.mob.PillagerEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.projectile.*;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.*;
@@ -11,6 +12,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import net.minecraft.village.raid.Raid;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.Heightmap;
 import parzival.cataclysm.character.type.illager.rts.*;
 
 /** A small rear fire-support unit, firing actual charged crossbows at targets or buildings. */
@@ -34,9 +37,8 @@ public final class RaidFireSupport {
     }
     public static void projectile(PillagerEntity mob,ProjectileEntity projectile){
         if(!active(mob)||!(projectile instanceof PersistentProjectileEntity arrow))return;
-        arrow.addCommandTag(RaidFireProjectiles.ARROW);arrow.setOnFireFor(100);
-        arrow.pickupType=PersistentProjectileEntity.PickupPermission.DISALLOWED;
-        StoppedRaids.bind(arrow,RtsVillageRewards.raidId(mob));
+        IllagerBattleSounds.play(mob,IllagerBattleSounds.Cue.FIRE_VOLLEY);
+        IncendiaryArrows.mark(arrow,mob);
     }
     public static Vec3d villageCenter(RaiderEntity mob){
         int id=RtsVillageRewards.raidId(mob);
@@ -48,33 +50,71 @@ public final class RaidFireSupport {
         return center.add(away.multiply(28));
     }
     public static void shootVolley(PillagerEntity mob,ProjectileEntity projectile,Vec3d target,float spread){
-        Vec3d delta=target.subtract(projectile.getPos());double range=Math.max(1,delta.horizontalLength());
-        // A real ballistic arc at roughly 40 degrees; staggered crossbow loading creates a rolling volley.
-        double elevation=Math.toRadians(40),cos=Math.cos(elevation),sin=Math.sin(elevation);
-        double speed=Math.sqrt(0.05*range*range/Math.max(0.2,2*cos*cos*(range*Math.tan(elevation)-delta.y)));
-        speed=Math.max(0.7,Math.min(3.15,speed));Vec3d horizontal=new Vec3d(delta.x/range,0,delta.z/range).rotateY((float)Math.toRadians(spread));
-        projectile.setVelocity(horizontal.x*cos,sin,horizontal.z*cos,(float)speed,1.2F);
+        Vec3d delta=target.subtract(projectile.getPos());
+        // Vanilla arrows move, then lose 1% velocity and gain 0.05 blocks/tick downwards.
+        // Solve for an arc passing through the target rather than aiming high and guessing speed.
+        Vec3d best=null;
+        double bestScore=Double.POSITIVE_INFINITY;
+        double travel=0, drop=0, drag=1;
+        for(int tick=1;tick<=65;tick++){
+            drop+=0.05*travel;
+            travel+=drag;
+            drag*=0.99;
+            Vec3d launch=delta.add(0,drop,0).multiply(1/travel);
+            if(launch.lengthSquared()>3.15*3.15)continue;
+            double score=Math.abs(Math.atan2(launch.y,launch.horizontalLength())-Math.toRadians(40));
+            if(score<bestScore){best=launch;bestScore=score;}
+        }
+        if(best==null)best=delta.normalize().add(0,0.65,0).normalize().multiply(3.15);
+        best=best.rotateY((float)Math.toRadians(spread));
+        projectile.setVelocity(best.x,best.y,best.z,(float)best.length(),0);
     }
     public static final class Volley extends Goal{
         private final RaiderEntity mob;private Vec3d aimAt;private int ticks,aim;private long nextShot;
         public Volley(RaiderEntity mob){this.mob=mob;setControls(EnumSet.of(Control.MOVE,Control.LOOK));}
-        public boolean canStart(){return active(mob)&&mob.getMainHandStack().isOf(Items.CROSSBOW);}
+        public boolean canStart(){return active(mob)&&!RoyalGuards.isGuard(mob)&&mob.getMainHandStack().isOf(Items.CROSSBOW);}
         public boolean shouldContinue(){return canStart();}
         public boolean shouldRunEveryTick(){return true;}
         public void start(){ticks=aim=0;nextShot=mob.getWorld().getTime()+mob.getRandom().nextInt(35);}
         private Vec3d chooseTarget(ServerWorld world,Vec3d center){
-            var target=mob.getTarget();
-            if(target!=null&&SeekHornRaid.validTarget(mob,target)&&mob.squaredDistanceTo(target)<=64*64&&mob.getRandom().nextBoolean())return new Vec3d(target.getX(),target.getBodyY(0.6),target.getZ());
-            var candidates=world.getEntitiesByClass(net.minecraft.entity.passive.VillagerEntity.class,new Box(BlockPos.ofFloored(center)).expand(36),v->SeekHornRaid.validTarget(mob,v));
-            if(!candidates.isEmpty()&&mob.getRandom().nextInt(3)==0){var v=candidates.get(mob.getRandom().nextInt(candidates.size()));return new Vec3d(v.getX(),v.getBodyY(0.6),v.getZ());}
-            BlockPos origin=BlockPos.ofFloored(center);
-            for(int i=0;i<240;i++){
-                var p=origin.add(world.random.nextInt(49)-24,world.random.nextInt(14),world.random.nextInt(49)-24);
-                if(mob.squaredDistanceTo(p.toCenterPos())>64*64||RtsProtection.contains(world,p)||!RaidSabotageGoal.isBuilding(world.getBlockState(p),false))continue;
-                if(world.getBlockState(p.up()).isAir())return p.up().toCenterPos().add(0,-0.55,0);
-                if(world.getBlockState(p.north()).isAir()||world.getBlockState(p.south()).isAir()||world.getBlockState(p.east()).isAir()||world.getBlockState(p.west()).isAir())return p.toCenterPos();
+            if(world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)){
+                Vec3d building=chooseBuilding(world,center);
+                if(building!=null)return building;
             }
-            return target!=null&&SeekHornRaid.validTarget(mob,target)?new Vec3d(target.getX(),target.getBodyY(0.6),target.getZ()):null;
+            var enemy=mob.getTarget();
+            if(enemy!=null&&SeekHornRaid.validTarget(mob,enemy)&&mob.squaredDistanceTo(enemy)<=56*56){
+                return new Vec3d(enemy.getX(),enemy.getBodyY(0.6),enemy.getZ());
+            }
+            var villagers=world.getEntitiesByClass(VillagerEntity.class,new Box(BlockPos.ofFloored(center)).expand(36),
+                    v->SeekHornRaid.validTarget(mob,v)&&mob.squaredDistanceTo(v)<=56*56);
+            if(villagers.isEmpty())return null;
+            var villager=villagers.get(mob.getRandom().nextInt(villagers.size()));
+            return new Vec3d(villager.getX(),villager.getBodyY(0.6),villager.getZ());
+        }
+        private Vec3d chooseBuilding(ServerWorld world,Vec3d center){
+            BlockPos origin=BlockPos.ofFloored(center);
+            int diameter=65,columns=diameter*diameter;
+            int first=mob.getRandom().nextInt(columns);
+            // 137 and 4225 are coprime: every column is visited if the first candidates fail.
+            for(int i=0;i<columns;i++){
+                int column=(first+137*i)%columns;
+                int dx=column%diameter-32,dz=column/diameter-32;
+                if(dx*dx+dz*dz>32*32)continue;
+                BlockPos horizontal=origin.add(dx,0,dz);
+                if(!world.isChunkLoaded(horizontal)||mob.squaredDistanceTo(horizontal.toCenterPos())>56*56)continue;
+                int height=world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,horizontal.getX(),horizontal.getZ());
+                for(int y=height-1;y>=Math.max(height-5,world.getBottomY());y--){
+                    BlockPos block=new BlockPos(horizontal.getX(),y,horizontal.getZ());
+                    BlockPos above=block.up();
+                    if(!world.isAir(above)||RaidFireProjectiles.ignitionSite(world,block,Direction.UP)==null)continue;
+                    Box upper=null;
+                    for(Box part:world.getBlockState(block).getCollisionShape(world,block).getBoundingBoxes()){
+                        if(upper==null||part.maxY>upper.maxY)upper=part;
+                    }
+                    if(upper!=null)return Vec3d.of(block).add(upper.getCenter());
+                }
+            }
+            return null;
         }
         public void tick(){
             ticks++;var world=(ServerWorld)mob.getWorld();var bow=mob.getMainHandStack();if(!(mob instanceof PillagerEntity pillager)||!bow.isOf(Items.CROSSBOW))return;
@@ -84,7 +124,10 @@ public final class RaidFireSupport {
                 if(ticks%10==1){Vec3d anchor=close?enemy.getPos():center;Vec3d destination=firingPosition(mob,anchor);
                     var feet=RtsActors.standingPosition(world,BlockPos.ofFloored(destination).down());if(feet!=null)mob.getNavigation().startMovingTo(feet.getX()+0.5,feet.getY(),feet.getZ()+0.5,1.0);}
             }else mob.getNavigation().stop();
-            if(aimAt==null&&world.getTime()>=nextShot)aimAt=chooseTarget(world,center);
+            if(aimAt==null&&world.getTime()>=nextShot){
+                aimAt=chooseTarget(world,center);
+                if(aimAt==null)nextShot=world.getTime()+20;
+            }
             if(aimAt==null)return;
             mob.getLookControl().lookAt(aimAt);mob.setPitch(-40);
             if(CrossbowItem.isCharged(bow)){

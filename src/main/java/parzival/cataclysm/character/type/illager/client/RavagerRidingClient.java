@@ -34,10 +34,12 @@ public final class RavagerRidingClient {
                 (client, handler, buf, sender) -> {
                     int entityId = buf.readVarInt();
                     float radius=buf.readableBytes()>=4?buf.readFloat():10;
+                    boolean chargeWindup=buf.isReadable()?buf.readBoolean():radius<4;
                     client.execute(() -> {
                         if (client.world != null && client.world.getEntityById(entityId) instanceof RavagerEntity ravager) {
                             ((RavagerMountControl) ravager).cataclysm$animateRoar();
-                            RavagerShockwave.start(client.world,ravager.getPos(),radius);
+                            if(chargeWindup) RavagerShockwave.start(client.world,ravager.getPos(),radius);
+                            else BeastTamerVisuals.startBellow(ravager,radius);
                         }
                     });
                 });

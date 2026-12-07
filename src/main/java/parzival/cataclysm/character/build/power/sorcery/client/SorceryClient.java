@@ -143,6 +143,7 @@ public final class SorceryClient {
         /** Ticks since five came into it, -1 for not; how many it takes to go off. */
         int overload = -1;
         int overloadTicks = 70;
+        boolean wardBeam;
         int age;
         /** When this client first heard of it, and last did. */
         int firstSeen;
@@ -249,6 +250,7 @@ public final class SorceryClient {
             int overload = buf.readVarInt();
             int age = buf.readVarInt();
             int overloadTicks = buf.readVarInt();
+            boolean wardBeam=buf.isReadable()&&buf.readBoolean();
             client.execute(() -> {
                 if (count == 0) {
                     CLASHES.remove(id);
@@ -266,6 +268,7 @@ public final class SorceryClient {
                 clash.overload = overload;
                 clash.age = age;
                 clash.overloadTicks = overloadTicks;
+                clash.wardBeam=wardBeam;
                 clash.heard = ticks;
             });
         });

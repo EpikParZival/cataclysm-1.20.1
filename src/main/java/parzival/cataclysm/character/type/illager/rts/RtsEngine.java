@@ -32,6 +32,7 @@ import parzival.cataclysm.character.type.illager.raid.SeekHornRaid;
 public final class RtsEngine {
     private RtsEngine() {}
     public static void register() {
+        RtsSounds.register();
         RtsConfig.load(); RtsNetwork.register(); RtsVillageRewards.register(); RtsProtection.register(); RtsActors.register(); RtsCommand.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> RtsDefaults.ensure(server.getOverworld(),RtsState.get(server)));
         ServerTickEvents.END_SERVER_TICK.register(RtsEngine::tick);
@@ -70,6 +71,7 @@ public final class RtsEngine {
         var job=new RtsState.Construction(); job.dimension=dimension(world); job.kind=kind; job.origin=origin; job.template=template;
         state.materials-=kind.cost; state.buildings.add(job); state.markDirty();
         RtsBuilders.recruit(world,state,job);
+        RtsSounds.emit(world,origin,RtsSounds.Cue.BUILD_ORDER);
         message(player,"Construction started: "+kind.title+"."); return true;
     }
 
@@ -91,6 +93,7 @@ public final class RtsEngine {
         if(merged.isEmpty()&&state.areas.size()>=8){message(player,"Settlement limit reached. Expand an existing settlement by overlapping it.");return false;}
         if(!merged.isEmpty()){area.id=merged.get(0).id;area.mergedIds.remove(area.id);}
         state.areas.removeAll(merged);state.areas.add(area);state.markDirty();
+        RtsSounds.emit(world,player.getPos(),RtsSounds.Cue.CLAIM);
         message(player,merged.isEmpty()?"Settlement area created. Citizens and guards will arrive shortly.":"Overlapping areas merged into one settlement.");return true;
     }
 
@@ -163,6 +166,7 @@ public final class RtsEngine {
         if(job.workTicks<job.kind.ticks()){job.workTicks=Math.min(job.kind.ticks(),job.workTicks+buildSpeed(state,job));state.markDirty();}
         if(job.workTicks>=job.kind.ticks()&&job.cursor>=job.template.blocks.size()) {
             job.complete=true;job.assignments.clear();
+            RtsSounds.emit(world,job.origin,RtsSounds.Cue.BUILD_COMPLETE);
             RtsBuilders.retireScaffolding(state,job);state.markDirty();
             int count=job.kind==BuildingKind.CAMP?3:job.kind==BuildingKind.OUTPOST?4:6;
             for(int i=0;i<count;i++){var guard=RtsActors.spawn(world,job.origin.add(i*2,-1,-2),RtsActors.MILITARY,job.id);if(guard!=null)job.garrison.add(guard.getUuid());}

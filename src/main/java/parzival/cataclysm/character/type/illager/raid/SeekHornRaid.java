@@ -145,7 +145,13 @@ public final class SeekHornRaid {
     }
 
     public static boolean validTarget(RaiderEntity mob, LivingEntity target) {
-        if (!target.isAlive() || target.isSpectator() || target == mob || !mob.canTarget(target)) return false;
+        if (CaptainKind.of(mob)!=null || BeastTamer.isMount(mob)) return RaidCaptains.canAttack(mob,target);
+        return orderAllows(mob,target);
+    }
+    static boolean orderAllows(RaiderEntity mob, LivingEntity target) {
+        if (target == null || !target.isAlive() || target.isSpectator() || target == mob || !mob.canTarget(target)) return false;
+        if (Duskbinder.isBoundGolem(target)) return false;
+        if (RoyalGuards.isEscortMember(mob)) return RoyalGuards.canEngage(mob, target);
         if(RaidOrders.defensive(mob))return RaidOrders.defensiveTarget(mob,target);
         if (target instanceof ServerPlayerEntity player) return !player.isCreative() && !isProtected(player);
         return !(target instanceof PlayerEntity) && (target.getGroup() == EntityGroup.UNDEAD

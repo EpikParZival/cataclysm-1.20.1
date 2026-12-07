@@ -1,4 +1,9 @@
 {
+  "entity.cataclysm.duskbinder_ward_totem": "Ward Totem",
+  "entity.cataclysm.royal_axe_guard": "Royal Axe Guard",
+  "entity.cataclysm.royal_fire_guard": "Royal Fire Guard",
+  "entity.cataclysm.royal_crossbow_guard": "Royal Crossbow Guard",
+  "entity.cataclysm.illusioner_captain": "Illusioner Captain",
   "itemgroup.cataclysm": "Cataclysm",
   "category.cataclysm": "Cataclysm",
   "message.cataclysm.chaos_morph.none_chosen": "Chaos: nothing chosen, so it turns people back into themselves",
@@ -214,5 +219,6 @@
   "key.cataclysm.ravager_charge": "Ravager Charge",
   "key.cataclysm.rts": "Open Illager Command Table",
   "category.cataclysm.rts": "Cataclysm: Illager RTS",
+  "effect.cataclysm.starfall_gravity": "Starfall Gravity",
   "effect.cataclysm.ravager_stun": "Ravager Stun"
 }

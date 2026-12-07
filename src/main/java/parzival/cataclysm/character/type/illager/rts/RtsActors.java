@@ -167,6 +167,7 @@ public final class RtsActors {
                 ||!(world.getEntity(area.messenger) instanceof RaiderEntity messenger)||messenger.squaredDistanceTo(area.bell.toCenterPos())>9)return;
         area.bellRung=true;
         ((BellBlock)Blocks.BELL).ring(null,world,area.bell,null);
+        RtsSounds.emit(world,area.bell,RtsSounds.Cue.MOBILIZE);
         var civilians=residents(world,area).stream().filter(m->role(m,CITIZEN)).sorted(Comparator.comparing(Entity::getUuid)).toList();
         for(int i=0;i<civilians.size();i++){
             var mob=civilians.get(i);boolean armed=i<(civilians.size()+1)/2;

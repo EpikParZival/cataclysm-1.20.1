@@ -8,6 +8,7 @@ import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.*;
 import net.minecraft.text.Text;
 import net.minecraft.util.*;
@@ -64,7 +65,7 @@ public final class RtsTrades {
         public PlayerEntity getCustomer(){return data.customer;}
         public TradeOfferList getOffers(){return offers(mob);}
         public void setOffersFromServer(TradeOfferList offers){data.offers=offers;}
-        public void trade(TradeOffer offer){offer.use();data.traded=true;data.experience+=offer.getMerchantExperience();mob.playSound(getYesSound(),0.8F,1);}
+        public void trade(TradeOffer offer){offer.use();data.traded=true;data.experience+=offer.getMerchantExperience();if(mob.getWorld() instanceof ServerWorld world)RtsSounds.emit(world,mob.getPos(),RtsSounds.Cue.TRADE);}
         public void onSellingItem(ItemStack stack){}
         public int getExperience(){return data.experience;}
         public void setExperienceFromServer(int experience){data.experience=experience;}

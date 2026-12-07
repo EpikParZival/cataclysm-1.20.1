@@ -25,7 +25,7 @@ public final class BuildingGarrisons {
         for(Entity e:world.iterateEntities())if(e instanceof RaiderEntity mob&&RtsActors.role(mob,RtsActors.MILITARY)&&b.id.equals(RtsActors.group(mob))&&mob.isAlive())b.garrison.add(mob.getUuid());
         b.garrison.removeIf(id->world.getEntity(id)!=null&&!world.getEntity(id).isAlive());
         int cap=4+b.kind.ordinal()*2;
-        if(b.garrison.size()<cap){int i=b.garrison.size();var mob=RtsActors.spawn(world,b.origin.add((i%3)*2,-1,-3-(i/3)*2),RtsActors.MILITARY,b.id);if(mob!=null)b.garrison.add(mob.getUuid());}
+        if(b.garrison.size()<cap){int i=b.garrison.size();var mob=RtsActors.spawn(world,b.origin.add((i%3)*2,-1,-3-(i/3)*2),RtsActors.MILITARY,b.id);if(mob!=null){b.garrison.add(mob.getUuid());RtsSounds.emit(world,mob.getPos(),RtsSounds.Cue.MUSTER);}}
         b.nextGarrison=world.getTime()+600;state.markDirty();
     }
 }

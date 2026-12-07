@@ -22,6 +22,7 @@ public final class RavagerImpact {
     private static final Map<UUID,Long> pinned=new HashMap<>();
     private RavagerImpact(){}
     public static void register(){
+        RavagerRoarImpact.register();
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{launched.clear();pinned.clear();});
         ServerTickEvents.END_SERVER_TICK.register(server->{
             var iterator=launched.values().iterator();while(iterator.hasNext()){

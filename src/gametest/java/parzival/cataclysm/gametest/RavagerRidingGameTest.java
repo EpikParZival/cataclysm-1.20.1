@@ -105,7 +105,10 @@ public final class RavagerRidingGameTest implements FabricGameTest {
             context.getWorld().spawnEntity(stranger);
             context.getWorld().spawnEntity(owner);
 
-            context.assertTrue(RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar should be accepted");
+            boolean pvp=context.getWorld().getServer().isPvpEnabled();
+            context.getWorld().getServer().setPvpEnabled(true);
+            try{context.assertTrue(RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar should be accepted");}
+            finally{context.getWorld().getServer().setPvpEnabled(pvp);}
             assertStun(context, inside.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
             assertStun(context, boundary.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
             assertStun(context, stranger.getStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT));
@@ -120,6 +123,9 @@ public final class RavagerRidingGameTest implements FabricGameTest {
             close.setVelocity(Vec3d.ZERO);
             context.assertTrue(!outside.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "10.01 blocks is outside the radius");
             context.assertTrue(!corner.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Range must be spherical, not a bounding cube");
+            context.assertTrue(owner.hasStatusEffect(StatusEffects.STRENGTH) && owner.hasStatusEffect(StatusEffects.RESISTANCE)
+                    && ravager.hasStatusEffect(StatusEffects.RESISTANCE) && !stranger.hasStatusEffect(StatusEffects.RESISTANCE),
+                    "The mounted Arch-Illager and ravager receive the rally, the hostile player does not");
             context.assertTrue(!owner.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Rider must be excluded from its own roar");
             context.assertTrue(!ravager.hasStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT), "Mount must be excluded from its own roar");
             context.assertTrue(!RavagerRiding.useAbility(owner, RavagerRiding.ROAR), "Roar packets must respect cooldown");

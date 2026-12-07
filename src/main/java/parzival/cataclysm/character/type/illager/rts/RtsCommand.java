@@ -16,6 +16,8 @@ public final class RtsCommand {
                         .requires(source -> source.hasPermissionLevel(2)
                                 || source.getEntity() instanceof ServerPlayerEntity player
                                 && RtsEngine.authorized(player))
+                        .then(CommandManager.literal("summon_royal_guards")
+                                .executes(context -> parzival.cataclysm.character.type.illager.raid.RoyalGuards.summon(context.getSource())))
                         .then(CommandManager.literal("materials").then(CommandManager.literal("add")
                                 .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                                         .executes(context -> add(context.getSource(), IntegerArgumentType.getInteger(context, "amount"), false)))))

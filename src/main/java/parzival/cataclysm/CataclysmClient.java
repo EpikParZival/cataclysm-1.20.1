@@ -31,6 +31,7 @@ import parzival.cataclysm.hurling.client.render.HurledWeaponRenderer;
 import parzival.cataclysm.client.fx.BloodsparkLightningRenderer;
 import parzival.cataclysm.client.fx.BloodsparkShockTracker;
 import parzival.cataclysm.client.fx.BlackSludgeParticle;
+import parzival.cataclysm.client.fx.StarfallSoulParticle;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 import parzival.cataclysm.character.build.power.scorchedearth.client.ScorchedEarthChargeVfx;
 import parzival.cataclysm.index.CataclysmParticles;
@@ -47,6 +48,15 @@ public class CataclysmClient implements ClientModInitializer {
     public void onInitializeClient() {
         parzival.cataclysm.character.type.illager.rts.client.RtsClient.register();
         parzival.cataclysm.character.type.illager.rts.client.SettlementHatFeature.register();
+        parzival.cataclysm.character.type.illager.client.IllusionerCaptainVisuals.register();
+        parzival.cataclysm.character.type.illager.client.StarfallSoulSink.register();
+        parzival.cataclysm.character.type.illager.client.BeastTamerVisuals.init();
+        parzival.cataclysm.character.type.illager.client.BeastRoarTerrainClient.init();
+        parzival.cataclysm.character.type.illager.client.RavagerStunVisuals.init();
+        parzival.cataclysm.character.type.illager.client.DuskbinderVisuals.init();
+        parzival.cataclysm.character.type.illager.client.IncendiaryArrowVisuals.register();
+        EntityRendererRegistry.register(parzival.cataclysm.character.type.illager.raid.WardTotemEntity.TYPE,
+                parzival.cataclysm.character.type.illager.client.WardTotemRenderer::new);
         parzival.cataclysm.character.type.illager.client.RavagerRidingClient.register();
         ClientMorphs.register();
         parzival.cataclysm.character.build.power.morphing.client.render.BlockFormRenderer.register();
@@ -148,6 +158,8 @@ public class CataclysmClient implements ClientModInitializer {
         // Grand's cough gunk: our own dust particle so we control velocity + a 10 s dwell.
         ParticleFactoryRegistry.getInstance().register(
                 CataclysmParticles.BLACK_SLUDGE, BlackSludgeParticle.Factory::new);
+        ParticleFactoryRegistry.getInstance().register(
+                CataclysmParticles.STARFALL_SOUL, StarfallSoulParticle.Factory::new);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.world != null) {

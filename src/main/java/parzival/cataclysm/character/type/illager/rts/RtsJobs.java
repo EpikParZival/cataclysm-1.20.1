@@ -10,7 +10,6 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.village.*;
 import net.minecraft.world.poi.*;
@@ -100,7 +99,9 @@ public final class RtsJobs {
                 }
             }
             if(d.station!=null&&world.isChunkLoaded(d.station)&&mob.squaredDistanceTo(d.station.toCenterPos())<=6.25){
-                if(d.job==null){d.job=d.pending;d.offers.clear();mob.playSound(SoundEvents.ENTITY_VILLAGER_WORK_FARMER,0.6F,1);}
+                boolean newJob=d.job==null;
+            if(newJob){d.job=d.pending;d.offers.clear();}
+            if(newJob || now>=d.restock && d.offers.stream().anyMatch(offer->offer.getUses()>0))RtsSounds.work(world,d.station,d.job);
                 if(now>=d.restock){d.offers.forEach(TradeOffer::resetUses);d.restock=now+12000;}
             }
         }

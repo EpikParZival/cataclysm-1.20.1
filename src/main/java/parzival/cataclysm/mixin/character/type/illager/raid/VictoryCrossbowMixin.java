@@ -17,6 +17,7 @@ public abstract class VictoryCrossbowMixin {
     @Inject(method="shoot(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/projectile/ProjectileEntity;F)V",at=@At("HEAD"),cancellable=true)
     private void cataclysm$shootCelebration(LivingEntity target,ItemStack bow,ProjectileEntity projectile,float spread,CallbackInfo ci){
         PillagerEntity self=(PillagerEntity)(Object)this;
+        if(parzival.cataclysm.character.type.illager.raid.BeastTamerVolley.shoot(self,target,projectile)){ci.cancel();return;}
         parzival.cataclysm.character.type.illager.raid.RaidFireSupport.projectile(self,projectile);
         if(parzival.cataclysm.character.type.illager.raid.RaidFireSupport.active(self)&&bow.hasNbt()&&bow.getNbt().contains("RaidVolleyAim")){
             var n=bow.getSubNbt("RaidVolleyAim");var aim=new net.minecraft.util.math.Vec3d(n.getDouble("X"),n.getDouble("Y"),n.getDouble("Z"));

@@ -38,7 +38,14 @@ public final class RaidOrders {
         var c=state.campaigns.stream().filter(v->v.raidId==raid.getRaidId()&&v.dimension.equals(RtsEngine.dimension(world))).findFirst().orElseGet(()->{
             var v=new RtsState.Campaign();v.raidId=raid.getRaidId();v.dimension=RtsEngine.dimension(world);v.center=raid.getCenter();v.radius=32;state.campaigns.add(v);return v;
         });
-        c.retreat=true;c.stopped=true;RaidAftermath.begin(world,c,raid);state.markDirty();
+        if(!c.retreat)parzival.cataclysm.character.type.illager.rts.RtsSounds.emit(world,raid.getCenter(),
+                parzival.cataclysm.character.type.illager.rts.RtsSounds.Cue.RETREAT);
+        c.retreat=true;c.stopped=true;
+        RaidAftermath.begin(world,c,raid);
+        StoppedRaids.get(world).add(raid.getRaidId());
+        ((RaidManagerAccessor)world.getRaidManager()).cataclysm$getRaids().remove(raid.getRaidId());
+        world.getRaidManager().markDirty();
+        state.markDirty();
     }
     /** Test each formation slot for terrain and occupied space instead of stacking a whole wave. */
     public static BlockPos spread(ServerWorld world,BlockPos ground,int index){

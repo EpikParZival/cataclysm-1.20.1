@@ -54,10 +54,17 @@ public final class SettlementLifeGameTest implements FabricGameTest {
     public void realMerchantPaymentAndPersistentStock(TestContext c){
         var w=c.getWorld();var old=RtsState.get(w.getServer());var state=new RtsState();set(w,state);
         var p=c.getAbsolutePos(new BlockPos(0,160,2050));SeekRaidGameTest.floor(w,p.down(),20);var a=area(w,state,p);
-        var mob=RtsActors.spawnResident(w,p.down(),a.id,50);var player=SeekRaidGameTest.player(w,UUID.randomUUID(),"Customer",p.east());
-        var restored=EntityType.PILLAGER.create(w);
         var station=p.north();w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());
-        c.runAtTick(10,()->{try{
+        // This arena is outside the template. Wait for navigation and the real job-site POI
+        // before spawning the resident, so it cannot cache a failed search during chunk load.
+        c.createTimedTaskRunner().createAndAdd(()->c.assertTrue(w.shouldTickEntity(p)
+                && w.getPointOfInterestStorage().hasTypeAt(net.minecraft.world.poi.PointOfInterestTypes.FARMER,station),
+                "Waiting for the trading arena and composter"))
+        .createAndAddReported(()->{
+            var mob=RtsActors.spawnResident(w,p.down(),a.id,50);mob.setOnGround(true);
+            var player=SeekRaidGameTest.player(w,UUID.randomUUID(),"Customer",p.east());
+            var restored=EntityType.PILLAGER.create(w);
+            try{
             RtsJobs.tick(mob);
             c.assertTrue(RtsTrades.data(mob).job==RtsJobs.Job.FARMER,"Nearby composter must grant Farmer before trading");
             var result=UseEntityCallback.EVENT.invoker().interact(player,w,Hand.MAIN_HAND,mob,null);

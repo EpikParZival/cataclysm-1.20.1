@@ -39,6 +39,11 @@ public final class IllagerCharacter {
         parzival.cataclysm.character.type.illager.rts.RtsEngine.register();
         parzival.cataclysm.character.type.illager.raid.SeekHornRaid.register();
         parzival.cataclysm.character.type.illager.ability.RavagerRiding.register();
+        parzival.cataclysm.character.type.illager.raid.BeastTamer.register();
+        parzival.cataclysm.character.type.illager.raid.Duskbinder.init();
+        parzival.cataclysm.character.type.illager.raid.WardTotemEntity.register();
+        parzival.cataclysm.character.type.illager.raid.RaidCaptains.register();
+        parzival.cataclysm.character.type.illager.raid.IllusionerCaptain.register();
         PillagerAura.register(IllagerCharacter::isProtected);
         PillagerPlusGlintTicking.register(IllagerCharacter::isAuraOwner);
     }

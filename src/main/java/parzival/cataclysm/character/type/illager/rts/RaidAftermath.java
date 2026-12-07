@@ -18,19 +18,27 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import net.minecraft.village.raid.Raid;
-import net.minecraft.world.Heightmap;
 import parzival.cataclysm.character.type.illager.raid.SeekHornRaid;
+import parzival.cataclysm.character.type.illager.raid.RoyalGuards;
 
 /** A persisted, non-hostile victory procession belonging only to commanded raids. */
 public final class RaidAftermath {
     public static final String TAG="cataclysm_victory_procession";
+    private static final double RETREAT_RUN = 1.2;
     private static final String SHOOTER="cataclysm_victory_fireworks";
     public static final int CELEBRATION=200, TIMEOUT=4800;
     private RaidAftermath(){}
-    public static boolean active(Entity entity){return entity.getCommandTags().contains(TAG);}
+    public static boolean active(Entity entity){return entity.getCommandTags().contains(TAG)||RoyalGuards.isDeparting(entity);}
     public static RtsState.Campaign campaign(Entity entity){
         if(!(entity.getWorld() instanceof ServerWorld world))return null;
         return RtsState.get(world.getServer()).campaigns.stream().filter(c->c.processionStarted&&c.dimension.equals(RtsEngine.dimension(world))&&c.procession.contains(entity.getUuid())).findFirst().orElse(null);
+    }
+    public static boolean canResumeRetreat(ServerWorld world,Entity entity){
+        if(!(entity instanceof RaiderEntity))return false;
+        String dimension=RtsEngine.dimension(world);
+        return RtsState.get(world.getServer()).campaigns.stream().anyMatch(c->c.retreat&&c.processionStarted
+                &&c.aftermathTicks<TIMEOUT&&c.dimension.equals(dimension)
+                &&parzival.cataclysm.character.type.illager.raid.StoppedRaids.belongsTo(entity,c.raidId));
     }
     public static void register(){
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
@@ -40,9 +48,12 @@ public final class RaidAftermath {
             }}
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity,world)->{
+            if(RoyalGuards.isDeparting(entity))return;
             if(entity instanceof RaiderEntity mob&&!active(mob)){
                 for(var c:RtsState.get(world.getServer()).campaigns)if(c.processionStarted&&c.dimension.equals(RtsEngine.dimension(world))&&parzival.cataclysm.character.type.illager.raid.StoppedRaids.belongsTo(mob,c.raidId)){
-                    if(c.aftermathTicks>=TIMEOUT)mob.discard();else enlist(c,mob);break;
+                    if(c.aftermathTicks>=TIMEOUT)mob.discard();
+                    else {enlist(c,mob);RtsState.get(world.getServer()).markDirty();}
+                    break;
                 }
             }
             if(active(entity)){var c=campaign(entity);if(c==null||c.aftermathTicks>=TIMEOUT)entity.discard();}
@@ -59,14 +70,18 @@ public final class RaidAftermath {
         for(Entity e:world.iterateEntities())if(e instanceof RaiderEntity mob&&parzival.cataclysm.character.type.illager.raid.StoppedRaids.belongsTo(mob,c.raidId))members.add(mob);
         for(var mob:members){
             if(!mob.isAlive())continue;
-            raid.removeFromWave(mob,false);enlist(c,mob);
+            raid.removeFromWave(mob,false);
+            parzival.cataclysm.character.type.illager.raid.StoppedRaids.bind(mob,c.raidId);
+            enlist(c,mob);
             if(!c.retreat&&mob instanceof PillagerEntity&&mob.getMainHandStack().isOf(Items.CROSSBOW)&&shooters++%3==0)mob.addCommandTag(SHOOTER);
         }
         raid.invalidate();world.getRaidManager().markDirty();
         var leftovers=new ArrayList<Entity>();
         for(Entity e:world.iterateEntities())if(e instanceof VexEntity vex&&vex.getOwner()!=null&&c.procession.contains(vex.getOwner().getUuid())
                 ||e instanceof net.minecraft.entity.projectile.ProjectileEntity projectile&&projectile.getOwner()!=null&&c.procession.contains(projectile.getOwner().getUuid())
-                ||((e instanceof TntEntity&&SeekHornRaid.isRaidTnt(e)||parzival.cataclysm.character.type.illager.raid.RaidFireProjectiles.tagged(e))&&RtsVillageRewards.raidId(e)==c.raidId))leftovers.add(e);
+                ||e instanceof TntEntity tnt&&tnt.getOwner()!=null&&c.procession.contains(tnt.getOwner().getUuid())
+                ||(e instanceof VexEntity||e instanceof TntEntity||e instanceof net.minecraft.entity.projectile.ProjectileEntity)
+                &&parzival.cataclysm.character.type.illager.raid.StoppedRaids.belongsTo(e,c.raidId))leftovers.add(e);
         leftovers.forEach(Entity::discard);
         if(!c.retreat)for(int dx:new int[]{0,-2,2}){
             BlockPos feet=RtsActors.standingPosition(world,c.center.add(dx,-1,0));
@@ -89,7 +104,8 @@ public final class RaidAftermath {
         mob.removeScoreboardTag(SeekHornRaid.BOMBER_TAG);mob.removeScoreboardTag(SeekHornRaid.FIRESTARTER_TAG);
         mob.removeScoreboardTag(parzival.cataclysm.character.type.illager.raid.RaidFireSupport.TAG);
         mob.removeScoreboardTag(parzival.cataclysm.character.type.illager.raid.RaidOrders.DEFENSIVE);
-        mob.setRaid(null);mob.setTarget(null);mob.setAttacking(false);mob.setAbleToJoinRaid(false);mob.setPersistent();
+        mob.setRaid(null);mob.setTarget(null);mob.setAttacking(false);mob.clearActiveItem();
+        if(mob instanceof PillagerEntity pillager)pillager.setCharging(false);mob.setAbleToJoinRaid(false);mob.setPersistent();
         c.procession.add(mob.getUuid());
     }
     public static void tick(MinecraftServer server,RtsState.Campaign c){
@@ -122,7 +138,7 @@ public final class RaidAftermath {
             for(var id:c.livestock)if(world.getEntity(id) instanceof AnimalEntity a&&!(a.getHoldingEntity() instanceof net.minecraft.entity.player.PlayerEntity)&&a.getPos().subtract(c.center.toCenterPos()).horizontalLengthSquared()>324)gathered=false;
             if(gathered){c.stage=3;c.stageTicks=0;}
         }
-        boolean outside=c.stage==3&&c.stageTicks>=100&&!mobs.isEmpty()&&mobs.size()==c.procession.size()
+        boolean outside=!c.retreat&&c.stage==3&&c.stageTicks>=100&&!mobs.isEmpty()&&mobs.size()==c.procession.size()
                 &&mobs.stream().allMatch(m->m.getPos().subtract(c.center.toCenterPos()).horizontalLengthSquared()>Math.pow(c.radius+24,2));
         if(outside)for(var id:c.livestock){
             var entity=world.getEntity(id);
@@ -130,7 +146,7 @@ public final class RaidAftermath {
                 if(!(a.getHoldingEntity() instanceof RaiderEntity carrier&&c.procession.contains(carrier.getUuid()))||a.getPos().subtract(c.center.toCenterPos()).horizontalLengthSquared()<=Math.pow(c.radius+20,2))outside=false;
             }else if(entity==null)outside=false;
         }
-        if(outside||c.aftermathTicks>=TIMEOUT){for(var mob:mobs)leave(world,c,mob);c.aftermathTicks=TIMEOUT;}
+        if(outside||(c.retreat&&c.procession.isEmpty())||c.aftermathTicks>=TIMEOUT){for(var mob:mobs)leave(world,c,mob);c.aftermathTicks=TIMEOUT;}
         RtsState.get(server).markDirty();
     }
     private static void leave(ServerWorld world,RtsState.Campaign c,RaiderEntity mob){
@@ -140,15 +156,33 @@ public final class RaidAftermath {
     public static boolean livestock(AnimalEntity animal){
         return animal.isAlive()&&!animal.isLeashed()&&!animal.hasPassengers();
     }
+    public static void tryRetreatStep(ServerWorld world,RaiderEntity mob,Vec3d outward){
+        Vec3d direction=outward.normalize();
+        for(int angle:new int[]{0,35,-35,70,-70,105,-105,150,-150}){
+            Vec3d heading=direction.rotateY((float)Math.toRadians(angle));
+            for(int distance:new int[]{12,6}){
+                var ground=BlockPos.ofFloored(mob.getPos().add(heading.multiply(distance))).down();
+                var feet=RtsActors.standingPosition(world,ground);
+                if(feet==null)continue;
+                var path=mob.getNavigation().findPathTo(feet,0);
+                if(path!=null&&path.reachesTarget()&&mob.getNavigation().startMovingAlong(path,RETREAT_RUN)){
+                    mob.setSprinting(true);
+                    return;
+                }
+            }
+        }
+    }
     public static final class Procession extends Goal {
         private final RaiderEntity mob;private int aimTicks,nextShot;private int ticks;private AnimalEntity animal;private boolean searched;private RtsState.Campaign c;
+        private Vec3d retreatStart;
         public Procession(RaiderEntity mob){this.mob=mob;setControls(EnumSet.of(Control.MOVE,Control.LOOK,Control.JUMP));}
-        @Override public boolean canStart(){c=campaign(mob);return active(mob)&&c!=null;}
+        @Override public boolean canStart(){if(!mob.getCommandTags().contains(TAG))return false;c=campaign(mob);return c!=null;}
         @Override public boolean shouldContinue(){return canStart();}
         @Override public boolean shouldRunEveryTick(){return true;}
-        @Override public void start(){ticks=0;mob.setTarget(null);mob.getNavigation().stop();}
+        @Override public void start(){ticks=0;mob.setTarget(null);mob.getNavigation().stop();retreatStart=mob.getPos();}
         @Override public void tick(){
             mob.setTarget(null);mob.setAttacking(false);ticks++;
+            if(c.retreat){runAway((ServerWorld)mob.getWorld());return;}
             if(c.stage==0){mob.getNavigation().stop();if(mob instanceof PillagerEntity pillager&&mob.getCommandTags().contains(SHOOTER))celebrate(pillager);return;}
             finishCharging();
             var world=(ServerWorld)mob.getWorld();
@@ -178,7 +212,23 @@ public final class RaidAftermath {
             }
             Vec3d step=destination.subtract(mob.getPos()).multiply(1,0,1);if(step.lengthSquared()>144)step=step.normalize().multiply(12);
             BlockPos target=RtsActors.standingPosition(world,BlockPos.ofFloored(mob.getPos().add(step)).down());
-            if(target!=null)mob.getNavigation().startMovingTo(target.getX()+0.5,target.getY(),target.getZ()+0.5,c.retreat?0.9:0.65);
+            if(target!=null)mob.getNavigation().startMovingTo(target.getX()+0.5,target.getY(),target.getZ()+0.5,0.65);
+        }
+        private void runAway(ServerWorld world){
+            Vec3d outward=mob.getPos().subtract(c.center.toCenterPos()).multiply(1,0,1);
+            double distanceRun=mob.getPos().subtract(retreatStart).horizontalLengthSquared();
+            if(ticks>=60&&distanceRun>=14*14&&(outward.horizontalLengthSquared()>=Math.pow(c.radius+8,2)||distanceRun>=32*32)){
+                c.procession.remove(mob.getUuid());
+                RtsState.get(world.getServer()).markDirty();
+                mob.discard();
+                return;
+            }
+            if(ticks%12!=1||!mob.getNavigation().isIdle())return;
+            if(outward.horizontalLengthSquared()<4){
+                double angle=(mob.getUuid().getLeastSignificantBits()&255)*Math.PI/128;
+                outward=new Vec3d(Math.cos(angle),0,Math.sin(angle));
+            }
+            tryRetreatStep(world,mob,outward);
         }
         private void celebrate(PillagerEntity pillager){
             ItemStack crossbow=mob.getMainHandStack();
@@ -216,6 +266,6 @@ public final class RaidAftermath {
                 CrossbowItem.setCharged(crossbow,false);crossbow.getOrCreateNbt().remove("ChargedProjectiles");
             }
         }
-        @Override public void stop(){finishCharging();mob.getNavigation().stop();}
+        @Override public void stop(){finishCharging();if(c!=null&&c.retreat)mob.setSprinting(false);mob.getNavigation().stop();}
     }
 }
