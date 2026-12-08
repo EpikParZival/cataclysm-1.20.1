@@ -74,7 +74,7 @@ public final class PowerStyles {
     /** The book key of {@code entity}'s character, if their build gives a style of its own; else null. Server side. */
     @Nullable
     public static String character(LivingEntity entity) {
-        String key = CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null);
+        String key = parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity).orElse(null);
         if (key == null) return null;
         CharacterBuild build = CharacterBuilds.get(key).orElse(null);
         return build != null && build.style() != null ? key : null;
@@ -101,6 +101,6 @@ public final class PowerStyles {
 
     @Nullable
     private static CharacterBuild build(LivingEntity entity) {
-        return CharacterSelectionManager.getActiveBookKey(entity.getUuid()).flatMap(CharacterBuilds::get).orElse(null);
+        return parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity).flatMap(CharacterBuilds::get).orElse(null);
     }
 }

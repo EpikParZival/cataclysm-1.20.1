@@ -246,7 +246,7 @@ final class StarfallDomainSurface {
     void drawPortal(Matrix4f view, Matrix4f projection, Vec3d eye, float radius, double dx, double dz) {
         if (radius < .05) return;
         translated.set(view).translate((float) (origin.x - eye.x), (float) (origin.y - eye.y), (float) (origin.z - eye.z));
-        StarfallDomainMaterial.radius(radius, (float)dx, (float)dz);
+        StarfallDomainMaterial.radius(radius, (float)dx, (float)dz, origin.x, origin.z);
         double far = radius + Math.hypot(dx,dz);
         for (int i = 0; i < bands.length && i * BAND_WIDTH <= far; i++) {
             Band band = bands[i];
@@ -361,10 +361,9 @@ final class StarfallDomainSurface {
                 int a = i - stride;
                 double ax = right.x * RIM_X[a], ay = RIM_Z[a], az = right.z * RIM_X[a];
                 double bx = right.x * RIM_X[i], by = RIM_Z[i], bz = right.z * RIM_X[i];
-                g.vertex(at.x + ax * inner, at.y + ay * inner, at.z + az * inner, color, opacity);
-                g.vertex(at.x + bx * inner, at.y + by * inner, at.z + bz * inner, color, opacity);
-                g.vertex(at.x + bx * outer, at.y + by * outer, at.z + bz * outer, color, opacity);
-                g.vertex(at.x + ax * outer, at.y + ay * outer, at.z + az * outer, color, opacity);
+                // In pixels (2026-12-08), along the middle of the ring.
+                g.line(at.x + ax * r, at.y + ay * r, at.z + az * r, at.x + bx * r, at.y + by * r, at.z + bz * r,
+                        outer - inner, color, opacity);
             }
         }
         Vec3d mote = diskPoint(at, right, rotation, .64);

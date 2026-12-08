@@ -30,7 +30,15 @@ public final class CharacterBuilds {
         return Collections.unmodifiableMap(BUILDS);
     }
 
+    /** {@code bookKey}'s build, by either spelling of the key. */
     public static Optional<CharacterBuild> get(String bookKey) {
-        return Optional.ofNullable(BUILDS.get(bookKey));
+        if (bookKey == null) return Optional.empty();
+        CharacterBuild build = BUILDS.get(bookKey);
+        if (build == null) {
+            for (Map.Entry<String, CharacterBuild> entry : BUILDS.entrySet()) {
+                if (entry.getKey().equalsIgnoreCase(bookKey)) return Optional.of(entry.getValue());
+            }
+        }
+        return Optional.ofNullable(build);
     }
 }

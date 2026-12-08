@@ -23,8 +23,8 @@ import parzival.cataclysm.character.build.power.illagerrts.raid.WardFractureTimi
 /**
  * Beams on the Duskbinder's ward: each has its own contact point, and pressure on the shell belongs to one ward
  * opening; {@code REQUIRED} together crack it open. A player's beam reaching the ward starts on it
- * ({@link #start(Sorcery.Clash, LivingEntity, Vec3d, Vec3d)}, 2026-12-08: the captains answer beams, not stun blasts);
- * a stun blast does only with {@code stunBlastsClash} on, as it did before.
+ * ({@link #start(Sorcery.Clash, LivingEntity, Vec3d, Vec3d)}, 2026-12-08: the captains answer beams, not stun blasts:
+ * "Make it beams only").
  */
 public final class DuskWardClash {
     private DuskWardClash(){}
@@ -80,30 +80,6 @@ public final class DuskWardClash {
         }
         Sorcery.endClash(beam);
         begin(w,p,session,hit.hit());
-        return true;
-    }
-
-    /** A player's stun blast reaching the ward: a channel on it, only with {@code stunBlastsClash} on. */
-    static boolean start(EnergyBoltEntity shot){
-        if(!Sorcery.config().stunBlastsClash)return false;
-        if(shot.kind()!=EnergyBoltEntity.KIND_STUN||shot.isRemoved()||shot.paired()
-                ||!(shot.getOwner() instanceof ServerPlayerEntity p)||!(shot.getWorld() instanceof ServerWorld w)
-                ||p.isSpectator()||!p.isAlive()||p.getWorld()!=w)return false;
-        Vec3d from=shot.getPos(),to=from.add(shot.getVelocity());
-        var hit=Duskbinder.wardBeamContact(w,from,to);
-        if(hit==null||SeekHornRaid.isProtected(p)||p.isTeammate(hit.caster())||Sorcery.handOf(p).squaredDistanceTo(hit.hit())>48*48
-                ||!clear(w,p,from,hit.hit())||!clear(w,p,Sorcery.handOf(p),hit.hit()))return false;
-        var surface=parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses.firstContact(w,from,to);
-        if(surface!=null && surface.crown()!=null && surface.point().squaredDistanceTo(from)<=hit.hit().squaredDistanceTo(from))return false;
-        var state=Sorcery.CASTERS.get(p.getUuid());
-        if(state==null||!Sorcery.free(p,state))return false;
-        var session=sessions.get(hit.caster());
-        if(session!=null&&(session.preview||session.opening!=hit.opening()||session.beams.containsKey(p.getUuid())))return false;
-        if(session==null){
-            session=new Session(hit,false);
-            sessions.put(hit.caster(),session);
-        }
-        begin(w,p,session,hit.hit());shot.discard();
         return true;
     }
 

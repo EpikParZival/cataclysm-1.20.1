@@ -336,21 +336,37 @@ public final class CharacterSpellBookAssigner {
                 + borrowed + ".").formatted(net.minecraft.util.Formatting.GRAY), false);
     }
 
+    /** Whether {@code player} is {@code bookKey}'s character: wears its book ({@link #characterOf}). */
     public static boolean hasEquippedAssignedBook(ServerPlayerEntity player, String bookKey) {
-        if (IllagerCharacter.BOOK_KEY.equalsIgnoreCase(bookKey)) return IllagerBook.isWearing(player);
-        // Nobody is their character in a dream: no powers, abilities or disabilities.
-        if (Dreamscape.isDreaming(player)) {
-            return false;
-        }
+        return bookKey != null && characterOf(player).filter(bookKey::equalsIgnoreCase).isPresent();
+    }
 
-        Optional<Item> maybeBookItem = resolveSpellBookItem(bookKey);
-        if (maybeBookItem.isEmpty()) {
-            return false;
-        }
+    /**
+     * The character {@code entity} is: the one whose book they wear (2026-12-08: "All characters should follow the
+     * book. The commands just apply the book."). The Illager's portable book, or a character's stamped book, whoever it
+     * was stamped for; empty with none on, for anything that is not a player, and in a dream (nobody is their character
+     * there: no powers, abilities or disabilities). {@code /character} only puts a book on ({@link #switchActiveCharacter},
+     * kept on by {@link #ensureAssignedBook}); every power, perk, domain, style and colour reads this. Server side.
+     * The selection ({@link CharacterSelectionManager}) is who a player is shown as: their name, face and look.
+     */
+    public static Optional<String> characterOf(@org.jetbrains.annotations.Nullable Entity entity) {
+        if (!(entity instanceof ServerPlayerEntity player) || Dreamscape.isDreaming(player)) return Optional.empty();
+        if (IllagerBook.isWearing(player)) return Optional.of(canonical(IllagerCharacter.BOOK_KEY));
+        return findSpellBookSlot(player).flatMap(slot -> stampedCharacter(slot.getStack()));
+    }
 
-        return findSpellBookSlot(player)
-                .map(slot -> isAssignedBookStack(player, slot.getStack(), maybeBookItem.get(), bookKey))
-                .orElse(false);
+    /** The character a stamped book is, if it is that character's own book item; in the registry's spelling. */
+    private static Optional<String> stampedCharacter(ItemStack stack) {
+        if (stack.isEmpty() || IllagerBook.isBook(stack)) return Optional.empty();
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.getBoolean(ASSIGNED_TAG)) return Optional.empty();
+        String key = nbt.getString(BOOK_KEY_TAG);
+        if (key.isEmpty()) return Optional.empty();
+        return resolveSpellBookItem(key).filter(item -> item == stack.getItem()).map(item -> canonical(key));
+    }
+
+    private static String canonical(String key) {
+        return CharacterSpellBookRegistry.resolveAnyKey(key).orElse(key);
     }
 
     private static void queueAssignment(ServerPlayerEntity player) {
@@ -396,21 +412,14 @@ public final class CharacterSpellBookAssigner {
             return ActionResult.PASS;
         }
 
-        if (IllagerBook.isWearing(serverPlayer)) {
-            IllagerCharacter.onUseEntity(serverPlayer, entity);
-            return ActionResult.PASS;
-        }
-        Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(serverPlayer.getUuid());
+        // The book they wear decides who they are; a selection only keeps its book on.
+        if (CharacterSelectionManager.getActiveBookKey(serverPlayer.getUuid()).isPresent()) ensureAssignedBook(serverPlayer);
+        Optional<String> maybeBookKey = characterOf(serverPlayer);
         if (maybeBookKey.isEmpty()) {
             return ActionResult.PASS;
         }
 
         String bookKey = maybeBookKey.get();
-        ensureAssignedBook(serverPlayer);
-
-        if (!hasEquippedAssignedBook(serverPlayer, bookKey)) {
-            return ActionResult.PASS;
-        }
 
         // Case-insensitive so BOOK_KEY constants may be capitalised for display
         // (e.g. "Grand") without breaking dispatch — a switch can't fold case labels.
@@ -428,21 +437,14 @@ public final class CharacterSpellBookAssigner {
     }
 
     private static void tickCharacterAbilities(ServerPlayerEntity player) {
-        if (IllagerBook.isWearing(player)) {
-            IllagerCharacter.tick(player);
-            return;
-        }
-        Optional<String> maybeBookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid());
+        // The book they wear decides who they are (2026-12-08); a selection only keeps its book on.
+        if (CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent()) ensureAssignedBook(player);
+        Optional<String> maybeBookKey = characterOf(player);
         if (maybeBookKey.isEmpty()) {
             return;
         }
 
         String bookKey = maybeBookKey.get();
-        ensureAssignedBook(player);
-
-        if (!hasEquippedAssignedBook(player, bookKey)) {
-            return;
-        }
 
         // Case-insensitive (see onUseEntity dispatch) so a capitalised BOOK_KEY works.
         if (bookKey.equalsIgnoreCase(ParzivalCharacter.BOOK_KEY)) ParzivalCharacter.tick(player);

@@ -80,6 +80,7 @@ public final class StarfallLastStandVisuals {
                 if(old!=null)remove(id);
                 var fresh=new Cast(center,start);
                 casts.put(id,fresh);
+                if(age<=3)StarfallMoments.lastStandBegins(center);// Sorcery's strokes (2026-12-08)
                 StarfallFinaleAudio.start(center,()->casts.get(id)==fresh ? (int)age(id,world,0) : -1);
             });
         });
@@ -90,7 +91,9 @@ public final class StarfallLastStandVisuals {
                 if(client.getNetworkHandler()!=handler||activeWorld!=client.world||cast==null||slot<0||slot>=PORTALS||shotAge<=cast.fired[slot])return;
                 cast.hits[slot]=aim;
                 cast.fired[slot]=shotAge;
-                if(((shotAge-BARRAGE)/2)%4==0)StarfallFinaleAudio.shot(cast.mouths[slot],slot);
+                boolean loud=((shotAge-BARRAGE)/2)%4==0;
+                if(loud)StarfallFinaleAudio.shot(cast.mouths[slot],slot);
+                StarfallMoments.lastStandShot(cast.mouths[slot],aim,loud);
             });
         });
         // A spectator can see the sky column beyond vanilla entity tracking distance. Keep
@@ -166,7 +169,7 @@ public final class StarfallLastStandVisuals {
             }
         }finally{
             if(view!=null){
-                VertexBuffer.unbind();DOMAIN_DEPTH.endDrawing();
+                VertexBuffer.unbind();DOMAIN_DEPTH.endDrawing();StarfallDomainMaterial.unbind();
                 RenderSystem.setShaderTexture(0,texture);if(shader!=null)RenderSystem.setShader(()->shader);
             }
         }
@@ -376,11 +379,11 @@ public final class StarfallLastStandVisuals {
     }
     private static void rim(Geometry g,Vec3d at,double r,double width,int rgb,float opacity){
         int alpha=(int)(255*opacity);
+        // In tiles on the ground (2026-12-08: "pixelate it, also with the floor").
         for(int i=1;i<=CIRCLE;i++){
-            g.vertex(at.x+X[i-1]*r,at.y,at.z+Z[i-1]*r,rgb,alpha);
-            g.vertex(at.x+X[i]*r,at.y,at.z+Z[i]*r,rgb,alpha);
-            g.vertex(at.x+X[i]*(r-width),at.y,at.z+Z[i]*(r-width),rgb,alpha);
-            g.vertex(at.x+X[i-1]*(r-width),at.y,at.z+Z[i-1]*(r-width),rgb,alpha);
+            double nx=(X[i-1]+X[i])*.5,nz=(Z[i-1]+Z[i])*.5,n=Math.sqrt(nx*nx+nz*nz);
+            if(n<1e-6)continue;
+            g.tiles(at.x+X[i-1]*r,at.y,at.z+Z[i-1]*r,at.x+X[i]*r,at.y,at.z+Z[i]*r,nx/n,nz/n,-width,0,-width,0,rgb,alpha);
         }
     }
     private static void column(Geometry g,Vec3d top,Vec3d bottom,double r,int rgb,float alpha,

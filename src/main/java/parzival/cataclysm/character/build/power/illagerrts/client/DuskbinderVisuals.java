@@ -50,6 +50,7 @@ public final class DuskbinderVisuals {
             int id=buf.readVarInt();client.execute(()->{
                 sync(client.world);if(world==null||kind>Duskbinder.TAKEOVER)return;
                 long now=world.getTime();
+                DuskbinderMoments.play(kind,a,b);// Sorcery's strokes over the ribbons (2026-12-08)
                 if(kind==Duskbinder.SINK){sinking.put(id,now);return;}
                 if(kind==Duskbinder.AURA)events.removeIf(f->f.kind==kind&&f.id==id);
                 if(events.size()>=64 && kind!=Duskbinder.AURA){

@@ -7,7 +7,9 @@ import net.minecraft.util.math.Vec3d;
  * that it fits the style for the current powers, cause what the illagers can do is mostly based off of the Sorcery
  * system"): the raid captains' bolts, bursts and wards. Each is drawn by {@link SorceryVisuals} with Sorcery's own,
  * in the colours given: a flash of light, a ring thrown off, a wave rolling out, a jagged strike, and the bits, the
- * pixels of light with a streak behind them that every Sorcery spark is.
+ * pixels of light with a streak behind them that every Sorcery spark is. And the bigger ones (2026-12-08: "U can take
+ * all visuals further make it awsome"): a column of light, a sigil, a burst flung out in a ball, a slam on the ground,
+ * a firework, and the rings of a stun.
  */
 public final class SorceryStrokes {
 
@@ -36,7 +38,42 @@ public final class SorceryStrokes {
 
     /** Jagged bolts of lightning from {@code from} to {@code to}, a moment long. */
     public static void strike(Vec3d from, Vec3d to, int colour) {
-        SorceryVisuals.strike(from, to, colour, SorceryClient.ticks);
+        strike(from, to, colour, 0);
+    }
+
+    /** {@link #strike(Vec3d, Vec3d, int)}, {@code delay} ticks from now. */
+    public static void strike(Vec3d from, Vec3d to, int colour, int delay) {
+        SorceryVisuals.strike(from, to, colour, SorceryClient.ticks + delay);
+    }
+
+    /** A column of light shooting up from {@code at}, some thirty blocks, {@code delay} ticks from now. */
+    public static void pillar(Vec3d at, int colour, int delay) {
+        SorceryVisuals.pillar(at, colour, SorceryClient.ticks + delay);
+    }
+
+    /** A sigil drawn at {@code at}, facing {@code normal}, {@code size} across, its bits spinning off it. */
+    public static void sigil(Vec3d at, Vec3d normal, int colour, int colour2, float size) {
+        SorceryVisuals.sigil(at, normal, colour, colour2, size);
+    }
+
+    /** A burst flung out from {@code centre} in a ball, a wave on the ground and one facing the view, out to {@code reach}. */
+    public static void burstOut(Vec3d centre, float reach, int colour, int colour2) {
+        SorceryVisuals.burstOut(centre, reach, colour, colour2);
+    }
+
+    /** A slam on the ground at {@code feet}: waves, a flash, bits and the ground itself thrown up, out to {@code reach}. */
+    public static void slam(Vec3d feet, float reach, int fallen, int colour, int colour2) {
+        SorceryVisuals.smashLand(net.minecraft.client.MinecraftClient.getInstance(), feet, reach, fallen, colour, colour2);
+    }
+
+    /** A firework of light at {@code at}, {@code size} from 0 to 1, in {@code colours} (up to four). */
+    public static void firework(Vec3d at, float size, int... colours) {
+        SorceryVisuals.fireworkShow(at, size, colours);
+    }
+
+    /** Sorcery's stun on {@code entity}: a flash, bits, and the rings round them for {@code ticks}. */
+    public static void stunned(net.minecraft.entity.Entity entity, int colour, int colour2, int ticks) {
+        SorceryVisuals.stunned(entity, colour, colour2, ticks);
     }
 
     /** {@code count} bits thrown out from {@code at}, arcing and falling. */

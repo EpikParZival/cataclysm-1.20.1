@@ -80,8 +80,11 @@ public final class IllusionerCaptainVisuals {
     }
 
     private record Burst(Vec3d at, long born, boolean large) {}
-    private static final class Domain {
+    static final class Domain {
         final Vec3d origin;
+        /** The age {@link StarfallMoments} last saw it at (NaN before it has), and whether it saw the recall begin. */
+        double seenAge = Double.NaN;
+        boolean released;
         final StarfallVolley.Bow[] bows = new StarfallVolley.Bow[BOWS];
         StarfallFissureVisuals.Trace[] fissures = StarfallFissureVisuals.EMPTY;
         Vec3d aim;
@@ -204,6 +207,17 @@ public final class IllusionerCaptainVisuals {
                 if (large) {
                     SorceryStrokes.ring(at.add(0, 0.05, 0), UP, CAPTAIN_LIGHT, 2, 3.8F);
                     SorceryStrokes.wave(at.add(0, 0.05, 0), UP, CAPTAIN, 14.0F, (float) BURST_RADIUS);
+                    // The great arrow's landing, further (2026-12-08: "make it awsome"): a burst flung out, a column of
+                    // light, and lightning thrown out along the ground to the edge of its blast.
+                    SorceryStrokes.burstOut(at.add(0, 0.6, 0), (float) BURST_RADIUS, CAPTAIN, CAPTAIN_LIGHT);
+                    SorceryStrokes.pillar(at, CAPTAIN_LIGHT, 0);
+                    for (int i = 0; i < 6; i++) {
+                        double angle = i * Math.PI / 3 + client.world.random.nextDouble() * 0.6;
+                        Vec3d to = at.add(Math.cos(angle) * BURST_RADIUS, 0.1, Math.sin(angle) * BURST_RADIUS);
+                        SorceryStrokes.strike(at.add(0, 0.3, 0), to, i % 2 == 0 ? CAPTAIN : CAPTAIN_LIGHT, i / 2);
+                    }
+                } else {
+                    SorceryStrokes.burst(at.add(0, 0.2, 0), CAPTAIN_LIGHT, 6, 0.16);
                 }
             });
         });
@@ -218,8 +232,11 @@ public final class IllusionerCaptainVisuals {
         });
         ClientTickEvents.END_WORLD_TICK.register(world -> {
             switchWorld(world);
+            Vec3d eye = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
             domains.values().removeIf(domain -> {
                 if (domain.recalledAt<0 && world.getTime()-domain.started>=RELEASE) domain.recall(world.getTime(), RELEASE);
+                // Its great moments in Sorcery's strokes, the last of them on the tick it is gone (2026-12-08).
+                StarfallMoments.tick(world, domain, eye);
                 if (domain.recalledAt<0 || world.getTime()-domain.recalledAt<=DOMAIN_RECALL) return false;
                 domain.surface.close();
                 return true;
@@ -386,6 +403,7 @@ public final class IllusionerCaptainVisuals {
             if (view != null) {
                 VertexBuffer.unbind();
                 DOMAIN_DEPTH.endDrawing();
+                StarfallDomainMaterial.unbind();
                 RenderSystem.setShaderTexture(0, previousTexture);
                 if (previousShader != null) RenderSystem.setShader(() -> previousShader);
             }
@@ -590,19 +608,40 @@ public final class IllusionerCaptainVisuals {
         }
     }
 
-    /** Emit camera-relative coordinates without the Vector4f allocated by VertexConsumer.vertex(matrix, ...). */
+    /**
+     * Emit camera-relative coordinates without the Vector4f allocated by VertexConsumer.vertex(matrix, ...). Lines are
+     * drawn in pixels (2026-12-08: "it should resemble the minecrafty style. Like pixelate it"): squares of light on
+     * the world's grid of sixteenths of a block, two or more across as the line is wide or far, facing the camera; a
+     * line lying flat on the ground in tiles on it instead.
+     */
     static final class Geometry {
         private static final double[] SIN = new double[64], COS = new double[64];
         static { for (int i = 0; i < 64; i++) { SIN[i] = Math.sin(i * Math.PI / 32); COS[i] = Math.cos(i * Math.PI / 32); } }
+        /** One pixel of a block, and the most pixels one line is drawn in. */
+        static final double PX = 1.0 / 16;
+        private static final int MOST = 256;
         private final VertexConsumer buffer;
         private final Matrix4f m;
         private final Vec3d eye;
         private final boolean shaderPack;
         private final Frustum frustum;
+        /** The camera's right and up, in the world, for pixels that face it. */
+        private final double rx, ry, rz, ux, uy, uz;
+        private long lastPixel = Long.MIN_VALUE;
+        /** The last pixel drawn: its centre, size and colour. */
+        private double lastX = Double.NaN, lastY = Double.NaN, lastZ = Double.NaN, lastCell;
+        private int lastRgb;
+        private it.unimi.dsi.fastutil.longs.LongOpenHashSet tiles;
         int bows, greatbows, accents, precharges;
 
         Geometry(VertexConsumer buffer, Matrix4f m, Vec3d eye, boolean shaderPack, Frustum frustum) {
             this.buffer = buffer; this.m = m; this.eye = eye; this.shaderPack = shaderPack; this.frustum = frustum;
+            double r = Math.sqrt(m.m00()*m.m00() + m.m10()*m.m10() + m.m20()*m.m20());
+            double u = Math.sqrt(m.m01()*m.m01() + m.m11()*m.m11() + m.m21()*m.m21());
+            if (r < 1e-6) r = 1;
+            if (u < 1e-6) u = 1;
+            rx = m.m00()/r; ry = m.m10()/r; rz = m.m20()/r;
+            ux = m.m01()/u; uy = m.m11()/u; uz = m.m21()/u;
         }
         Vec3d eye() { return eye; }
         boolean visible(Vec3d p, double radius, double range) {
@@ -627,11 +666,15 @@ public final class IllusionerCaptainVisuals {
         void strip(Vec3d a, Vec3d b, Vec3d n, int rgb, float alpha) {
             strip(a.x,a.y,a.z,b.x,b.y,b.z,n.x,n.y,n.z,rgb,alpha);
         }
+        /** A strip {@code n} to either side of the line from a to b: in tiles if it lies on the ground, else in pixels. */
         void strip(double ax,double ay,double az,double bx,double by,double bz,
                            double nx,double ny,double nz,int rgb,float alpha) {
             int v = (int)(alpha * 255);
-            vertex(ax+nx,ay+ny,az+nz,rgb,v); vertex(ax-nx,ay-ny,az-nz,rgb,v);
-            vertex(bx-nx,by-ny,bz-nz,rgb,v); vertex(bx+nx,by+ny,bz+nz,rgb,v);
+            if (v <= 0) return;
+            double half = Math.sqrt(nx*nx + ny*ny + nz*nz);
+            if (Math.abs(ny) < 1e-9 && half > 1e-9 && Math.abs(by - ay) <= 0.35 * Math.hypot(bx - ax, bz - az) + 0.05) {
+                tiles(ax,ay,az,bx,by,bz,nx/half,nz/half,-half,half,-half,half,rgb,v);
+            } else pixels(ax,ay,az,bx,by,bz,half*2,rgb,v,0,0);
         }
         void glow(Vec3d a, Vec3d b, double width, float alpha) {
             ribbon(a.x,a.y,a.z,b.x,b.y,b.z,width,alpha,true);
@@ -639,16 +682,116 @@ public final class IllusionerCaptainVisuals {
         void filament(Vec3d a, Vec3d b, double width, float alpha) {
             ribbon(a.x,a.y,a.z,b.x,b.y,b.z,width,alpha,false);
         }
+        /** A line {@code width} across in pixels of {@code rgb}. */
+        void line(double ax,double ay,double az,double bx,double by,double bz,double width,int rgb,int a) {
+            if (a > 0) pixels(ax,ay,az,bx,by,bz,width,rgb,a,0,0);
+        }
         private void ribbon(double ax,double ay,double az,double bx,double by,double bz,
                             double width,float alpha,boolean halo) {
-            double dx=bx-ax,dy=by-ay,dz=bz-az, ex=eye.x-ax,ey=eye.y-ay,ez=eye.z-az;
-            double nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex;
-            double l=nx*nx+ny*ny+nz*nz;
-            if (l < 1e-14) return;
-            double k=width/Math.sqrt(l); nx*=k; ny*=k; nz*=k;
-            if (halo) strip(ax,ay,az,bx,by,bz,nx*2.7,ny*2.7,nz*2.7,0x296CFF,alpha*0.41F);
-            strip(ax,ay,az,bx,by,bz,nx,ny,nz,halo ? 0xC6F4FF : 0x9DE4FF,alpha*0.94F);
+            int core = (int)(alpha * 0.94F * 255);
+            if (core <= 0) return;
+            pixels(ax,ay,az,bx,by,bz,width*2,halo ? 0xC6F4FF : 0x9DE4FF,core,halo ? 0x296CFF : 0,(int)(alpha * 0.30F * 255));
         }
+
+        /** The size of a pixel of light at a point: whole pixels of a block, two at least, more for a wide line or a far one. */
+        private double pixel(double width, double x, double y, double z) {
+            double dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+            double size = Math.max(Math.max(2 * PX, width), Math.sqrt(dx*dx + dy*dy + dz*dz) * 0.0045);
+            return Math.ceil(size / PX - 1e-6) * PX;
+        }
+
+        /**
+         * A line in pixels facing the camera: every cell of the grid it passes through, side by side, so a slanting line
+         * is a staircase and not a row of dots; a dimmer one twice as big in every other for a glow.
+         */
+        private void pixels(double ax,double ay,double az,double bx,double by,double bz,double width,
+                            int rgb,int alpha,int halo,int haloAlpha) {
+            double dx = bx - ax, dy = by - ay, dz = bz - az;
+            double cell = pixel(width, (ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
+            double walk = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+            if (walk / cell > MOST) cell = Math.ceil(walk / MOST / PX) * PX;
+            long ix = (long)Math.floor(ax / cell), iy = (long)Math.floor(ay / cell), iz = (long)Math.floor(az / cell);
+            long jx = (long)Math.floor(bx / cell), jy = (long)Math.floor(by / cell), jz = (long)Math.floor(bz / cell);
+            int sx = Long.signum(jx - ix), sy = Long.signum(jy - iy), sz = Long.signum(jz - iz);
+            // How far along the line (0 to 1) it next crosses into the neighbouring cell on each axis, and every how far after.
+            double nextX = sx == 0 ? Double.POSITIVE_INFINITY : ((ix + (sx > 0 ? 1 : 0)) * cell - ax) / dx;
+            double nextY = sy == 0 ? Double.POSITIVE_INFINITY : ((iy + (sy > 0 ? 1 : 0)) * cell - ay) / dy;
+            double nextZ = sz == 0 ? Double.POSITIVE_INFINITY : ((iz + (sz > 0 ? 1 : 0)) * cell - az) / dz;
+            double everyX = sx == 0 ? 0 : cell / Math.abs(dx), everyY = sy == 0 ? 0 : cell / Math.abs(dy),
+                    everyZ = sz == 0 ? 0 : cell / Math.abs(dz);
+            long cells = Math.abs(jx - ix) + Math.abs(jy - iy) + Math.abs(jz - iz);
+            plot(ix, iy, iz, cell, rgb, alpha, halo, haloAlpha);
+            for (long k = 0; k < cells; k++) {
+                if (nextX <= nextY && nextX <= nextZ) { ix += sx; nextX = ix == jx ? Double.POSITIVE_INFINITY : nextX + everyX; }
+                else if (nextY <= nextZ) { iy += sy; nextY = iy == jy ? Double.POSITIVE_INFINITY : nextY + everyY; }
+                else { iz += sz; nextZ = iz == jz ? Double.POSITIVE_INFINITY : nextZ + everyZ; }
+                plot(ix, iy, iz, cell, rgb, alpha, halo, haloAlpha);
+            }
+        }
+
+        /**
+         * One pixel of a line, in its cell of the grid. Where the line runs away from the camera a cell lands on the one
+         * drawn before it; it is left out, so the two don't shine twice as bright where they overlap.
+         */
+        private void plot(long ix, long iy, long iz, double cell, int rgb, int alpha, int halo, int haloAlpha) {
+            long key = (ix * 73856093L) ^ (iy * 19349663L) ^ (iz * 83492791L) ^ ((long)(cell / PX) << 56) ^ rgb;
+            if (key == lastPixel) return;
+            lastPixel = key;
+            double cx = (ix + 0.5) * cell, cy = (iy + 0.5) * cell, cz = (iz + 0.5) * cell;
+            if (cell == lastCell && rgb == lastRgb) {
+                double ox = cx - lastX, oy = cy - lastY, oz = cz - lastZ;
+                double vx = cx - eye.x, vy = cy - eye.y, vz = cz - eye.z;
+                double along = (ox*vx + oy*vy + oz*vz) / (vx*vx + vy*vy + vz*vz + 1e-9);
+                ox -= along * vx; oy -= along * vy; oz -= along * vz;
+                if (ox*ox + oy*oy + oz*oz < cell * cell * 0.25) return;
+            }
+            lastX = cx; lastY = cy; lastZ = cz; lastCell = cell; lastRgb = rgb;
+            if (halo != 0 && haloAlpha > 0 && ((ix + iy + iz) & 1) == 0) square(cx, cy, cz, cell * 1.1, halo, haloAlpha);
+            square(cx, cy, cz, cell * 0.5, rgb, alpha);
+        }
+
+        private void square(double x, double y, double z, double half, int rgb, int a) {
+            double px = (rx + ux) * half, py = (ry + uy) * half, pz = (rz + uz) * half;
+            double qx = (rx - ux) * half, qy = (ry - uy) * half, qz = (rz - uz) * half;
+            vertex(x - px, y - py, z - pz, rgb, a); vertex(x + qx, y + qy, z + qz, rgb, a);
+            vertex(x + px, y + py, z + pz, rgb, a); vertex(x - qx, y - qy, z - qz, rgb, a);
+        }
+
+        /**
+         * A band lying on the ground from a to b in tiles of the grid: across it along {@code (nx, nz)} (of length one)
+         * from {@code leftA} to {@code rightA} at a, from {@code leftB} to {@code rightB} at b. A tile is drawn once,
+         * however many bands cover it.
+         */
+        void tiles(double ax,double ay,double az,double bx,double by,double bz,double nx,double nz,
+                   double leftA,double rightA,double leftB,double rightB,int rgb,int alpha) {
+            if (alpha <= 0) return;
+            double length = Math.hypot(bx - ax, bz - az);
+            double widest = Math.max(Math.abs(rightA - leftA), Math.abs(rightB - leftB));
+            double cell = pixel(0, (ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
+            if (widest / cell > 24) cell = Math.ceil(widest / 24 / PX) * PX;
+            if (length / cell > MOST) cell = Math.ceil(length / MOST / PX) * PX;
+            double step = cell * 0.7;
+            int along = Math.max(1, (int)Math.ceil(length / step));
+            if (tiles == null) tiles = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            double half = cell * 0.5;
+            for (int i = 0; i <= along; i++) {
+                double t = (double) i / along;
+                double x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
+                double left = leftA + (leftB - leftA) * t, right = rightA + (rightB - rightA) * t;
+                int across = Math.max(1, (int)Math.ceil(Math.abs(right - left) / step));
+                for (int j = 0; j <= across; j++) {
+                    double o = left + (right - left) * j / across;
+                    long ix = (long)Math.floor((x + nx*o) / cell), iz = (long)Math.floor((z + nz*o) / cell);
+                    long iy = (long)Math.floor(y * 8);
+                    long key = (ix * 73856093L) ^ (iz * 19349663L) ^ (iy * 83492791L) ^ ((long)(cell / PX) << 52) ^ ((long) rgb << 20);
+                    if (!tiles.add(key)) continue;
+                    double cx = (ix + 0.5) * cell, cz = (iz + 0.5) * cell;
+                    vertex(cx - half, y, cz - half, rgb, alpha); vertex(cx + half, y, cz - half, rgb, alpha);
+                    vertex(cx + half, y, cz + half, rgb, alpha); vertex(cx - half, y, cz + half, rgb, alpha);
+                }
+            }
+        }
+
         void ring(Vec3d c, Vec3d axis, double radius, double width, float alpha) {
             if (alpha < 0.015F) return;
             double distance = Math.sqrt(eye.squaredDistanceTo(c)) + 1;

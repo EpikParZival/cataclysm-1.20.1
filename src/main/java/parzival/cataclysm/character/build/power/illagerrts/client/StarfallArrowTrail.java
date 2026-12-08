@@ -37,10 +37,10 @@ final class StarfallArrowTrail {
             bx=ax;by=ay;bz=az;bw=nw;bd=wave;
         }
     }
+    /** A piece of the trail in pixels (2026-12-08: "pixelate it"), as wide as it was on average. */
     private static void tapered(Geometry g,double ax,double ay,double az,double bx,double by,double bz,
                                 double nx,double ny,double nz,double aw,double bw,int rgb,int a){
-        g.vertex(ax+nx*aw,ay+ny*aw,az+nz*aw,rgb,a);g.vertex(bx+nx*bw,by+ny*bw,bz+nz*bw,rgb,a);
-        g.vertex(bx-nx*bw,by-ny*bw,bz-nz*bw,rgb,a);g.vertex(ax-nx*aw,ay-ny*aw,az-nz*aw,rgb,a);
+        g.line(ax,ay,az,bx,by,bz,aw+bw,rgb,a);
     }
     private StarfallArrowTrail(){}
 }

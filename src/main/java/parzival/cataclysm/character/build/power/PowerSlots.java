@@ -103,7 +103,7 @@ public final class PowerSlots {
 
     /** The colour for this player's power icons, or {@link #NO_COLOUR}: their character's, else a grant's. */
     public static int colourFor(ServerPlayerEntity player) {
-        int colour = CharacterSelectionManager.getActiveBookKey(player.getUuid())
+        int colour = CharacterSpellBookAssigner.characterOf(player)
                 .map(PowerSlots::normalise)
                 .map(COLOURS::get)
                 .orElse(NO_COLOUR);
@@ -183,7 +183,7 @@ public final class PowerSlots {
         CharacterPower granted = granted(player, slot);
         if (granted != null) return Optional.of(granted);
 
-        return CharacterSelectionManager.getActiveBookKey(player.getUuid())
+        return CharacterSpellBookAssigner.characterOf(player)
                 .map(PowerSlots::normalise)
                 .map(BY_BOOK::get)
                 .map(slots -> slots[slot])
@@ -204,7 +204,7 @@ public final class PowerSlots {
         }
         if (!hasBook(player)) return false;
 
-        CharacterPower[] slots = CharacterSelectionManager.getActiveBookKey(player.getUuid())
+        CharacterPower[] slots = CharacterSpellBookAssigner.characterOf(player)
                 .map(PowerSlots::normalise)
                 .map(BY_BOOK::get)
                 .orElse(null);
@@ -235,7 +235,7 @@ public final class PowerSlots {
             if (granted != null && granted.spellId() != null) spells.put(slot, granted.spellId());
         }
 
-        String bookKey = CharacterSelectionManager.getActiveBookKey(player.getUuid())
+        String bookKey = CharacterSpellBookAssigner.characterOf(player)
                 .map(PowerSlots::normalise)
                 .orElse(null);
         if (bookKey == null) return spells;
@@ -263,9 +263,8 @@ public final class PowerSlots {
     }
 
     private static boolean hasBook(ServerPlayerEntity player) {
-        return CharacterSelectionManager.getActiveBookKey(player.getUuid())
-                .map(bookKey -> CharacterSpellBookAssigner.hasEquippedAssignedBook(player, bookKey))
-                .orElse(false);
+        // Whoever wears a character's book has its powers (2026-12-08: "All characters should follow the book").
+        return CharacterSpellBookAssigner.characterOf(player).isPresent();
     }
 
     private static String normalise(String bookKey) {

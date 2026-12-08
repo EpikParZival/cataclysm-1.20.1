@@ -33,7 +33,7 @@ it and leave the original standing.
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
-| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section. 2026-12-08: moved into the build system as one power (`character/build/power/illagerrts`); the captains answer Sorcery's beam, not the stun blast; every sound custom; the effects in Sorcery's look (a first pass); compile-checked, deployed, not played |
+| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section. 2026-12-08: moved into the build system as one power (`character/build/power/illagerrts`); the captains answer Sorcery's beam, not the stun blast; every sound custom; the effects in Sorcery's look; then beams only, every character by its book, the captains' big moments in Sorcery's strokes (looked at in a test client); compile-checked, deployed, not played |
 | Cataclysm Block · Loyalty return · Hurling · Egg Hunt | Built |
 | Bloodspark Rod (Mackenzie) | Built |
 | Scott — the Grand Vampire (Nyctophilia, Undead Aura, Threshold Curse, blood rework, Photoderm Capsules) | Built 2026-09-18. Threshold curse and asking out loud in English are played and working; the Dutch half of the speech pack (2026-09-20) has never been spoken to — see Open |
@@ -44,6 +44,10 @@ it and leave the original standing.
 | Dreamscapes (`dreamscape/`): the framework, and #2 Berlin street with its two moons | Built 2026-10-29 and verified headless on the dev server (the build, the stash round trip, the reset, death, leaving); the sky seen in a dev client, plain and under Complementary Reimagined, with and without Astrocraft; no random ticks or weather in dream worlds; **not yet played** |
 
 ### Open — needs a decision or work
+
+- **Every character by its book: two things to confirm** (2026-12-08, see "Beams only, every character by its book"):
+  wearing someone else's stamped book now gives its character's powers (whose it was stamped for is not checked); and
+  names, faces and looks still follow the selection, not the book.
 
 - **The twentieth round's choices to confirm** (2026-12-06, made while building; see the round): parrying a beam
   into a clash needs no levels (the parrier is only weaker in it for having fewer); a clash, once made, still costs
@@ -1393,7 +1397,7 @@ Each real-world player has a hardcoded UUID mapped to one or more named "charact
 
 A UUID can be registered to **several** characters — `CharacterSpellBookRegistry` maps `UUID → ordered list of book keys`, and registration order matters: the **first** one is that player's default (e.g. the shared Grand/Katya UUID defaults to `grand`). A player with just one character always plays it; a player with several switches with **`/character <type>`**.
 
-- `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book, locks, ability ticks and interactions all follow the active character.
+- `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book and its locks follow the active character. **Since 2026-12-08 the powers follow the book, not the selection** ("All characters should follow the book. The commands just apply the book."): `CharacterSpellBookAssigner.characterOf` is the character whose book is worn, and every power, perk, domain, style and colour reads it; the selection puts that book on, and is still who a player is shown as (see the Illager RTS section, "Beams only, every character by its book").
 - **Persistence:** the choice is saved to `<world>/cataclysm/character_selection.dat` (NBT, same pattern as the egg hunt) on every switch and on server stop, loaded on server start — so it survives logout and restarts. The file is a **sparse override map**: only non-default choices are stored, so a player who never switches always resolves to their default.
 - **`/character`** (no arg) prints the active character and, for multi-character players, the roster. **`/character <type>`** switches; suggestions and validation are scoped to the running player's own list, so no one can select a character that isn't theirs, operators excepted (below). Switching (`switchActiveCharacter`) purges the old bound book, commits the selection, and assigns the new book; the old character's hidden buffs lapse within a few seconds as the ability tick now routes to the new character.
 - **Operators play anyone** (2026-12-07, user's request): an operator (permission level 4, a full operator's: what `/op` gives by default, and the host's in singleplayer with cheats on; raised from 2 the same day, "do level 4 instead") is offered every character by `/character` and can switch into any of them, with or without characters of their own (`CharacterSelectionManager.canPlay(player, …)`, `isOperator`). Such a choice is *borrowed* (`isBorrowed`): it is saved like any other, but kept only while they are an operator. Every second the assigner checks, and a player who is not one any more is put back on their own default, or, with no character of their own, taken off it entirely, and told so (`returnBorrowedCharacter`). A borrowed character never sets its saved look (`CharacterAppearances.capture` skips it): that stays its own account's, so an operator's skin and kit never end up on somebody else's character. Switching into the Illager puts the portable Illager book on, for an operator as for Rafiu9 (see the Illager RTS section), and they keep it after switching away, as Rafiu9's book does.
@@ -1579,15 +1583,16 @@ human for now". Rafiu9 is to be asked what species the Illager is.
   registers the RTS (its sounds, the engine, Seek raids, ravager riding, the Beast Tamer, the Duskbinder, the ward
   totem, the raid captains, the Illusioner Captain, the Pillager Plus aura and glint) and is what the character's
   `tick` and `onUseEntity` call. The Illager's build: base Human, for now; the Illager RTS power. Who has the RTS still
-  follows the worn book (`IllagerBook.isWearing`), as above, not the build.
+  follows the worn book (`IllagerBook.isWearing`), as above, not the build; since the next round every character
+  follows its book ("Beams only, every character by its book", below).
 - **The captains on the beam, not the stun blast** ("those illagers still rely on the pary to activate a beam
   clash"). A player charging a beam (X and Z held) at the Illusioner Captain makes him ready his: he stops, faces them
   and holds Sorcery's charging orb, his charge theirs (`IllusionerCounterClash.readies`). When theirs goes out he
   answers at once: the same two-person clash and seven-second duel as before, from the midpoint of their hands
   (`answer(Clash, …)`). He lets go if they stop. The `beam_clash` event's practice caster charges a beam at him
   instead of throwing a Stun Orb, and he readies and answers it. A beam reaching the Duskbinder's ward starts the ward
-  channel (`DuskWardClash.start(Clash, …)`) as a Stun Orb did. The Stun Orb paths are still there, only with Sorcery's
-  `stunBlastsClash` on (off).
+  channel (`DuskWardClash.start(Clash, …)`) as a Stun Orb did. The Stun Orb paths were taken out in the next round
+  ("Make it beams only", below).
 - **Sounds, a complete custom rework** ("the sounds need a compete custom rework, since codex didnt do that
   properly"): 24 sound events of the Illager's own (`IllagerSounds`, `illager.*`; 32 files in
   `assets/cataclysm/sounds/illager/`, mono, each with a subtitle), synthesised: war drums, a snare, a rising horn call,
@@ -1610,8 +1615,83 @@ human for now". Rafiu9 is to be asked what species the Illager is.
   character selected; about 35 `isChunkLoaded` deprecation warnings; the Illusioner's duel is written for him to win
   after seven seconds, whatever the player does; the ward needs four beams at once (`REQUIRED` 4), and its channel
   follows the player's look, not the beam's lock; `IllusionerCounterClashGameTest` and part of
-  `CaptainBeamIntegrationGameTest` were written for the Stun Orb trigger, not updated, not run.
+  `CaptainBeamIntegrationGameTest` were written for the Stun Orb trigger (updated in the next round, below).
 - Compile-checked (with the GameTests), built and deployed 2026-12-08; not played. No config change.
+
+### Beams only, every character by its book, the looks taken further (2026-12-08, second round)
+
+User's requests: "Could u first run a test on my computer to look at the captain mob, the one with the big area that
+turns into a galaxy. Call Rafiu Human for now. Keep the sound generator script. All characters should follow the book.
+The commands just apply the book. U can take all visuals further make it awsome. Yes update it [the captain
+GameTests]. Make it beams only."
+
+- **Beams only.** A stun blast at a raid captain is a stun blast. Gone: the Illusioner's countershot
+  (`IllusionerCounterClash.answer(EnergyBoltEntity, …)`, `respond`, `meet`), `EnergyBoltEntity`'s aimed-captain
+  fields, `DuskWardClash.start(EnergyBoltEntity)`, and their calls in `Sorcery.collide` and `intoClash`.
+  `stunBlastsClash` now only brings back stun blasts clashing with each other and joining clashes.
+- **Every character by its book.** `CharacterSpellBookAssigner.characterOf(entity)` is who someone is: the Illager's
+  portable book if worn, else the character whose stamped book is in their spell-book slot (its own book item); nobody
+  in a dream; empty with none on. The ability tick and use-entity, `hasEquippedAssignedBook`, `PowerSlots` (powers,
+  colours, hotbar), `ActiveDomains`, `PowerStyles`, Sorcery's palette and the morph sway and look read it, not the
+  selection. `/character` still chooses and puts the book on (`switchActiveCharacter`, kept on by
+  `ensureAssignedBook`); names, faces, saved looks, the `/character` display and operator borrowing stay on the
+  selection. `CharacterBuilds.get` takes either spelling of a key. Rafiu (the Illager): base Human, as it was. Two
+  things to confirm are under Open.
+- **The sound generator kept**: `tools/sounds/illager_sounds.py` (numpy and soundfile; scipy is blocked on this
+  machine) writes the 32 OGGs into `assets/cataclysm/sounds/illager/`; give names to make only some. What it writes
+  differs from the committed files only in each Ogg stream's serial number.
+- **The GameTests updated.** `CaptainBeamIntegrationGameTest`: the practice caster's real beam answered; a beam at
+  the captain readied at half charge, answered, and lost after the hold; stun blasts, and a captain behind cover,
+  never duel; removing the captain ends the duel without hurting the shooter. `IllusionerCounterClashGameTest`: the
+  stun tests gone; `commandStartsRealBeamDuelWithoutPlayerOrSorcery`. Compiled, not run.
+- **A look at the captain, on this machine.** A separate dev client in `run/claude-visual` (gitignored; its own
+  options and world, the dev client's mods and resource packs linked) with a throwaway probe mod (not in the repo)
+  put a spectator by the Starfall domain on a sky platform, played `captain_event illusioner domain`, and saved
+  screenshots, day and night, from outside and from inside. The galaxy floor, the rim letters, the constellation bows,
+  the fissures, the great bow and the recall all drew. The plainest moments were the casting (a dark ball and a few
+  rings), the opening and the recall. A second run looked at the new strokes below, and at the Duskbinder's
+  corruption and fang and the Beast Tamer's roar and stun.
+- **The looks taken further**: Sorcery's strokes over each captain's own drawing, on the client only, fewer with
+  fewer particles.
+  - The Illusioner (`StarfallMoments`): his light drawn into him as he casts, rings pulsing, a sigil at his feet; the
+    domain bursting open in two columns of light, a burst, waves out to its edge on its own thirty-tick edge, three
+    rings, lightning falling on it one bolt after another, and a shake; stars falling through it while it holds, a
+    ring where each lands; a flash and two rings off every bow that looses; the great bow's sigil and rings; the
+    target's sigil, ring and a strike when it locks, light rising off its edge until the arrow comes; the great arrow
+    loosed in white light, rings and lightning; rings racing along each fissure as it warns, lightning up its curtain,
+    flashes and bits when it tears; the domain pulled in, its light streaming from the shrinking edge, and a last
+    flash, rings and a column. The great arrow's landing adds a burst, a column and lightning along the ground; an
+    ordinary arrow's, a few bits. A domain first seen part way through does not replay what it already did.
+  - The Duskbinder (`DuskbinderMoments`, on her effect packet): the corruption (green waves to 14 blocks, her sigil,
+    rings, lightning to its edge, motes rising, a shake); the fang's warning (a sigil and rings where the jaws will
+    close); the bite (flashes, rings, a wave, the jaws in lightning, bursts); a victim dragged under; a golem taken
+    over (struck by a bolt in her three colours, her sigil under it). Her ribbons stay Lodestone's.
+  - The Beast Tamer (`BeastMoments`): a roar throws rings off ahead of the mouth with a flash and a spray and rolls
+    waves out to its reach; the rider's roar, the waves; a stagger wears Sorcery's stun rings for as long. In the
+    stagger's pale sand (0xDBCFA6) and bone white.
+  - `SorceryStrokes` gained a delayed `strike`, `pillar`, `sigil`, `burstOut`, `slam`, `firework` and `stunned`
+    (`SorceryVisuals.pillar` new). The last stand opens in two columns under its sigil, and its portals flash as
+    they fire (`StarfallMoments.lastStandBegins`, `lastStandShot`).
+- **In pixels, and the End portal for a floor** ("For the vfx it should resemble the minecrafty style. Like pixelate
+  it, also with the floor, for the starfall maybe its better to use the animated end portal texture for that"):
+  - Every line the Starfall draws (`IllusionerCaptainVisuals.Geometry`: its rings, bows, arrows' glow, the recall's
+    currents, the last stand's rays, the inscriptions' rails, the seals, the arrows' trails) is drawn in pixels:
+    squares of light facing the camera, one in every cell of the world's grid of sixteenths of a block the line passes
+    through (so a slanting line is a staircase, not a row of dots; a cell landing on the one before it, where the
+    line runs away from the camera, is left out so the overlap doesn't shine twice as bright), two pixels
+    across at least, more for a wide line or a far one, a dimmer one twice the size in every other cell for its glow,
+    as Sorcery's waves are. A strip lying flat on the ground (the domain's circles, the last stand's footprint and
+    rims, the fissures' cracks and their dark beds) is tiles on the ground instead, each drawn once however many
+    strips cover it. The fissures' curtains are stepped in flat bands four pixels high, not blended. Flat shapes
+    (arrowheads, the bow's crystals, the curtains' shards, the cracks' end caps) are as they were.
+  - The floor of the domain and of the last stand is the End portal: vanilla's sky and fifteen drifting layers of
+    stars, projected on the screen as the portal is, in a program of its own (`shaders/core/starfall_portal`, in
+    place of `starfall_galaxy`), cut to the circle in quarter-block steps of the world's grid so its edge is drawn
+    in pixels. Under a shader pack it is still the old still galaxy (`textures/vfx/starfall_galaxy.png`).
+- Compile-checked (with the GameTests), built and deployed 2026-12-08; looked at in the test client, not played.
+  The third look found the End portal floor and the pixels drawing and the program compiling, but the
+  inscriptions' rails broken into dots and bright overlaps up close; fixed by the cell-by-cell walk above, built
+  and deployed, a fourth look started.
 
 ### Sorcery integration with Illager RTS (2026-12-07)
 
@@ -1927,7 +2007,7 @@ down at both sets of feet. The earlier ankle-particle recording is at
 `build/reports/captain-wards/illusioner-soul-sink.mp4`.
 
 **Since 2026-12-08 a beam starts this, not a stun blast** (see "Into the build system" above). What follows was the
-stun blast's, still there with Sorcery's `stunBlastsClash` on.
+stun blast's; since "Make it beams only" (the same day) a stun blast never starts it, whatever `stunBlastsClash` is.
 A Sorcery stun blast aimed at an exposed hostile captain draws a countershot from his
 hand. Both stun projectiles fly toward each other. When they meet, they start the same
 two-person beam clash used by Sorcery, including its beams, strike prompts, opening
@@ -2039,9 +2119,9 @@ Use `/illagerrts summon_captain` to spawn a standalone captain near the player, 
 `/illagerrts summon_captain <x> <y> <z>` to place him explicitly. OP or the worn Illager
 Character Book is required. Put an eligible target, such as a villager, in sight within 24
 blocks to see the attack. The captain first charges for 1.8 seconds inside a rising seal. The
-open domain then spreads across a 27-block radius. A midnight-blue
-starfield with violet nebulae and drifting cyan stars coats visible floor and wall faces,
-including steps and doorways. Three circular rings trace the perimeter and eight rotating
+open domain then spreads across a 27-block radius. The End portal's sky and drifting stars
+(since 2026-12-08; a midnight-blue starfield with violet nebulae before, still so under a shader pack) coat visible
+floor and wall faces, including steps and doorways, its edge stepped in quarter blocks. Three circular rings trace the perimeter and eight rotating
 seals mark its edge. Players and mobs can cross
 freely. The terrain keeps its original blocks and collision. Blue vanilla soul particles
 rise from exposed ground across the open domain, including the outer edge. Open space above
@@ -3973,7 +4053,8 @@ compile-checked outside Gradle (javac against the project's classpath); not run 
   to them, with no charge and no levels needed. From there it is the clash as it was: its cost in points, the tug,
   the strikes, Z to let go, the winner's beam going on into whoever lets go or loses.
 - **Z is the stun blast, and only that**: two stun blasts no longer clash, and one thrown into a clash no longer
-  joins it; `stunBlastsClash` (off) brings both back.
+  joins it; `stunBlastsClash` (off) brings both back. It no longer reaches the raid captains: they answer beams only
+  (2026-12-08, "Make it beams only").
 - **Nobody outside a duel can touch you** (`allowDamage`): in a clash of two or more, no attack lands on you from
   anyone not in it (mobs, players, their projectiles); those in it can still hit each other.
 - **The lower your levels, the weaker your powers** (`PowerStrength`, new, in `character/build/power`, with its own

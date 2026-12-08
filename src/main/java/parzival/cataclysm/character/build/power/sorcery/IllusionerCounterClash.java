@@ -1,13 +1,11 @@
 package parzival.cataclysm.character.build.power.sorcery;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.WeakHashMap;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.HuskEntity;
 import net.minecraft.entity.mob.IllusionerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
@@ -22,13 +20,12 @@ import parzival.cataclysm.character.build.power.illagerrts.rts.RaidAftermath;
  * activate a beam clash so that's hound be looked at"). Someone charging a beam at him, he readies his alongside theirs,
  * the bolt swelling in his hand as theirs does in theirs ({@link #readies}); theirs coming out on him, his comes out
  * with it and the two lock in his duel ({@link #answer(Sorcery.Clash, LivingEntity, LivingEntity)}), which he presses
- * home over {@link #HOLD_TICKS} ({@link #advance}). A stun blast starts it only with {@code stunBlastsClash} on, as it
- * did before.
+ * home over {@link #HOLD_TICKS} ({@link #advance}). Beams only ("Make it beams only"): a stun blast at him is a stun
+ * blast, no longer a way into his duel.
  */
 public final class IllusionerCounterClash {
     public static final int HOLD_TICKS=140;
     static final Sorcery.Palette COLOURS=new Sorcery.Palette(0x398DFF,0xCBF8FF);
-    private static final WeakHashMap<IllusionerEntity,WeakReference<EnergyBoltEntity>> returning=new WeakHashMap<>();
     /** Captains readying a beam, and the last tick they were told to: a tick without, and he lets it go. */
     private static final WeakHashMap<IllusionerEntity,Integer> readying=new WeakHashMap<>();
     /** A command's practice caster charging a beam at a captain ({@link #play}): since when, and when it came out. */
@@ -43,9 +40,6 @@ public final class IllusionerCounterClash {
         var state=Sorcery.CASTERS.get(captain.getUuid());return state!=null && state.clash!=null && state.clash.counterCaptain==captain;
     }
     public static void interrupt(IllusionerEntity captain) {
-        var pending = returning.remove(captain);
-        var counter = pending == null ? null : pending.get();
-        if (counter != null) counter.discard();
         var practice = practising.remove(captain);
         if (practice != null) letGo(practice.actor);
         if (readying.remove(captain) != null) letGo(captain);
@@ -163,7 +157,7 @@ public final class IllusionerCounterClash {
     }
 
     // -------------------------------------------------------------------------
-    // A command's practice duel, and the old way in by a stun blast
+    // A command's practice duel
     // -------------------------------------------------------------------------
 
     /**
@@ -180,50 +174,6 @@ public final class IllusionerCounterClash {
 
     /** How long a command's practice duel takes to begin: the practice caster's charge. */
     public static int practiceChargeTicks(){return Sorcery.config().beamChargeTicks;}
-
-    /** A player's stun blast aimed at the captain: answered with his own, only with {@code stunBlastsClash} on. */
-    static void answer(EnergyBoltEntity shot,ServerPlayerEntity p,IllusionerEntity c){
-        if(!Sorcery.config().stunBlastsClash)return;
-        if(!eligible(c,p)||duelling(c)||duelling(p)||!c.canSee(p))return;
-        respond(shot,p,c,false);
-    }
-    private static boolean respond(EnergyBoltEntity shot,LivingEntity p,IllusionerEntity c,boolean practice){
-        var ref=returning.get(c);var pending=ref==null?null:ref.get();
-        if(pending!=null&&!pending.isRemoved()&&pending.captainCounterTarget!=null&&!pending.captainCounterTarget.isRemoved())return false;
-        Vec3d from=c.getEyePos().add(0,-.15,0), delta=shot.getPos().subtract(from);
-        if(delta.lengthSquared()<1e-6)return false;
-        Vec3d dir=delta.normalize();
-        float yaw=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z));
-        c.setYaw(yaw);c.setHeadYaw(yaw);c.setPitch((float)-Math.toDegrees(Math.asin(dir.y)));c.getLookControl().lookAt(p);
-        var config=Sorcery.config();
-        var counter=EnergyBoltEntity.fire(c,EnergyBoltEntity.KIND_STUN,0,0,COLOURS,config.stunDamage,0,0,
-                config.stunSpeed,config.stunLifeTicks,0);
-        // Keep the new blast between the caster and the incoming blast, even at point blank.
-        counter.setPosition(from.add(dir.multiply(Math.min(.55,delta.length()*.25))));
-        Vec3d toCounter=counter.getPos().subtract(shot.getPos());
-        counter.aimStraight(toCounter.multiply(-1),config.stunSpeed);
-        shot.aimStraight(toCounter,Math.max(.3,shot.getVelocity().length()));
-        counter.commandedCaptainCounter=practice;counter.captainCounterTarget=shot;returning.put(c,new WeakReference<>(counter));
-        c.swingHand(Hand.MAIN_HAND,true);
-        CaptainSounds.readies(c);
-        return true;
-    }
-    static boolean meet(EnergyBoltEntity a,EnergyBoltEntity b,ServerWorld world,Vec3d point){
-        var counter=a.captainCounterTarget==b?a:b.captainCounterTarget==a?b:null;
-        if(counter==null||!(counter.getOwner() instanceof IllusionerEntity c)
-                ||!(counter.captainCounterTarget.getOwner() instanceof LivingEntity p))return false;
-        returning.remove(c);a.discard();b.discard();
-        boolean practice=counter.commandedCaptainCounter && p instanceof HuskEntity;
-        if((practice ? p.isAlive() && captain(c) && c.isAlive() && !RaidAftermath.active(c) :
-                p instanceof ServerPlayerEntity player && eligible(c,player)) && !duelling(c)&&!duelling(p)){
-            var clash=Sorcery.startClash(world,List.of(c,p),point,true);
-            clash.counterCaptain=c;
-            if(practice)clash.counterPractice=p;
-            c.getNavigation().stop();c.getLookControl().lookAt(p);
-            CaptainSounds.answers(c,point);
-        }
-        return true;
-    }
 
     /** The player can answer rings, but the captain pushes the meeting point into their beam over seven seconds. */
     static boolean advance(Sorcery.Clash clash,LivingEntity p){

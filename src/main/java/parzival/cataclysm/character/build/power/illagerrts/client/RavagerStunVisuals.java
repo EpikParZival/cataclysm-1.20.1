@@ -25,6 +25,7 @@ public final class RavagerStunVisuals {
             c.execute(()->{
                 reset(c.world);if(world==null)return;
                 long now=world.getTime();poses.put(id,new Pose(now,now+duration));
+                var staggered=world.getEntityById(id);if(staggered!=null)BeastMoments.staggered(staggered,duration);
                 if(c.player!=null&&c.player.getId()==id)CataclysmScreenShakeClient.addShake(c.player.getPos(),.16F,8,6);
             });
         });

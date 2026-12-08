@@ -240,7 +240,7 @@ public final class MorphManager {
      * character's own over it: {@link MorphSwayConfig#lookFor}, a sweep the mischief look, pixel by pixel the chaos one).
      */
     public static String lookOf(LivingEntity entity) {
-        String set = MorphSwayConfig.overrideFor(CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null));
+        String set = MorphSwayConfig.overrideFor(parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity).orElse(null));
         return set != null ? set : MorphSwayConfig.lookFor(PowerStyles.of(MorphingPower.INSTANCE, entity).formation());
     }
 
@@ -441,7 +441,7 @@ public final class MorphManager {
 
         // Drawn as the changer's own transformation (lookOf): their style, or the look config's
         // character map if it names them. Decided here, once, so every viewer draws the same one.
-        String character = parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid()).orElse(null);
+        String character = parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(player).orElse(null);
         if (look == null) {
             look = lookOf(player);
         }

@@ -938,6 +938,11 @@ public final class SorceryVisuals {
         STRIKES.add(new Strike(from, to, colour, start));
     }
 
+    /** A column of light shooting up from {@code at}, as the overload's; for {@link SorceryStrokes}. */
+    static void pillar(Vec3d at, int colour, int start) {
+        PILLARS.add(new Pillar(at, colour, start));
+    }
+
     /** A bit, as {@link #bit}, with its drag (-1 for the usual) and the tick of its life it crackles at (-1 never). */
     static void bit(Vec3d at, Vec3d velocity, float[] colour, float gravity, int life, float size, float heat, float drag, int crackleAt) {
         Bit bit = bit(at, velocity, colour, gravity, life, size, heat);

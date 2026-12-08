@@ -24,7 +24,8 @@ public final class ActiveDomains {
 
     public static List<Domain> of(LivingEntity entity) {
         List<Domain> domains = new ArrayList<>();
-        CharacterSelectionManager.getActiveBookKey(entity.getUuid())
+        // The character whose book they wear (2026-12-08: "All characters should follow the book").
+        parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity)
                 .flatMap(CharacterBuilds::get)
                 .ifPresent(build -> domains.addAll(build.domainsInLensOrder()));
         if (entity.hasStatusEffect(CataclysmEffects.CURSED_PHOENIX)) {

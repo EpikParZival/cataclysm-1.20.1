@@ -62,6 +62,8 @@ final class StarfallFissureVisuals {
             caps=ends.toArray(Cap[]::new);
             bounds = new Box(minX-RADIUS, minY, minZ-RADIUS, maxX+RADIUS, maxY+0.06, maxZ+RADIUS);
         }
+        /** The server's path this traces, for {@link StarfallMoments}. */
+        Path path() { return path; }
         double distance2(Vec3d eye) {
             double x = eye.x - MathHelper.clamp(eye.x, bounds.minX, bounds.maxX);
             double y = eye.y - MathHelper.clamp(eye.y, bounds.minY, bounds.maxY);
@@ -194,13 +196,10 @@ final class StarfallFissureVisuals {
 
     private static double smooth(double x) { x=MathHelper.clamp(x,0,1); return x*x*(3-2*x); }
 
+    /** A band of the crack on the ground, in tiles of the grid (2026-12-08: "pixelate it, also with the floor"). */
     private static void ribbon(Geometry g,Segment s,double leftA,double leftB,double rightA,double rightB,
                                double lift,int color,int alpha) {
-        double ay=s.a.y+BIAS+lift,by=s.b.y+BIAS+lift;
-        g.vertex(s.a.x+s.nx*leftA,ay,s.a.z+s.nz*leftA,color,alpha);
-        g.vertex(s.b.x+s.nx*leftB,by,s.b.z+s.nz*leftB,color,alpha);
-        g.vertex(s.b.x+s.nx*rightB,by,s.b.z+s.nz*rightB,color,alpha);
-        g.vertex(s.a.x+s.nx*rightA,ay,s.a.z+s.nz*rightA,color,alpha);
+        g.tiles(s.a.x,s.a.y+BIAS+lift,s.a.z,s.b.x,s.b.y+BIAS+lift,s.b.z,s.nx,s.nz,leftA,rightA,leftB,rightB,color,alpha);
     }
 
     private static void curtain(Geometry g,Segment s,double heightA,double heightB,double sn,double cs,
@@ -251,11 +250,28 @@ final class StarfallFissureVisuals {
                  s.a.z+(s.b.z-s.a.z)*t,color,alpha);
     }
 
+    /**
+     * A face of the curtain, its colour stepped in flat bands a few pixels high rather than blended (2026-12-08: "it
+     * should resemble the minecrafty style. Like pixelate it").
+     */
     private static void face(Geometry g,Segment s,double ay,double by,double at,double bt,
                              double lowerOffset,double upperOffset,int low,int lowAlpha,int high,int highAlpha) {
         double lx=s.nx*lowerOffset,lz=s.nz*lowerOffset,ux=s.nx*upperOffset,uz=s.nz*upperOffset;
-        g.vertex(s.a.x+lx,ay,s.a.z+lz,low,lowAlpha);g.vertex(s.b.x+lx,by,s.b.z+lz,low,lowAlpha);
-        g.vertex(s.b.x+ux,bt,s.b.z+uz,high,highAlpha);g.vertex(s.a.x+ux,at,s.a.z+uz,high,highAlpha);
+        double tall=Math.max(Math.abs(at-ay),Math.abs(bt-by));
+        int bands=MathHelper.clamp((int)Math.ceil(tall/(4*Geometry.PX)),1,16);
+        for (int i=0;i<bands;i++) {
+            double t0=(double)i/bands,t1=(double)(i+1)/bands,mid=(i+0.5)/bands;
+            int rgb=mix(low,high,mid),alpha=(int)(lowAlpha+(highAlpha-lowAlpha)*mid);
+            double x0=lx+(ux-lx)*t0,z0=lz+(uz-lz)*t0,x1=lx+(ux-lx)*t1,z1=lz+(uz-lz)*t1;
+            g.vertex(s.a.x+x0,ay+(at-ay)*t0,s.a.z+z0,rgb,alpha);g.vertex(s.b.x+x0,by+(bt-by)*t0,s.b.z+z0,rgb,alpha);
+            g.vertex(s.b.x+x1,by+(bt-by)*t1,s.b.z+z1,rgb,alpha);g.vertex(s.a.x+x1,ay+(at-ay)*t1,s.a.z+z1,rgb,alpha);
+        }
+    }
+
+    private static int mix(int a,int b,double t) {
+        int r=(int)((a>>16&255)+((b>>16&255)-(a>>16&255))*t),gr=(int)((a>>8&255)+((b>>8&255)-(a>>8&255))*t),
+                bl=(int)((a&255)+((b&255)-(a&255))*t);
+        return r<<16|gr<<8|bl;
     }
 
     private static void cap(Geometry g,Cap c,double h,double split,int alpha,boolean dark,boolean detail) {

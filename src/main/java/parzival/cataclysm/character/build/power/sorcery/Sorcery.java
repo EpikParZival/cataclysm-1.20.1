@@ -1360,7 +1360,6 @@ public final class Sorcery implements CharacterPower {
     static void collide(EnergyBoltEntity first, EnergyBoltEntity second) {
         if (!(first.getWorld() instanceof ServerWorld world)) return;
         Vec3d point = first.getPos().add(second.getPos()).multiply(0.5D);
-        if(IllusionerCounterClash.meet(first,second,world,point))return;
         boolean stunA = first.kind() == EnergyBoltEntity.KIND_STUN;
         boolean stunB = second.kind() == EnergyBoltEntity.KIND_STUN;
         Config config = config();
@@ -1448,7 +1447,6 @@ public final class Sorcery implements CharacterPower {
      * either, and is gone.
      */
     static boolean intoClash(EnergyBoltEntity bolt) {
-        if (DuskWardClash.start(bolt)) return true;
         if (parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses.blockIncoming(bolt)) return true;
         if (CLASHES.isEmpty()) return false;
         Config config = config();
@@ -4506,7 +4504,7 @@ public final class Sorcery implements CharacterPower {
         if(IllusionerCounterClash.captain(entity))return IllusionerCounterClash.COLOURS;
         Palette echo = SorceryEcho.paletteOf(entity);
         if (echo != null) return echo;
-        return SorceryThemes.orDefault(CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null)).palette();
+        return SorceryThemes.orDefault(parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity).orElse(null)).palette();
     }
 
     /** Everyone's two colours, in turn. */
@@ -4788,8 +4786,8 @@ public final class Sorcery implements CharacterPower {
 
         /**
          * Whether two stun blasts meeting still start a clash, and one thrown into a clash still joins it, as before
-         * 2026-12-06; and whether one still starts a raid captain's duel or a channel on the Duskbinder's ward. Off: Z
-         * is the stun blast and nothing else, and clashes are made of beams (2026-12-08, the captains too).
+         * 2026-12-06. Off: Z is the stun blast and nothing else, and clashes are made of beams. The raid captains
+         * answer beams only, whatever this is (2026-12-08: "Make it beams only").
          */
         public boolean stunBlastsClash = false;
         /** Two stun blasts clash only if they were fired within this many ticks of each other ({@code stunBlastsClash}). */

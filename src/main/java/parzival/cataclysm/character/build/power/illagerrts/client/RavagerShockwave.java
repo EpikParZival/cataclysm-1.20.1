@@ -11,7 +11,7 @@ public final class RavagerShockwave {
     private static final class Wave{final ClientWorld world;final Vec3d at;final float radius;int age;Wave(ClientWorld world,Vec3d at,float radius){this.world=world;this.at=at;this.radius=radius;}}
     private static final List<Wave> waves=new ArrayList<>();
     private RavagerShockwave(){}
-    public static void start(ClientWorld world,Vec3d at,float radius){if(waves.size()<16)waves.add(new Wave(world,at,radius));}
+    public static void start(ClientWorld world,Vec3d at,float radius){if(waves.size()<16)waves.add(new Wave(world,at,radius));BeastMoments.shockwave(at,radius);}
     public static void tick(MinecraftClient client){
         var iterator=waves.iterator();while(iterator.hasNext()){
             var wave=iterator.next();if(client.world!=wave.world||++wave.age>14){iterator.remove();continue;}

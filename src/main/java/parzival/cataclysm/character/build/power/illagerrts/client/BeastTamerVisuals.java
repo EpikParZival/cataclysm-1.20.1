@@ -68,6 +68,7 @@ public final class BeastTamerVisuals {
         Vec3d at=beast.getBoundingBox().getCenter();
         waves.add(new Wave(world,at,world.getTime(),beast.getId()*31+beast.age,radius));
         CataclysmScreenShakeClient.addShake(at,1.3F,(float)radius+9,12);
+        BeastMoments.roar(beast,radius);// Sorcery's strokes over the shell and the dust (2026-12-08)
     }
     private static void render(WorldRenderContext ctx){
         if((waves.isEmpty()&&RoarSmoke.puffs.isEmpty())||IrisCompat.renderingShadowPass())return;

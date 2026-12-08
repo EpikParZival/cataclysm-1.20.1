@@ -96,9 +96,6 @@ public class EnergyBoltEntity extends ProjectileEntity {
     /** Whether it touched anything living, or its burst did; and whether a parry or a bubble sent it back. */
     private boolean struck;
     private boolean deflected;
-    @Nullable private net.minecraft.entity.mob.IllusionerEntity aimedCaptain;
-    @Nullable EnergyBoltEntity captainCounterTarget;
-    boolean commandedCaptainCounter;
 
     public EnergyBoltEntity(EntityType<? extends EnergyBoltEntity> type, World world) {
         super(type, world);
@@ -134,9 +131,6 @@ public class EnergyBoltEntity extends ProjectileEntity {
         bolt.setPosition(start);
         bolt.setVelocity(look.multiply(speed));
         if (Sorcery.config().boltCurve) bolt.bend(caster, start, look, speed, lifeTicks, momentum);
-        // A little flight spread should not hide a clearly aimed challenge from the captain.
-        if(kind==KIND_STUN && caster instanceof ServerPlayerEntity && bolt.aimedCaptain==null)
-            bolt.aimed(caster,caster.getRotationVec(1),Math.min(96,speed*lifeTicks));
         ProjectileUtil.setRotationFromVelocity(bolt, 1.0F);
         caster.getWorld().spawnEntity(bolt);
         return bolt;
@@ -186,11 +180,7 @@ public class EnergyBoltEntity extends ProjectileEntity {
         EntityHitResult body = ProjectileUtil.raycast(caster, eye, target, new Box(eye, target).expand(1.0D),
                 entity -> !entity.isSpectator() && entity.canHit() && entity != caster && !(entity instanceof EnergyBoltEntity),
                 range * range);
-        if (body != null) {
-            target = body.getEntity().getBoundingBox().getCenter();
-            if(kind()==KIND_STUN && caster instanceof ServerPlayerEntity && body.getEntity() instanceof net.minecraft.entity.mob.IllusionerEntity illusioner
-                    && IllusionerCounterClash.captain(illusioner))aimedCaptain=illusioner;
-        }
+        if (body != null) target = body.getEntity().getBoundingBox().getCenter();
         return target;
     }
 
@@ -430,10 +420,6 @@ public class EnergyBoltEntity extends ProjectileEntity {
                 this.curveAlong = next;
                 setVelocity(to.subtract(getPos()));
                 this.velocityModified = true;
-            }
-            if(aimedCaptain!=null){
-                var aimed=aimedCaptain;aimedCaptain=null;
-                if(!paired() && getOwner() instanceof ServerPlayerEntity shooter)IllusionerCounterClash.answer(this,shooter,aimed);
             }
             if (kind() == KIND_STUN && !paired()) seek();
         }
