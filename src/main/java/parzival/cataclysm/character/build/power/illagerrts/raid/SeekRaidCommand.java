@@ -41,7 +41,7 @@ public final class SeekRaidCommand {
                                 RaidOrders.retreat(world, raid);
                                 source.sendFeedback(() -> Text.literal("Raid stopped. Your troops are retreating."), false);
                             } else {
-                                stopRaid(world, raid);
+                            //    stopRaid(world, raid);
                                 source.sendFeedback(() -> Text.literal("Raid stopped. Its raiders, summoned vexes and active TNT have been removed."), false);
                             }
                             return 1;
@@ -62,7 +62,7 @@ public final class SeekRaidCommand {
         }
         return null;
     }
-
+/*
     public static void stopRaid(ServerWorld world, Raid raid) {
         int id = raid.getRaidId();
         parzival.cataclysm.character.build.power.illagerrts.rts.RtsVillageRewards.cancel(world,id);
@@ -82,5 +82,5 @@ public final class SeekRaidCommand {
         for (Entity entity : remove) entity.discard(); // No loot, XP or Bad Omen from administrative dismissal.
         ((RaidManagerAccessor) world.getRaidManager()).cataclysm$getRaids().remove(id);
         world.getRaidManager().markDirty();
-    }
+    } */
 }
