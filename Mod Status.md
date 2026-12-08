@@ -28,12 +28,12 @@ it and leave the original standing.
 |---|---|
 | Character spell books and abilities | Built. **The registry is in its testing block — see Open** |
 | Hotbar powers (Shapeshift for Parzival and Kjenta, Kjenta's Chaos Morph, Grand's Scorched Earth) | Built |
-| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing reads a build yet. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet |
-| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played |
+| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing read a build then. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet. 2026-12-07: power styles (`style/PowerStyle`): a domain gives a style in its own class, general traits (how things form, sigils, sounds) that every power reads and draws its own way, so a power catches its user's style with nothing written for it; the outermost domain with one, else plain; colours stay the character's; told to every client; Morphing's mischief and chaos looks and Kjenta's pixel bubble come from the Mischief God's and the Chaos God's styles. 2026-12-08: a character can have a style of their own in their build, on top of their domains' (`.style`) or in place of it (`.styleInstead`); nobody has one yet; compile-checked, not played. 2026-12-08: Rafiu9's Illager RTS moved in as one power (`power/illagerrts/`, `IllagerRtsPower`), the Illager's build a Human base (for now) and that power; compile-checked, deployed, not played |
+| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played; 2026-12-07 a clash let go of with the winner's beam dragged off you strikes past you; the beam needs someone living to strike, stays locked on them and pins whoever it is on (no knockback, a nudge back), goes out on any kill (in the pillar) or when they are gone or out of reach; Sorcery plain to build on, its sigils (hits, finishers, the clash's runes) a style's trait, off; 2026-12-08 the beam reaches 50 blocks (of 40), and every sound of a hit, a stun, a kill, a beam, a landing or a bolt's burst is in the style of whose power it is, wherever it is heard; compile-checked, not played; 2026-12-08 a beam charged at someone charging theirs at you is full when theirs is, so the two go out and clash at once, and one charged at someone whose beam is already on you goes out at once; the Illusioner Captain and the Duskbinder's ward answer the beam (the stun blast no longer); compile-checked, deployed, not played |
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
-| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section |
+| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section. 2026-12-08: moved into the build system as one power (`character/build/power/illagerrts`); the captains answer Sorcery's beam, not the stun blast; every sound custom; the effects in Sorcery's look (a first pass); compile-checked, deployed, not played |
 | Cataclysm Block · Loyalty return · Hurling · Egg Hunt | Built |
 | Bloodspark Rod (Mackenzie) | Built |
 | Scott — the Grand Vampire (Nyctophilia, Undead Aura, Threshold Curse, blood rework, Photoderm Capsules) | Built 2026-09-18. Threshold curse and asking out loud in English are played and working; the Dutch half of the speech pack (2026-09-20) has never been spoken to — see Open |
@@ -1065,8 +1065,8 @@ What a character is built from, in `parzival.cataclysm.character.build`. Two pas
 and sorted every character's powers, perks, skills and traits into it; a third put every item in `item/` and the
 character classes side by side in `character/type/` (`ParzivalCharacter` and the rest, no package each). No gameplay
 changed, no class was renamed, no string id changed
-(identifiers, NBT keys, channels, translation keys, config keys and files), and nothing reads a build yet. On branch
-`build-system`. Four kinds of pieces:
+(identifiers, NBT keys, channels, translation keys, config keys and files), and nothing read a build then (power
+styles read the domains since 2026-12-07, below). On branch `build-system`. Four kinds of pieces:
 
 - **Domain** (`Domain`): a shareable lens powers are seen through, plus perks only that domain gives; several
   characters can share one. Two layers:
@@ -1089,19 +1089,24 @@ changed, no class was renamed, no string id changed
   - **The cursed phoenix** stays a status effect (`cataclysm:cursed_phoenix`, `CursedPhoenixEffect`, in the domain's
     `effect/`; its Maligold Scythe is an item, in `item/`); `CursedPhoenixDomain` only names what it makes of whoever
     has it.
-    No perks yet, and in no build yet: whether it is a standing overlay of Parzival's or comes and goes with the
-    effect is open.
+    No perks yet, and in no build: a domain, but one only the status effect lays on someone ("a domain, but can only
+    be applied to characters via the status effect"). Power styles count it, outermost, while the effect lasts
+    (`ActiveDomains`, 2026-12-07); it gives none yet.
   - **Chaos Morph** (Kjenta changing other people, `ChaosMorph`, its wave `client/ChaosWaveEffect`) sits in the chaos
     god's package: it is the chaos god's way of morphing, not a power of its own, and is in no build (Kjenta's has
-    Morphing and the Chaos God). Meant to come later from the domain as a style the powers are seen through, by a
-    design still to be made, so a new domain or power does not need its own version of every other.
+    Morphing and the Chaos God). Its look comes from the domain since 2026-12-07: the Chaos God's style forms
+    things pixel by pixel, which for a transformation is the `chaos` look (`ChaosGodDomain.style`; see Power
+    styles, below).
 - **Power** (`Power`): a shared system, seen through the character's domains unless it opts out (god strength is not
   tied to a domain). Its hotbar actions are the existing `CharacterPower`s; which slot each sits on is still
   `PowerSlots.assign`. Built: god strength, Sorcery, Telekinesis, Morphing, Scorched Earth (Grand's ultimate), Fire
-  damage (far less damage from fire, `FireDamage`) and Ice protection (immune to freezing, `IceProtection`). Stubs,
+  damage (far less damage from fire, `FireDamage`), Ice protection (immune to freezing, `IceProtection`) and the
+  Illager RTS (Rafiu9's RTS, raids and captains, "technically its not really a power, but well just classify it as
+  one", 2026-12-08). Stubs,
   not built yet: Illusion (decoys and fake sounds), Invisibility (unseen, slipping grabs and traps), Teleportation
   (including swapping places), Theft (items or effects), Hexing (misfortune), Conjuration (daggers that vanish),
-  Pocket space (hidden weapon slots).
+  Pocket space (hidden weapon slots). Every one is drawn in its user's style (2026-12-07: their domains', and their
+  character's own over it), by reading the style's traits where it draws or plays something. See Power styles, below.
 - **Skill** (`Skill`): learned, the character's own, survives losing their powers; a proficiency, lacking, average,
   skilled or exceptional.
 - **Trait** (`Trait`): what the body or mind is like, physical or mental, born with or acquired: perfectionism
@@ -1126,9 +1131,11 @@ behaviour later. What already does what one describes keeps doing it itself, swi
 | Axel | not decided | Mage | Fire damage, Ice protection | | |
 | Valtr | not decided | Mage | | | Arachnophobia |
 | Scott | not decided | Vampire | | | |
+| Illager (Rafiu9) | Human, for now | | Illager RTS | | |
 
 Open: Axel's build has the mage's Magic Protection on paper, which his code does not give him (only Valtr's
-switches it on). The elf and the human are in no build yet.
+switches it on). The elf is in no build yet. The human is the Illager's base (2026-12-08: "Illager isnt really a
+domain, unless its a different species then human do human for now"), until Rafiu9 says what species the Illager is.
 
 **Items** are none of the four kinds: every one is in `parzival.cataclysm.item`, beside `CataclysmWeapons` and the
 scythes that were there: Grand's Spear of Divinity and Gerolstein helms (`GerolsteinArmorMaterial`; the helm's
@@ -1137,13 +1144,14 @@ Capsules, the cursed phoenix's Maligold Scythe, and the egg hunt's tracker (`Egg
 in `mixin/item/`: `GrandOnlyCraftingMixin`, and `client/BloodsparkShockRenderMixin`.
 
 `character/type/` holds the characters' classes (`AceCharacter`, `AxelCharacter`, `GrandCharacter`, `KatyaCharacter`,
-`KjentaCharacter`, `ParzivalCharacter`, `ScottCharacter`, `ValtrCharacter`), and Rafiu9's `illager/`, which is his
-and keeps its own package (`IllagerCharacter` in it).
+`KjentaCharacter`, `ParzivalCharacter`, `ScottCharacter`, `ValtrCharacter`, and Rafiu9's `IllagerCharacter`, beside
+them since 2026-12-08, when the rest of his `illager/` became the Illager RTS power in `power/illagerrts/`).
 
 ```
 character/build/
 ├── CharacterBuild · CharacterBuilds    A build (immutable, a builder) · every character's, by book key
-├── domain/   Domain · Perk
+├── style/    PowerStyle · PowerStyles · PowerStyleSync · client/ClientPowerStyles    how powers look and sound
+├── domain/   Domain · Perk · ActiveDomains
 │   ├── human/ · wolf/ · elf/ · mischiefgod/ · wargod/ · greekhero/    the domain alone
 │   ├── piglin/          PiglinDomain · PiglinAura · LavaFireImmunity
 │   ├── wither/          WitherDomain · WitherImmunity · NetherBuffs
@@ -1162,17 +1170,20 @@ character/build/
 │   │                    client/ScorchedEarthChargeVfx
 │   ├── firedamage/      FireDamagePower · FireDamage
 │   ├── iceprotection/   IceProtectionPower · IceProtection
+│   ├── illagerrts/      IllagerRtsPower · IllagerRts · IllagerBook · IllagerSounds · ability/ · client/ ·
+│   │                    pillager_plus/ · raid/ · rts/   Rafiu9's (2026-12-08)
 │   └── illusion/ · invisibility/ · teleportation/ · theft/ · hexing/ · conjuration/ · pocketspace/   stubs
 ├── skill/    Skill · swiftswimming/ (SwimmingSkill · SwimmingDisablility · SwiftSwimming)
 └── trait/    Trait · perfectionism/ · cancer/ (CancerTrait · CancerAttack) · arachnophobia/ (ArachnophobiaTrait ·
               SpiderWeakness) · tanker/ (TankerTrait · Tanker)
 character/type/   AceCharacter · AxelCharacter · GrandCharacter · KatyaCharacter · KjentaCharacter ·
-                  ParzivalCharacter · ScottCharacter · ValtrCharacter · illager/ (Rafiu9's)
+                  ParzivalCharacter · ScottCharacter · ValtrCharacter · IllagerCharacter (Rafiu9's)
 item/             every item (and CataclysmWeapons)
 mixin/item/       GrandOnlyCraftingMixin · client/BloodsparkShockRenderMixin
 mixin/character/build/
 ├── domain/   piglin/ (the Piglin Aura's targeting) · vampire/ (the undead aura's two, the threshold's two)
-└── power/    the hotbar framework's · sorcery/ · godstrength/ · morphing/ (block/, client/) · firedamage/
+└── power/    the hotbar framework's · sorcery/ · godstrength/ · morphing/ (block/, client/) · firedamage/ ·
+              illagerrts/ (Rafiu9's)
 ```
 
 What moved, for older notes and commits that name the old packages:
@@ -1204,6 +1215,7 @@ What moved, for older notes and commits that name the old packages:
 | `character.type.grand.item.*`, `character.type.mackenzie.item.BloodsparkRodItem`, `character.type.scott.item.PhotodermCapsules`, `character.type.parzival.cursed_phoenix.item.MaligoldScytheItem`, `egghunt.item.EggTrackerItem` | `item` |
 | `character.type.grand.client.render.GerolsteinHelmRenderer` | `client.render` |
 | `mixin.character.type.grand.GrandOnlyCraftingMixin`, `mixin.character.type.mackenzie.client.BloodsparkShockRenderMixin` | `mixin.item`, `mixin.item.client` |
+| `character.type.illager` (all but `IllagerCharacter`), `mixin.character.type.illager`, the GameTests' `character.type.illager.raid` (2026-12-08) | `character.build.power.illagerrts`, `mixin.character.build.power.illagerrts`, `character.build.power.illagerrts.raid`; `IllagerCharacter` to `character.type` |
 
 - **A package named `build` is ignored by git** unless excepted: `.gitignore`'s `build/` (Gradle's output) matches
   every folder of that name. `!/src/**/build/` under it lets these through; without it the files stay out of every
@@ -1239,6 +1251,140 @@ from it. Still descriptive only: nothing reads any of it for gameplay yet.
   arcane essence manifested (a mage's domain wakes up with it). The rest undecided.
 - Mixins: none new.
 
+### Power styles: by domain, and by character over it (2026-12-07 and 08, user's requests)
+
+Asked for in steps: looks by domain ("every power should be set up like that"); then "make the current sorcery style
+pretty basic ... we need to make a base, where we can easily build ontop of, and make super clear instruction in
+ModStatus.md. And this for every power that is there, so its super easy to add new powers, or make an effect for a
+domain, colours for certain powers that have a setable colour stay dependent per character"; then add-ons to powers
+per character, in each power's package (built, then dropped); then "make the style, not the colour domain specific ...
+a domain would determine the style, and if we wanna make it perfect, we make the domains in such away, that when we
+make a power, that it automatically catches the style if its applied to a character with a specific domain"; and on
+2026-12-08 "we could also add for domain styles, charcater styles, thay overshadow any domain style, and or combines
+the domain style with the character style, so we can have variation per character, this should be able to be
+determined in the character classes then". Built across both days, replacing two earlier tries (look hooks per power;
+add-ons per character and per power), neither played; compile-checked, not played. Nothing looks different from
+before but Sorcery's sigils, now off.
+
+**The idea.** A **style** is a few general traits about no power in particular: how what a power makes forms and goes,
+whether it leaves sigils, what it sounds like. A domain gives one in its class, for everyone with it; a character can
+give one of their own in their build, on top of their domains' or in place of it. Every power reads the traits where it
+draws or plays something and does it its own way, so every power has its user's style, a power made later too, with
+nothing written for that power. Colours are never a style's: they stay the character's.
+
+**Where everything is**
+
+| What | Where |
+|---|---|
+| A style and its traits | `character/build/style/PowerStyle`: immutable, made with `PowerStyle.builder()`; `PowerStyle.PLAIN` is everybody's who has none |
+| A domain's style | the domain's own class, `style()`, beside its perks (`ChaosGodDomain`, `MischiefGodDomain`) |
+| A character's own style | their build, in their character class (`character/type/<Name>Character.register()`): `.style(...)` or `.styleInstead(...)` |
+| Who has which | `style/PowerStyles`, on the server: `of(entity)`, `of(power, entity)`; the rule itself, the same on both sides, `resolve(build, domain, throughDomains)`; `domain/ActiveDomains`, someone's domains in lens order |
+| Telling the clients | `style/PowerStyleSync` (S2C `cataclysm:power_style`); on the client `style/client/ClientPowerStyles`: `of(entityId)`, `of(power, entityId)` |
+| Colours | the character's, never a style's: `SorceryThemes` (the two colours Sorcery and Telekinesis draw in) and `PowerSlots.colour` (the icon), both in the character class |
+
+**Which style someone has** (`PowerStyles.resolve`):
+
+1. **Their domains'**: their domains, outermost first (the Cursed Phoenix while its effect lasts, then the overlays
+   newest first, then the base), the first whose `style()` is not null, whole: an outer domain's replaces an inner
+   one's, traits and all. Losing the overlay falls back to what is underneath. None: plain.
+2. **Their character's own**, if their build gives one:
+   - `.style(s)` **combines**: each trait `s` sets is theirs, each it leaves unset stays their domains'; sounds both
+     change, theirs (`PowerStyle.over`).
+   - `.styleInstead(s)` **overshadows**: `s` alone, whatever the domains give; a trait it leaves unset is plain.
+3. A power that opts out of domains (`Power.seenThroughDomains`, God Strength) skips step 1: the character's own over
+   plain.
+
+A trait is *unset* when the builder was not given it; it reads as plain's. Decided on the server every half second
+from who is playing whom; sent when it changes, to the player and whoever sees them, and to anyone who starts seeing
+them, as where it comes from (the book key, if their build has a style; the styled domain's id). Each client works it
+out with the same rule, every build and domain being known on both sides.
+
+**The traits**
+
+| Trait | Plain | What it is | How each power reads it |
+|---|---|---|---|
+| `formation(Formation)` | `SWEEP` | How whatever a power makes comes and goes: `SWEEP`, front to back the way its maker faces; `PIXELS`, pixel by pixel, each at its own random moment. `Formation.order(facing, random)` gives each piece its turn, 0 first, 1 last | Sorcery: the bubble forming and going (`SorceryVisuals.bubble`). Morphing: the transformation's look (`MorphSwayConfig.lookFor`: `SWEEP` the `mischief` look, `PIXELS` the `chaos` look; the config's `characters` map, set by hand, comes first). Nothing else forms anything yet |
+| `sigils(boolean)` | off | A sigil (two rings of pixels and a six-pointed star turning between them) where a power strikes hard | Sorcery: hard hits of the chain, a combo's finisher, the runes at the heart of the clash's circles. Telekinesis: a detonation |
+| `voice(sound, instead)` | none | Any sound swapped for another, or silenced with null, whichever power plays it | Sorcery: its sounds, in the style of whose power they are, wherever heard (`Sorcery.play(whose, at, ...)`, `Sorcery.sound(whose, world, at, ...)`, a bolt's burst in `EnergyBoltEntity`); a clash's own sounds are nobody's. Telekinesis and the rest: not yet |
+
+**Every style now**
+
+| Whose | Style |
+|---|---|
+| Chaos God (Kjenta) | `formation(PIXELS)`: her bubble forms and breaks up pixel by pixel, and her transformations, and those she causes (Chaos Morph), are the chaos look |
+| Mischief God (Parzival) | `formation(SWEEP)`, the plain way, given outright so that it covers whatever a domain under it gives: transformations the mischief look |
+| Every other domain | none |
+| Every character | none of their own |
+
+**How to give a domain a style.** Only the domain's class:
+
+```java
+private static final PowerStyle STYLE = PowerStyle.builder()
+        .formation(PowerStyle.Formation.PIXELS)
+        .sigils(true)
+        .voice(SorcerySounds.IMPACT, SoundEvents.ENTITY_EVOKER_CAST_SPELL)
+        .build();
+
+@Override
+public PowerStyle style() {
+    return STYLE;
+}
+```
+
+Return the same one every time (a constant). Everyone with the domain has it in every power, unless an outer domain of
+theirs gives one, or their character's own overshadows it.
+
+**How to give a character a style of their own.** Only their character class, in their build:
+
+```java
+CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
+        .overlay(ChaosGodDomain.INSTANCE)
+        // On top of the Chaos God's: still pixel by pixel, and sigils besides.
+        .style(PowerStyle.builder().sigils(true).build())
+        .build());
+```
+
+or `.styleInstead(PowerStyle.builder().formation(PowerStyle.Formation.SWEEP).build())` for a style that is theirs
+alone, their domains' not counting (here: things sweep, no sigils, every sound as it is). One per character; a second
+throws.
+
+**How to make a power catch the style** (a new power, or a stub when it is built). Nothing to register or list: where
+the power draws or plays something, it asks for the style of whoever's power it is (the caster, the thrower, the
+hitter; for one of Sorcery's events that is `id` or `other`, as the event says):
+
+1. On the client `ClientPowerStyles.of(<Name>Power.INSTANCE, entityId)`; on the server
+   `PowerStyles.of(<Name>Power.INSTANCE, entity)`. Passing the power keeps one that opts out of domains to the
+   character's own.
+2. Whatever it makes that forms or goes: each piece in its turn, `style.formation().order(facing, random)`, `facing`
+   how far the piece faces its maker's way (1 ahead, -1 behind), `random` a number of the piece's own from 0 to 1, the
+   same every frame. As the bubble does.
+3. Where it strikes hard: `if (style.sigils()) SorceryVisuals.sigil(at, normal, colour, colour2, size)`.
+4. Every sound it plays: `style.voiced(sound)` of its user's style, nothing for null, wherever it is played, even at
+   the one it hits. As `Sorcery.play(whose, at, ...)` does.
+5. All of it in the colours it is handed (its user's), never colours of its own.
+
+Then its row in the traits table. (Sorcery's visuals have `SorceryVisuals.style(id)` for short.)
+
+**How to add a trait** (a new way for every power to look or sound). In `PowerStyle` only:
+
+1. A field, null for unset; a setter on its `Builder`; a getter that gives the plain value when it is unset; and its
+   line in `over` (this one's if set, else the one under's) and in the constructor.
+2. When it chooses between ways of doing something, an enum (as `Formation`), so the next way is one more constant,
+   with a helper on it any power can use (as `Formation.order`). A switch over it with no default (as
+   `MorphSwayConfig.lookFor`) stops compiling when a constant is added, so nothing is forgotten.
+3. Each power with something it fits reads it, and the traits table gets its row.
+
+**Kept in mind.**
+
+- Colours stay per character: a style is shapes, motion and sound, drawn in the character's colours. One domain's
+  style on two characters is in each one's colours.
+- A style changes looks and sounds. What a moment does to the game (who is hidden, paralysed, pinned, pushed, the
+  view shaken) never depends on it.
+- A transformation's look can still be named for a character by hand in `morph_sway.json`'s `characters` map, over
+  their style.
+- Mixins: none new.
+
 ## Character Spell Book System
 
 Each real-world player has a hardcoded UUID mapped to one or more named "characters" (e.g. `parzival`, `rafiu`, `ace`). When that player joins the server, the system automatically forces their **active** character's spell book into their Trinkets `charm/spell_book` slot and keeps it there permanently.
@@ -1250,7 +1396,7 @@ A UUID can be registered to **several** characters — `CharacterSpellBookRegist
 - `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book, locks, ability ticks and interactions all follow the active character.
 - **Persistence:** the choice is saved to `<world>/cataclysm/character_selection.dat` (NBT, same pattern as the egg hunt) on every switch and on server stop, loaded on server start — so it survives logout and restarts. The file is a **sparse override map**: only non-default choices are stored, so a player who never switches always resolves to their default.
 - **`/character`** (no arg) prints the active character and, for multi-character players, the roster. **`/character <type>`** switches; suggestions and validation are scoped to the running player's own list, so no one can select a character that isn't theirs, operators excepted (below). Switching (`switchActiveCharacter`) purges the old bound book, commits the selection, and assigns the new book; the old character's hidden buffs lapse within a few seconds as the ability tick now routes to the new character.
-- **Operators play anyone** (2026-12-07, user's request): an operator (permission level 2, the level of `/gamemode`; in singleplayer, cheats on) is offered every character by `/character` and can switch into any of them, with or without characters of their own (`CharacterSelectionManager.canPlay(player, …)`, `isOperator`). Such a choice is *borrowed* (`isBorrowed`): it is saved like any other, but kept only while they are an operator. Every second the assigner checks, and a player who is not one any more is put back on their own default, or, with no character of their own, taken off it entirely, and told so (`returnBorrowedCharacter`). A borrowed character never sets its saved look (`CharacterAppearances.capture` skips it): that stays its own account's, so an operator's skin and kit never end up on somebody else's character. An operator who switches into the Illager is issued the portable Illager book like anyone, and keeps it after switching away, as Rafiu9's book does.
+- **Operators play anyone** (2026-12-07, user's request): an operator (permission level 4, a full operator's: what `/op` gives by default, and the host's in singleplayer with cheats on; raised from 2 the same day, "do level 4 instead") is offered every character by `/character` and can switch into any of them, with or without characters of their own (`CharacterSelectionManager.canPlay(player, …)`, `isOperator`). Such a choice is *borrowed* (`isBorrowed`): it is saved like any other, but kept only while they are an operator. Every second the assigner checks, and a player who is not one any more is put back on their own default, or, with no character of their own, taken off it entirely, and told so (`returnBorrowedCharacter`). A borrowed character never sets its saved look (`CharacterAppearances.capture` skips it): that stays its own account's, so an operator's skin and kit never end up on somebody else's character. Switching into the Illager puts the portable Illager book on, for an operator as for Rafiu9 (see the Illager RTS section), and they keep it after switching away, as Rafiu9's book does.
 
 ### Book Assignment
 
@@ -1310,9 +1456,9 @@ Alys was removed as a character; her magic immunity lives on as Valtr's.
 | `LockedCharacterSpellBookSlotMixin` | Locks the Trinkets slot object itself |
 | `character.build.power.godstrength.LivingEntityGodDamageMixin` | Applies both `GodAbility` damage modifiers (−50% magic, kinetic-death clamp) for every god in one pass |
 | `character.build.domain.piglin.LivingEntityCanTargetMixin` | Blocks mob target acquisition against Ace |
-| `character.type.illager.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
-| `character.type.illager.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
-| `character.type.illager.*` (twenty RTS additions, updated 2026-11-16) | The Illager RTS: see its section below and the Mixin Count Summary |
+| `character.build.power.illagerrts.LivingEntityPillagerTargetMixin` | Blocks raid-mob target acquisition against Rafiu / Pillager Plus members |
+| `character.build.power.illagerrts.LivingEntityBadOmenMixin` | Refuses Bad Omen to Rafiu and Pillager Plus members |
+| `character.build.power.illagerrts.*` (twenty RTS additions, updated 2026-11-16; moved 2026-12-08) | The Illager RTS: see its section below and the Mixin Count Summary |
 | `character.build.power.firedamage.LivingEntityFireDamageMixin` | Applies `FireDamageQuirk` to everyone, then Axel's own fire reduction |
 | `item.GrandOnlyCraftingMixin` | Only Grand can take a Gerolstein helm out of a crafting grid (`Slot.canTakeItems`, which also covers shift-click) |
 | `item.client.BloodsparkShockRenderMixin` | Makes anything in a Bloodspark arc judder on the spot (client, render transform only) |
@@ -1365,8 +1511,8 @@ Local integration, 2026-11-12: `EpikParZival/cataclysm-1.20.1`, branch
 Rafiu9's local additions using the original downloaded sources as the merge base.
 All Minecraft-facing text remains English.
 
-The active code lives under `character/type/illager`, especially `rts`, `raid`, and
-`ability`. The roster grants Rafiu9 an initial Illager book, but **all Illager permissions
+The active code lives under `character/build/power/illagerrts` (`character/type/illager` until
+2026-12-08), especially `rts`, `raid`, and `ability`. The roster grants Rafiu9 an initial Illager book, but **all Illager permissions
 follow the actual equipped item, never Rafiu9's UUID or the book's former owner tag**.
 Spell Engine 1.10 uses the `spell/book` trinket slot; the old `charm/spell_book` slot is
 also recognised. Carrying the book in the inventory or hand does not activate it.
@@ -1376,6 +1522,9 @@ and `CataclysmBoundOwner` are removed while other data and enchantments stay. Au
 assignment grants the initial item only once (`cataclysm_illager_book_issued`, saved on the
 player and copied on respawn); it does not re-equip, delete or replace a removed/stored book.
 An explicit `/character` switch away stores the portable book in the player's inventory.
+An explicit switch *to* the Illager puts a book on (2026-12-07, user's request: switching to Rafiu9 gave no book
+once one had ever been issued): one carried in the inventory, or a new one if they carry none
+(`CharacterSpellBookAssigner.putOnIllagerBook`). The automatic assignment above still issues only once.
 Other characters retain their existing binding rules.
 
 The current wearer receives RTS controls and snapshots, Seek horn and raid-stop access,
@@ -1416,6 +1565,53 @@ A builder who falls below the next stair on an assigned route now chooses a new 
 from its feet. If another builder reaches the upper floor and can already place the assigned
 block, the distant worker releases the assignment. Both still have to walk, look and obey the
 usual placement order. The walking-and-climbing GameTest passed in three separate fresh worlds.
+
+### Into the build system: one power, the captains on the beam, its sounds and looks (2026-12-08)
+
+User's request: "move the illagers rts system into the build system as a single power, technically its not really a
+power, but well just classify it as one. Illager isnt really a domain, unless its a different species then human do
+human for now". Rafiu9 is to be asked what species the Illager is.
+
+- **One power.** All of `character/type/illager` (`ability`, `client`, `pillager_plus`, `raid`, `rts`, `IllagerBook`)
+  is now `character/build/power/illagerrts`, its mixins `mixin/character/build/power/illagerrts` (the mixin json
+  with them), its GameTests beside them; `IllagerCharacter` moved up to `character/type` beside the other characters.
+  `IllagerRtsPower` (`power/illager_rts`, "Illager RTS", no hotbar actions) is the power in the build. `IllagerRts`
+  registers the RTS (its sounds, the engine, Seek raids, ravager riding, the Beast Tamer, the Duskbinder, the ward
+  totem, the raid captains, the Illusioner Captain, the Pillager Plus aura and glint) and is what the character's
+  `tick` and `onUseEntity` call. The Illager's build: base Human, for now; the Illager RTS power. Who has the RTS still
+  follows the worn book (`IllagerBook.isWearing`), as above, not the build.
+- **The captains on the beam, not the stun blast** ("those illagers still rely on the pary to activate a beam
+  clash"). A player charging a beam (X and Z held) at the Illusioner Captain makes him ready his: he stops, faces them
+  and holds Sorcery's charging orb, his charge theirs (`IllusionerCounterClash.readies`). When theirs goes out he
+  answers at once: the same two-person clash and seven-second duel as before, from the midpoint of their hands
+  (`answer(Clash, …)`). He lets go if they stop. The `beam_clash` event's practice caster charges a beam at him
+  instead of throwing a Stun Orb, and he readies and answers it. A beam reaching the Duskbinder's ward starts the ward
+  channel (`DuskWardClash.start(Clash, …)`) as a Stun Orb did. The Stun Orb paths are still there, only with Sorcery's
+  `stunBlastsClash` on (off).
+- **Sounds, a complete custom rework** ("the sounds need a compete custom rework, since codex didnt do that
+  properly"): 24 sound events of the Illager's own (`IllagerSounds`, `illager.*`; 32 files in
+  `assets/cataclysm/sounds/illager/`, mono, each with a subtitle), synthesised: war drums, a snare, a rising horn call,
+  a low horn, a victory fanfare, an order's quill and knock, a hammer and bell, a guard's chains and drum, bowstrings,
+  fire, a growl; the ward rising, cracking (three), shattering and its glass note, the dusk cast, a fang snap; the
+  Illusioner readying his beam and answering, his starbow, two star arrows, a star burst, the fissure's crack and
+  eruption. Each over a vanilla layer where one fits. Rewired: `IllagerBattleSounds` (the warden's sonic boom gone from
+  the bellow), `RtsSounds`, `DuskbinderSounds` (the ward's struck and shatter through it), `WardOverload`,
+  `WardTotemEntity`, `IllusionerCaptain`, `CaptainArrowEntity`, `StarfallFissureSounds`; the captain's beam and duel in
+  `CaptainSounds`. Not yet: `StarfallFinaleAudio` (client), the Warbeast ravager's, the RTS screen's.
+- **Its looks in Sorcery's** ("rewrite the vfx so that it fits the style for the current powers, cause what the
+  illagers can do is mostly based off of the Sorcery system"): `sorcery/client/SorceryStrokes` lets anything draw
+  Sorcery's flash, ring, wave, strike, burst and bits in colours of its own. The Illusioner's sparks and bursts
+  (`IllusionerCaptainVisuals`, in his blue, 0x398DFF and 0xCBF8FF), the Starfall impacts (`StarfallArmory.impact`) and
+  the Duskbinder ward's motes, crack stages, shatter and ripples (`DuskbinderWardVisuals`) are drawn with them instead
+  of Lodestone's. The Duskbinder's hand beams were Sorcery's already. A first pass: the rest of the Starfall domain,
+  the fissures and the Beast Tamer are as they were.
+- **Found on the way, not changed:** wearing the Illager book cuts short another character's tick and use-entity in
+  `CharacterSpellBookAssigner` (moot while the book takes the spell-book slot); the RTS follows the book, not the
+  character selected; about 35 `isChunkLoaded` deprecation warnings; the Illusioner's duel is written for him to win
+  after seven seconds, whatever the player does; the ward needs four beams at once (`REQUIRED` 4), and its channel
+  follows the player's look, not the beam's lock; `IllusionerCounterClashGameTest` and part of
+  `CaptainBeamIntegrationGameTest` were written for the Stun Orb trigger, not updated, not run.
+- Compile-checked (with the GameTests), built and deployed 2026-12-08; not played. No config change.
 
 ### Sorcery integration with Illager RTS (2026-12-07)
 
@@ -1578,8 +1774,8 @@ this captain's crown for the remainder of the fight. Each projectile counts once
 Evoker retains crown damage while moving, entering Phase II and reloading.
 A broken crown leaves the sphere's other effects and the personal phase transition available.
 
-A hostile player with Sorcery selected can fire a Stun Orb (default Z) at the ward and
-maintain a beam by aiming at its surface from within 48 blocks of contact. The Duskbinder
+A hostile player with Sorcery selected can put their beam (X and Z held; until 2026-12-08 a Stun Orb, Z) on the ward and
+maintain it by aiming at its surface from within 48 blocks of contact. The Duskbinder
 raises both arms and sends two gold-green beams up toward the shell. They use the
 same continuous beam geometry, material and shader path as a Cataclysm Sorcery duel. One, two or three
 incoming beams make ripples at their contact points. They cannot damage the ward.
@@ -1730,6 +1926,8 @@ pillager stayed at their ordinary height. The client recorded blue soul sprites 
 down at both sets of feet. The earlier ankle-particle recording is at
 `build/reports/captain-wards/illusioner-soul-sink.mp4`.
 
+**Since 2026-12-08 a beam starts this, not a stun blast** (see "Into the build system" above). What follows was the
+stun blast's, still there with Sorcery's `stunBlastsClash` on.
 A Sorcery stun blast aimed at an exposed hostile captain draws a countershot from his
 hand. Both stun projectiles fly toward each other. When they meet, they start the same
 two-person beam clash used by Sorcery, including its beams, strike prompts, opening
@@ -1789,7 +1987,7 @@ event list. Tab completes both the captain and the event.
 | | `ward_bow` | Floating guard bow fires three arrows |
 | | `last_stand` | Trigger the fatal kneeling ritual, rapid laser barrage and final sky beam. The captain dies during the beam |
 | | `volley` / `fissure` / `finisher` | Play the bow volley, the ground fissure and beam, or the charged greatbow separately |
-| | `beam_clash` | Two Stun Orbs meet and the captain wins the seven-second duel against a temporary practice caster |
+| | `beam_clash` | A temporary practice caster charges a beam at him; he readies his, answers it and wins the seven-second duel (2026-12-08; two Stun Orbs met before) |
 
 The command reuses the nearest available standalone captain of the chosen kind within
 32 blocks. Otherwise it spawns one on open ground nearby. Active raids, Royal Guards and
@@ -2030,7 +2228,8 @@ library is Lodestone 1.6.2.3f for Fabric 1.20.1, declared in `build.gradle` and 
 `libs/lodestone-1.20.1-1.6.2.3f-fabric.jar`. Existing Lodestone particle code can be found
 in `CataclysmChargeVfx` and `ScorchedEarthChargeVfx`.
 
-The RTS uses short cues built from Minecraft's own sounds. Attack and defense orders
+The RTS uses short cues, built from Minecraft's own sounds until 2026-12-08 and led since by the Illager's own
+(see "Into the build system" above). Attack and defense orders
 have distinct rhythms. Waves, retreat, guard summons and dismissals, settlement alarms
 and victory each have a separate cue. Builders use work sounds and a completion bell.
 Settlement work uses the sound of the assigned profession. Trade, placement and area
@@ -2474,11 +2673,11 @@ that uses the click goes first; the beam duel is in.
 |---|---|
 | hold X | a bolt **in the hand** (a small spinning cube at the fingertips, the arm crackling) while X is down; **thrown when X is let go**, with an arm swing everyone sees. Thrown with the view still it is slow (1.1 blocks a tick); thrown while swinging the view, faster (up to 3.6), harder (up to x1.75) and carrying what it hits along its flight. It **shrinks as it flies until it is gone**, doing less the further it went (down to 40%) |
 | middle mouse or the wheel, holding a bolt | **charges it**: middle mouse while held, two seconds for the whole way, staying the size it got to when let go of; the wheel up or down an eighth a notch (either, since the fourteenth round) |
-| X and Z held together | **the beam** (twentieth round, 2026-12-06): charged from the bolt in the hand, or at once as a long chain's finisher; 100 levels to start, drained while out; Z puts it out. Crossing another beam, reaching a clash or parried, it clashes. Since then, stun blasts no longer make or join a clash |
+| X and Z held together | **the beam** (twentieth round, 2026-12-06): charged from the bolt in the hand, or at once as a long chain's finisher; 100 levels to start, drained while out; Z puts it out. Needs someone living along your look to come out on, and **stays locked on them** wherever you look; whoever it is on is **pinned** (no walking, no jumping, no knockback; a nudge back each hit). Goes out on **any kill**, the body up in the pillar, and when whom it was used on is gone or further than `beamRange`, 50 blocks (2026-12-07; 40 until 2026-12-08). Crossing another beam, reaching a clash or parried, it clashes. Since then, stun blasts no longer make or join a clash |
 | Z | a **stun blast**: no charge, three seconds between them, small and fired with a little spread. What it hits is **paralysed** for 1.5 s: no walking, jumping or looking round, sliding on as if on ice, **its limbs locked** as it was struck; 1 damage. **Two stun blasts fired within 1.5 s of each other that meet in the air become a clash**; a stun blast thrown into a clash **joins its caster to it** |
 | X or left-click, in a clash | **strikes** (left-click does nothing else there: no attack, no swing): circles come up round the crosshair, a ring closing on each; X as the ring meets it shoves the meeting point the way you look: perfect, good, just in time, missed (a miss jolts it back at you) |
 | the view, in a clash | **heavy**: the mouse only pushes it, it glides and slows, the beam pulls it back towards the meeting point, and hauling it out away from the point gets harder the further out it is. **The tug**: each beam pushes the point on along its line as hard as it is straight; each aim drags it sideways (the shorter beam harder); out of line, the shorter beam bends more and gives way. So with the point on their side, haul your view out to one side (PULL AWAY); on yours, haul it back the other way into line (PULL BACK). Chevrons at the crosshair show which way |
-| Z, in a clash | **lets go** (pressed again: Z held on from the blast that started it does nothing; not once five are in it): the other wins, and **their beam goes on into you** over 0.6 s, as hard as losing. Losing, it goes the last of the way in 4 ticks |
+| Z, in a clash | **lets go** (pressed again: Z held on from the blast that started it does nothing; not once five are in it): the other wins, and **their beam goes on into you** over 0.6 s, as hard as losing. Losing, it goes the last of the way in 4 ticks. **Unless it points off you** (2026-12-07, user's request): their beam goes on along its line, from their hand through where the beams met, and if that passes a block or more clear of your body (`letGoMissMargin`, in `sorcery.json`), it goes on past you and strikes whatever is behind: a block with a burst and nobody hurt, someone living as a clash lost (`strikesPast`, `EVENT_BEAM_STRUCK`). You are out of it unhurt. Not against an Illusioner captain, whose counter is his to win |
 | right-click | the **parry, at once on the press**: 10 ticks in which an attack is cancelled (its ring jumps to where the hit struck) and a blast sent back as the parrier's. A **melee** hit parried locks you both in place for 1.5 s to **answer**, one press: **X** a blast (9, thrown far back), **Z** a stun blast (2, thrown back and paralysed), or a plain hit (thrown back besides). No answer: both thrown apart |
 | hold right-click | the parry turns into the **bubble** after 6 ticks (not for 3.5 s after the last was let go of): impenetrable, carrying whoever was inside (never a hostile mob or whoever you are fighting: they are thrown clear), keeping them safe from outside; those inside can still hit each other and the holder; a swing from outside that meets it, or a mob pressed up against it, strikes the bubble. The wheel resizes it (sparks out as it grows, sucked in as it shrinks). It breaks after 30 damage; **hold Z inside it to pour everything into it**: 20 a second for 3.5 experience a point (5.25 past whole), on past whole to twice as strong, nearly rooted, the view shaking; past whole drains back once Z is let go |
 | jump, in the air | **a step on the air**, twice before landing, on any slot, for whoever has Sorcery: a step's lift, no boost; counts as a jump; a whole jump's lift (0.42), a square footprint of light under the foot; **costs 2 experience** (then hunger, then health), none while burnt out or with nothing to pay; taken before Cloud in a Bottle or Gale get the jump |
@@ -2643,9 +2842,10 @@ scratchpad checked the cube, the bent tube and the bubble faces offline).
   radius, worked out once per radius (`Shell`). Each face shaded as Minecraft shades a block's, faint
   where you look straight through and bright at the rim, the far side fainter; from inside, in your own
   view, all of it fainter. Pixels flash on it and a slow band of light climbs it. **Forms over 6 ticks and
-  goes over 8: as a sweep from its front (the caster's look) to its back for mischief (Parzival), pixel
-  by pixel at random for chaos (Kjenta)** — the server sends which, from `MorphSwayConfig.styleFor`, the
-  same mapping as the transformations. Each pixel fades and drifts in from, or out to, a little way off
+  goes over 8: as the caster's style forms things: a sweep from its front (the caster's look) to
+  its back plainly, pixel by pixel at random for a style that forms things in pixels** (`PowerStyle.formation`,
+  `PIXELS` the Chaos God's, so Kjenta's; until 2026-12-07 the server sent it, from the transformations' character
+  map). Each pixel fades and drifts in from, or out to, a little way off
   the ball, flashing as it comes or goes, so the edge of the sweep glows. A hit sends a **ripple** over it
   from where it struck. **What it has taken shows:** holes first, then cracks flickering, more of both the
   closer it is to breaking, and under a third left the whole of it unsteady. **Broken:** it flies apart
@@ -3758,11 +3958,12 @@ compile-checked outside Gradle (javac against the project's classpath); not run 
   at nothing it goes out and you burn out. Never paid in hunger or health.
 - **The beam** (`startBeam`, `beamStep`): a clash of one (`Clash.solo`), its point the beam's tip, so every client
   draws it as a clash's beam already is (with a smaller light where it strikes, `SorceryVisuals.clashLight` 0.4 the
-  size). It reaches out `beamReachPerTick` (4) blocks a tick up to `beamRange` (40), to the first block or living
+  size). It reaches out `beamReachPerTick` (4) blocks a tick up to `beamRange` (50; 40 until 2026-12-08), to the first block or living
   thing in its way, its tip a moment behind the aim (`beamFollow` 0.6). Every `beamHitTicks` (10) it hurts what it is
   on, `beamDamage` 5 as `cataclysm:sorcery` (through `amplify`, so the chain and your levels count, and each hit is a
-  link, `MOVE_BEAM`), and pushes it along (`beamPush` 0.25). Once out, the keys can be let go of; Z pressed again puts
-  it out (`breakOff`). It is aimed freely: the heavy view, the slick ground and the drag are a clash's only
+  link, `MOVE_BEAM`), and pushes it along (`beamPush` 0.25; since 2026-12-07 locked on whom it was used on, pinning
+  them, a 0.06 nudge: see that day's section). Once out, the keys can be let go of; Z pressed again puts
+  it out (`breakOff`). It is aimed freely (locked on since 2026-12-07): the heavy view, the slick ground and the drag are a clash's only
   (`SorceryClient.look`, `slip`, `feel`, a steady shake instead). You are slowed as in a clash (`beamSlow`), and
   nothing else of Sorcery casts while it is out.
 - **Clashes are made of beams** (`meets`, `parriedInto`): two beams passing within `beamClashDistance` (1) of each
@@ -3787,6 +3988,59 @@ compile-checked outside Gradle (javac against the project's classpath); not run 
   `beamChainLinks`, `beamLevels`, `beamLevelsPerSecond`, `beamRange`, `beamReachPerTick`, `beamFollow`,
   `beamHitTicks`, `beamDamage`, `beamPush`, `echoBeamDamage`, `echoBeamTicks`, `beamClashDistance`, `beamParryMeet`.
   Mixins: none new.
+
+### 2026-12-07 (user's requests): the beam on someone, locked on and pinning, its kills, letting go of a clash; Sorcery made plain
+
+Built the same day, in two rounds; compile-checked, not played.
+
+- **It needs someone living to strike** ("for the beam, there has to be a living entity to use it on, if that entity
+  dies the beam does too"; asked which beam: "the sorcery one"). When the charge begins and again when the beam comes
+  out, the first living thing along your look within `beamRange` (`Sorcery.beamTarget`: from the eyes, short of any
+  block, each thing counted `beamAimMargin` (0.5) bigger all round; not a spectator, not an armour stand unless it is
+  an echo). Nobody when the charge would begin: a fizzle and "The beam needs someone to strike" over the hotbar, and
+  the bolt stays in the hand. Nobody when it would come out: the same, and the charged bolt is gone. If your look
+  slipped off them while it charged, it still comes out on whom it began on, if they are alive, in range and in
+  sight. An echo's beam is on whoever it faces (one that came out on nobody follows its look, as before).
+- **Locked on, and pinning** ("lock it onto the target and have the target be stuck in palce so theres no knockback,
+  just push them abck ever so slightly"): once out it goes to whom it was used on (`Clash.target`) wherever you look,
+  stopping at a block or anyone in between. Whatever living thing it is on is **pinned** (`SorceryEffects.PINNED`,
+  `cataclysm:pinned`, renewed every few ticks while it is on them, gone 6 ticks after): movement speed to nothing,
+  knockback resistance full, and on a player's own client no walking and no jumping (`SorceryClient.lockInput`); free to
+  look round, sneak and fight back, so a parry still turns it into a clash. A mob stops where it was going. Each hit
+  nudges them back along the beam by `beamPush` (0.06 blocks a tick of speed, level; it was a 0.25 shove up). It goes
+  out when whom it was used on is gone or further than `beamRange` (50) from your hand.
+- **Its kills go up in the pillar** ("give your own beam the pillar on a kill. like when any of the beams kill"):
+  anyone your own beam kills gets `EVENT_OBLITERATED` (the pillar, the body to pixels, in your colours) and the
+  clash-loss sounds a little softer, as a clash's beam's kills do. **Any kill ends the beam** ("any kill should end
+  it"), whoever it was.
+- **Sorcery made plain** ("make the current sorcery style pretty basic, right now it has like the sigils, or the star
+  symbol, try to remove that for now since its not really lore fitting, and doesnt fit any character right now"): the
+  sigil on hard hits of the chain and on a combo's finisher (two rings of pixels and a six-pointed star), the sigil on
+  a telekinesis detonation, and the runes at the heart of the clash's circles are off, kept as a style's trait
+  (`PowerStyle.sigils`) nobody has yet. The circles themselves stay: they are the clash's game.
+- **Letting go of a clash** with the winner's beam pointed a block or more off you strikes past you (`strikesPast`,
+  `letGoMissMargin`): see the "Z, in a clash" row above.
+- **Reach 50** (2026-12-08: "make it 50 blocks instead", of 40): how far it comes out, how far it reaches and how far
+  whom it is on can get before it goes out.
+- **Sounds in the style of whose power they are** (2026-12-08: "make them follow their hitter"): `Sorcery.play(whose,
+  at, ...)` and `Sorcery.sound(whose, world, at, ...)` play at a person or a point in whose style's voice. A hit's
+  sounds (the chain's moves, their impact, a shatter, a parry answered), a hold, a stun, a kill, the beam, a clash's
+  beam landing on whoever lost, a landing from a smash, a dive's spike, a bubble's burst, a bolt's burst, its firework,
+  a bolt meeting a projectile: the hitter's, caster's or thrower's, wherever heard. A wall shattering someone
+  paralysed: whoever paralysed them (`STUNNED_BY`). What a clash itself makes (forming, its struggle, breaking off, its
+  blast) and two bolts meeting are more than one sorcerer's, so nobody's: as they are.
+- **The charge follows theirs** (2026-12-08: "if someone is readying their beam.clash or tries to attack yoi with one,
+  ur cool down should follow that of the enemy, so the beams clash and activate at the same time"): charging a beam
+  at someone charging theirs at you, yours counts from whichever of you began first (`Sorcery.follow`;
+  `Caster.beamFollowing`, `beamOwnStart`), so both are full on the same tick, go out together and clash. Aimed away
+  from them, yours counts from your own start again; two following each other cannot happen (one leads). Charging at
+  someone whose beam is already out on you, yours goes out at once (`beamOn`) and meets it. The Illusioner Captain
+  readies his along with yours and answers it, and the Duskbinder's ward takes it into its channel (see the Illager
+  RTS section).
+- Config: `beamAimMargin`, new; version 15 (`beamPush` 0.25 to 0.06), version 16 (2026-12-08, `beamRange` 40 to
+  50), an older file replaced ("u can do new config versions, the mod isnt being used anyway, and its better for
+  testing"). A status effect, `cataclysm:pinned` (icon
+  `textures/mob_effect/pinned.png`, a beam pinning down onto a line; "Pinned"). Mixins: none new.
 
 # Other systems
 
@@ -5232,9 +5486,11 @@ transformation, named like title cards:
   First version (same day) was the torn, re-rolling edge alone; the user asked for pixels changing on
   the skin and for it to be faster.
 
-**Who decides.** The server, once per change, in `MorphManager.beginTransition`: the changer's active
-character (`CharacterSelectionManager.getActiveBookKey`) looked up in the config's `characters` map,
-`mischief` for anyone not listed and any change with no character behind it (an operator's `/morph`).
+**Who decides.** The server, once per change, in `MorphManager.beginTransition` (`MorphManager.lookOf`): the
+changer's style since 2026-12-07 (their domains', their character's own over it), by how it forms things (`MorphSwayConfig.lookFor`: a sweep, the Mischief
+God's and the plain way, is `mischief`; pixel by pixel, the Chaos God's, is `chaos`; see Power styles), unless the
+config's `characters` map names their character by hand; `mischief` for everybody else and any
+change with no character behind it (an operator's `/morph`). Until then it was the `characters` map alone.
 The name travels with the change (`MorphTransition.style`, written after the seed in the transition
 packet), so every viewer draws the same look; each client draws it from **its own** `styles` entry of
 that name, and a name it has no entry for is drawn as `mischief`.
@@ -5267,8 +5523,9 @@ colour; the seam light sets its colour before it draws (`MorphTransitionRenderTy
 version 15 file's mischief still on the old lime and yellow moves to the green (version 16).
 A file from before (version 13, one flat look) becomes `mischief` exactly as it was, with
 `chaos` added beside it; so a pack whose file was white stays white for Parzival until it is edited (the
-Reality Libratum profile's is white; dev and Test are lime). A dedicated server writes its own copy on
-the first change, and only its `characters` map matters there.
+Reality Libratum profile's is white; dev and Test are lime). A version 17 file loses the `characters`
+map's old defaults (`parzival: mischief`, `kjenta: chaos`) in version 18, so the domains decide; anything else in it
+stays. A dedicated server writes its own copy on the first change, and only its `characters` map matters there.
 
 ## Chaos Morph: Kjenta changes other players (2026-10-17, user's request)
 
@@ -5306,11 +5563,13 @@ Players only; never a god (`GodAbility.isGod`, added for this).
   `textures/spell/chaos_morph.png`, generated: Shapeshift's frame, a figure breaking into pixels.
   "Chaos Morph" is a placeholder name.
 
-## Configuration — `config/cataclysm/morph_sway.json` (version 16)
+## Configuration — `config/cataclysm/morph_sway.json` (version 18)
 
-Per profile. At the top, `characters` (book key → look name; default `parzival: mischief`,
-`kjenta: chaos`, read by the server) and `styles` (look name → the fields below, read by every client).
-Both built-in looks are always present; more can be added under any name and given to a character.
+Per profile. At the top, `characters` (book key → look name, by hand over what the domains give; empty by default
+since version 18, read by the server) and `styles` (look name → the fields below, read by every client).
+Both built-in looks are always present; more can be added under any name and given to a character in
+`characters`, or to a new way of forming things (a constant on `PowerStyle.Formation` and its line in
+`MorphSwayConfig.lookFor`).
 Within a look, a value still on an old shipped default is migrated when its file was older, and a hand-set
 one is left alone. Defaults below are mischief's; chaos's are in *Two transformations*.
 

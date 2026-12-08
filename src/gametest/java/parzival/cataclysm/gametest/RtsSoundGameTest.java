@@ -14,7 +14,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
-import parzival.cataclysm.character.type.illager.rts.RtsSounds;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsSounds;
 
 public final class RtsSoundGameTest implements FabricGameTest {
     private record Heard(long tick,PlaySoundS2CPacket packet){}

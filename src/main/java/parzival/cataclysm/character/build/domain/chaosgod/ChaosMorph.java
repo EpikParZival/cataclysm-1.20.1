@@ -41,7 +41,6 @@ import parzival.cataclysm.character.build.power.PowerSpellSource;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterFaces;
-import parzival.cataclysm.character.CharacterSelectionManager;
 import parzival.cataclysm.character.build.power.godstrength.GodAbility;
 import parzival.cataclysm.character.build.power.morphing.ShapeshiftAbility;
 import parzival.cataclysm.character.build.power.morphing.ShapeshiftSelection;
@@ -52,7 +51,6 @@ import parzival.cataclysm.character.build.power.morphing.MorphHolder;
 import parzival.cataclysm.character.build.power.morphing.MorphManager;
 import parzival.cataclysm.character.build.power.morphing.MorphPlayerRoster;
 import parzival.cataclysm.character.build.power.morphing.MorphState;
-import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 
 /**
  * Kjenta's second morph power: she changes <em>other</em> players.
@@ -349,7 +347,7 @@ public final class ChaosMorph implements CharacterPower {
 
     /** Her own transformation's look, for her victims' changes as well as hers. */
     private static String lookOf(ServerPlayerEntity caster) {
-        return MorphSwayConfig.styleFor(CharacterSelectionManager.getActiveBookKey(caster.getUuid()).orElse(null));
+        return MorphManager.lookOf(caster);
     }
 
     private static void sound(ServerWorld world, Vec3d at, boolean wave) {

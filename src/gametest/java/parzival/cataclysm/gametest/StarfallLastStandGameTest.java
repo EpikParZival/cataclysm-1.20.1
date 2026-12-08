@@ -20,9 +20,9 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
-import parzival.cataclysm.character.type.illager.raid.IllusionerCaptain;
-import parzival.cataclysm.character.type.illager.raid.StarfallLastStand;
-import parzival.cataclysm.character.type.illager.raid.StarfallGravity;
+import parzival.cataclysm.character.build.power.illagerrts.raid.IllusionerCaptain;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallGravity;
 
 public final class StarfallLastStandGameTest implements FabricGameTest {
     private static final Map<UUID, Deaths> WATCHED = new HashMap<>();

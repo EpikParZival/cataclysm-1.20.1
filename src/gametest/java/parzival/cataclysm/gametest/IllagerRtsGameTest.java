@@ -19,11 +19,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.raid.Raid;
 import net.minecraft.world.poi.PointOfInterestTypes;
-import parzival.cataclysm.character.type.illager.ability.RavagerRiding;
-import parzival.cataclysm.character.type.illager.raid.CommandedRaid;
-import parzival.cataclysm.character.type.illager.raid.SeekRaidCommand;
-import parzival.cataclysm.character.type.illager.rts.*;
-import parzival.cataclysm.mixin.character.type.illager.raid.RaidManagerAccessor;
+import parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding;
+import parzival.cataclysm.character.build.power.illagerrts.raid.CommandedRaid;
+import parzival.cataclysm.character.build.power.illagerrts.raid.SeekRaidCommand;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
+import parzival.cataclysm.mixin.character.build.power.illagerrts.raid.RaidManagerAccessor;
 
 public final class IllagerRtsGameTest implements FabricGameTest {
     private static final String STATE="cataclysm_illager_rts";
@@ -186,8 +186,8 @@ public final class IllagerRtsGameTest implements FabricGameTest {
         ServerWorld world=context.getWorld();BlockPos center=context.getAbsolutePos(new BlockPos(0,220,500));SeekRaidGameTest.floor(world,center.down(),8);
         SeekRaidGameTest.whenArenaReady(context,center,8,()->{
         var members=world.getServer().getOverworld().getPersistentStateManager().getOrCreate(
-                parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState::fromNbt,
-                parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState::new,"cataclysm_pillager_plus");
+                parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState::fromNbt,
+                parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState::new,"cataclysm_pillager_plus");
         NbtCompound previous=members.writeNbt(new NbtCompound());List<LivingEntity> entities=new ArrayList<>();
         var owner=SeekRaidGameTest.player(world,UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa"),"Rafiu9",center);
         SeekRaidGameTest.equipBook(owner);
@@ -207,7 +207,7 @@ public final class IllagerRtsGameTest implements FabricGameTest {
             for(var entity:List.of(owner,ally,pillager))for(var effect:List.of(net.minecraft.entity.effect.StatusEffects.HASTE,net.minecraft.entity.effect.StatusEffects.STRENGTH,net.minecraft.entity.effect.StatusEffects.REGENERATION))
                 context.assertTrue(entity.hasStatusEffect(effect)&&entity.getStatusEffect(effect).getAmplifier()==0,"Missing level I "+effect.getTranslationKey()+" for "+entity.getName().getString()+"; effects="+entity.getStatusEffects()+"; removed="+entity.isRemoved());
             context.assertTrue(enemy.getStatusEffects().isEmpty()&&cow.getStatusEffects().isEmpty(),"Strangers and unrelated mobs must not receive building effects");
-        }finally{entities.forEach(Entity::discard);world.getServer().getOverworld().getPersistentStateManager().set("cataclysm_pillager_plus",parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState.fromNbt(previous));}
+        }finally{entities.forEach(Entity::discard);world.getServer().getOverworld().getPersistentStateManager().set("cataclysm_pillager_plus",parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState.fromNbt(previous));}
         context.complete();});
         });
     }

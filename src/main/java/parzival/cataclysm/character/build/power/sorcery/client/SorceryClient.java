@@ -75,9 +75,8 @@ public final class SorceryClient {
         float shownCharge;
         /** What the beam is on; -1 for nothing living (the beam only clashes now). */
         int target = -1;
-        /** What the bubble can still take, 0 to 1; whether it forms as a sweep (mischief) or at random (chaos). */
+        /** What the bubble can still take, 0 to 1. (How it forms is the caster's style's: PowerStyle#formation.) */
         float integrity = 1.0F;
-        boolean sweep;
         /** Who a parry's answer is owed on, -1 for nobody, and until when (client ticks). */
         int riposte = -1;
         int riposteUntil;
@@ -235,10 +234,9 @@ public final class SorceryClient {
             int clash = buf.readVarInt();
             float charge = buf.readFloat();
             float integrity = buf.readFloat();
-            boolean sweep = buf.readBoolean();
             int riposte = buf.readVarInt();
             int riposteLeft = buf.readVarInt();
-            client.execute(() -> state(client, id, flags, colour, colour2, bubbleRadius, clash, charge, integrity, sweep,
+            client.execute(() -> state(client, id, flags, colour, colour2, bubbleRadius, clash, charge, integrity,
                     riposte, riposteLeft));
         });
         ClientPlayNetworking.registerGlobalReceiver(Sorcery.CLASH, (client, handler, buf, sender) -> {
@@ -374,7 +372,7 @@ public final class SorceryClient {
     }
 
     private static void state(MinecraftClient client, int id, int flags, int colour, int colour2, float bubbleRadius, int clash,
-                              float charge, float integrity, boolean sweep, int riposte, int riposteLeft) {
+                              float charge, float integrity, int riposte, int riposteLeft) {
         Seen seen = SEEN.computeIfAbsent(id, unused -> new Seen());
         int was = seen.flags;
         if (rose(was, flags, Sorcery.LOADED)) {
@@ -415,7 +413,6 @@ public final class SorceryClient {
         if (clash < 0) seen.clashPoint = null;
         seen.charge = charge;
         seen.integrity = integrity;
-        seen.sweep = sweep;
         seen.riposte = riposte;
         seen.riposteUntil = ticks + riposteLeft;
     }
@@ -729,6 +726,11 @@ public final class SorceryClient {
                 SorceryVisuals.lost(at, from, theirs);
                 if (entity == player) SorceryClashGame.flash(0.6F, 14.0F);
             }
+            case Sorcery.EVENT_BEAM_STRUCK -> {
+                // A clash let go of with the winner's beam pointed off whoever let go: it struck behind them instead.
+                client.world.addParticle(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 0.0D, 0.0D, 0.0D);
+                SorceryVisuals.lost(at, from, theirs);
+            }
             case Sorcery.EVENT_OBLITERATED -> {
                 if (entity != null) SorceryVisuals.obliterated(entity, theirs);
                 if (entity instanceof LivingEntity living && living != player) HIDDEN.put(id, ticks);
@@ -839,8 +841,9 @@ public final class SorceryClient {
                 float multiplier = colour(colours, 2, 100) / 100.0F;
                 float size = colour(colours, 3, 0) / 100.0F;
                 Entity victim = client.world.getEntityById(otherId);
+                // The sigil the server asks for, if the hitter's style has sigils (not plainly: 2026-12-07).
                 SorceryVisuals.move(move, at, from, victim, colour(colours, 0, colour), colour(colours, 1, 0xFFFFFF), multiplier, size,
-                        colour(colours, 4, 0) == 1);
+                        colour(colours, 4, 0) == 1 && SorceryVisuals.style(id).sigils());
                 if (move == Sorcery.MOVE_SHATTER) {
                     SorceryVisuals.unstun(otherId);
                     FROZEN.remove(otherId);
@@ -942,7 +945,8 @@ public final class SorceryClient {
     /**
      * From {@code KeyboardInputSorceryMixin}, after the keys are read: paralysed, nothing moves you, not
      * walking, jumping or sneaking (the effect has already taken your speed; this takes the rest). Held,
-     * you may still jump: five jumps break a hold.
+     * you may still jump: five jumps break a hold. Pinned by a beam (2026-12-07), no walking and no jumping, as
+     * long as it is on you; you may still look round, sneak and fight back (parry it into a clash).
      */
     public static void lockInput(net.minecraft.client.input.Input input) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -950,17 +954,16 @@ public final class SorceryClient {
         SorceryStep.input(client, client.player, input);
         boolean stunned = client.player.hasStatusEffect(SorceryEffects.STUNNED);
         boolean held = client.player.hasStatusEffect(SorceryEffects.HELD);
-        if (!stunned && !held) return;
+        boolean pinned = client.player.hasStatusEffect(SorceryEffects.PINNED);
+        if (!stunned && !held && !pinned) return;
         input.movementForward = 0.0F;
         input.movementSideways = 0.0F;
         input.pressingForward = false;
         input.pressingBack = false;
         input.pressingLeft = false;
         input.pressingRight = false;
-        if (stunned) {
-            input.jumping = false;
-            input.sneaking = false;
-        }
+        if (stunned || pinned) input.jumping = false;
+        if (stunned) input.sneaking = false;
     }
 
     /**

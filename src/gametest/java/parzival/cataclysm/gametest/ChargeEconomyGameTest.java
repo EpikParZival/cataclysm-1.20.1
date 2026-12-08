@@ -10,8 +10,8 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.ability.*;
-import parzival.cataclysm.character.type.illager.rts.*;
+import parzival.cataclysm.character.build.power.illagerrts.ability.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
 import parzival.cataclysm.combat.kinetic.CrookedBlockEntity;
 
 public final class ChargeEconomyGameTest implements FabricGameTest {

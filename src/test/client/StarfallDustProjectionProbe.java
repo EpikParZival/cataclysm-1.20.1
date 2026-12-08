@@ -1,8 +1,8 @@
 import java.util.Random;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.client.CaptainBlastDust;
-import parzival.cataclysm.character.type.illager.raid.StarfallBeamRelease;
-import static parzival.cataclysm.character.type.illager.raid.StarfallLastStand.*;
+import parzival.cataclysm.character.build.power.illagerrts.client.CaptainBlastDust;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallBeamRelease;
+import static parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand.*;
 
 /** Client-classpath regression probe. Run with check_starfall_dust.py. No renderer or GL context required. */
 public final class StarfallDustProjectionProbe {

@@ -16,7 +16,7 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
-import parzival.cataclysm.character.type.illager.raid.CaptainWinds;
+import parzival.cataclysm.character.build.power.illagerrts.raid.CaptainWinds;
 
 public final class CaptainWindGameTest implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="captain_blast_wind",tickLimit=260)

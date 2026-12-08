@@ -16,7 +16,7 @@ import net.minecraft.util.math.Vec3d;
 import parzival.cataclysm.character.build.power.sorcery.EnergyBoltEntity;
 import parzival.cataclysm.character.build.power.sorcery.IllusionerCounterClash;
 import parzival.cataclysm.character.build.power.sorcery.Sorcery;
-import parzival.cataclysm.character.type.illager.raid.IllusionerCaptain;
+import parzival.cataclysm.character.build.power.illagerrts.raid.IllusionerCaptain;
 
 public final class IllusionerCounterClashGameTest implements FabricGameTest {
     private static ServerPlayerEntity player(ServerWorld w,BlockPos origin){
@@ -71,7 +71,7 @@ public final class IllusionerCounterClashGameTest implements FabricGameTest {
                 if(done[0])return;
                 int age=c.age-initialAge;
                 if(spar.getHealth()<1000 && firstHit[0]<0)firstHit[0]=age;
-                for(var a:w.getEntitiesByClass(parzival.cataclysm.character.type.illager.raid.CaptainArrowEntity.class,arena,e->e.getOwner()==c)){
+                for(var a:w.getEntitiesByClass(parzival.cataclysm.character.build.power.illagerrts.raid.CaptainArrowEntity.class,arena,e->e.getOwner()==c)){
                     if(a.ward())wards.add(a.getId());
                     else if(a.finisher()){if(greatAt[0]<0)greatAt[0]=shots.size();}
                     else shots.add(a.getId());
@@ -128,7 +128,7 @@ public final class IllusionerCounterClashGameTest implements FabricGameTest {
             long started=w.getTime();boolean[] shot={false},volley={false},done={false};
             ctx.runAtEveryTick(()->{
                 if(done[0])return;
-                for(var a:w.getEntitiesByClass(parzival.cataclysm.character.type.illager.raid.CaptainArrowEntity.class,arena,e->e.getOwner()==c)){
+                for(var a:w.getEntitiesByClass(parzival.cataclysm.character.build.power.illagerrts.raid.CaptainArrowEntity.class,arena,e->e.getOwner()==c)){
                     shot[0]|=a.finisher();volley[0]|=!a.ward()&&!a.finisher();
                 }
                 if(w.getTime()-started<83)return;done[0]=true;

@@ -43,8 +43,11 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.build.style.PowerStyle;
+import parzival.cataclysm.character.build.style.client.ClientPowerStyles;
 import parzival.cataclysm.character.build.power.sorcery.EnergyBoltEntity;
 import parzival.cataclysm.character.build.power.sorcery.Sorcery;
+import parzival.cataclysm.character.build.power.sorcery.SorceryPower;
 import parzival.cataclysm.character.build.power.sorcery.client.SorceryClient.ClashSeen;
 import parzival.cataclysm.character.build.power.sorcery.client.SorceryClient.Seen;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
@@ -1841,7 +1844,8 @@ public final class SorceryVisuals {
         }
         // A sorcerer's hit is magic: a sigil of their colours where it lands (2026-10-21: "look way more
         // magical"), bigger for the bigger moves; on every third link and every hard hit, as the server says
-        // (2026-10-22: "don't make it as frequent, not on every hit").
+        // (2026-10-22: "don't make it as frequent, not on every hit"); and only for a hitter whose add-on gives
+        // sigils, which the plain one does not (2026-12-07). The caller has asked it (withSigil).
         float sigilSize = !withSigil ? 0.0F : switch (move) {
             case Sorcery.MOVE_JAB, Sorcery.MOVE_JUGGLE -> 0.45F;
             case Sorcery.MOVE_BACKSTAB, Sorcery.MOVE_SPIN -> 0.6F;
@@ -1874,6 +1878,7 @@ public final class SorceryVisuals {
     /**
      * A sigil where a sorcerer's hit lands: two rings of pixels in their colours facing along the blow, a
      * six-pointed star turning between them, a glow, spreading as it fades; and motes of it spiralling off.
+     * Only for those whose style has sigils ({@code PowerStyle#sigils}): not plainly, since 2026-12-07.
      */
     static void sigil(Vec3d at, Vec3d normal, int colour, int colour2, float size) {
         Vec3d n = normal.lengthSquared() > 1.0E-6D ? normal.normalize() : UP;
@@ -2201,7 +2206,10 @@ public final class SorceryVisuals {
         }
     }
 
-    /** Everything one caster has going: the bolt in the hand, the beam, the arm, the bubble, the parry. */
+    /**
+     * Everything one caster has going: the bolt in the hand, the beam, the arm, the bubble, the parry; in their style,
+     * where it has a say ({@link #style}).
+     */
     private static void caster(MinecraftClient client, VertexConsumer buffer, Matrix4f matrix, Quaternionf rotation,
                                Vec3d eye, LivingEntity player, Seen seen, int seed, float time, float tickDelta) {
         int flags = seen.flags;
@@ -2219,6 +2227,7 @@ public final class SorceryVisuals {
         // What is held at your own hand, drawn whole whatever it is pushed into; the dark accents with it.
         VertexConsumer held = near && heldLight != null ? heldLight : buffer;
         VertexConsumer worldDark = dark;
+        PowerStyle style = style(seed);
         if (held != buffer) dark = heldDark;
 
         if ((flags & Sorcery.LOADED) != 0) {
@@ -2276,7 +2285,7 @@ public final class SorceryVisuals {
 
         if (bubble) {
             Vec3d centre = player.getLerpedPos(tickDelta).add(0.0D, player.getHeight() * 0.5D, 0.0D);
-            bubble(buffer, matrix, player, centre, eye, seen, colour, time, tickDelta);
+            bubble(buffer, matrix, player, centre, eye, seen, colour, time, tickDelta, style.formation());
         }
 
         if (parry) {
@@ -2302,6 +2311,14 @@ public final class SorceryVisuals {
                 dark = worldDark;
             }
         }
+    }
+
+    /**
+     * The style the entity {@code id}'s Sorcery is drawn in: their domains' and their character's, as the server told
+     * this client ({@link ClientPowerStyles}). Plain for anybody it was not told about.
+     */
+    static PowerStyle style(int id) {
+        return ClientPowerStyles.of(SorceryPower.INSTANCE, id);
     }
 
     /** How big the bolt in the hand is, 0 to 1, as drawn. */
@@ -3037,7 +3054,8 @@ public final class SorceryVisuals {
 
     /**
      * {@code Combo.FINISHER}: a combo made of combos gone off (2026-10-23), anyone's: a flash, rings thrown out flat
-     * and upright, a strike of light down onto it, a sigil, and a great spray of pixels in both colours.
+     * and upright, a strike of light down onto it, a sigil (if their add-on gives sigils), and a great spray of pixels
+     * in both colours.
      */
     static void finisher(int id, byte which, Vec3d at, int colour, int colour2) {
         int ticks = SorceryClient.ticks;
@@ -3046,7 +3064,7 @@ public final class SorceryVisuals {
         shock(at, UP, colour2, ticks + 2, 1.9F);
         shock(at, forward.lengthSquared() > 1.0E-6D ? forward : new Vec3d(1.0D, 0.0D, 0.0D), colour2, ticks + 1, 2.2F);
         strike(at.add(0.0D, 3.5D, 0.0D), at, colour2, ticks - 2);
-        sigil(at, UP, colour, colour2, 1.8F);
+        if (style(id).sigils()) sigil(at, UP, colour, colour2, 1.8F);
         float[] main = floats(colour);
         float[] second = floats(colour2);
         for (int i = 0; i < 70; i++) {
@@ -3318,13 +3336,14 @@ public final class SorceryVisuals {
      * The bubble: a ball of two-pixel cubes, each face shaded as Minecraft shades a block's, faint where
      * you look straight through it and bright at its rim. Pixels flash on it, a slow band of light
      * climbs it, and hits ripple out over it from where they struck. It forms, and goes when let go of,
-     * as a sweep from its front to its back (mischief) or pixel by pixel (chaos), each pixel fading and
+     * as its caster's style forms things ({@code formation}): a sweep from its front to its back, or
+     * pixel by pixel at random (the Chaos God's), each pixel fading and
      * drifting in or out with a flash. What it has taken shows: holes first, then cracks flickering, more
      * of both the closer it is to breaking, and near the end the whole of it unsteady. From inside, in
      * your own view, all of it fainter.
      */
     private static void bubble(VertexConsumer buffer, Matrix4f matrix, LivingEntity player, Vec3d centre, Vec3d eye,
-                               Seen seen, float[] colour, float time, float tickDelta) {
+                               Seen seen, float[] colour, float time, float tickDelta, PowerStyle.Formation formation) {
         Shell shell = shell(seen.bubbleRadius);
         boolean raised = (seen.flags & Sorcery.BUBBLE) != 0;
         float formed = (time - seen.bubbleStart) / BUBBLE_FORM_TICKS;
@@ -3374,8 +3393,9 @@ public final class SorceryVisuals {
             float nx = shell.nx[f];
             float ny = shell.ny[f];
             float nz = shell.nz[f];
-            // When this pixel comes and goes: front to back for a sweep, its own random turn for chaos.
-            float order = seen.sweep ? (1.0F - (nx * frontX + ny * frontY + nz * frontZ)) * 0.5F : shell.order[f];
+            // When this pixel comes and goes, as the style forms things: by how far it faces the caster's way, or at
+            // its own random turn.
+            float order = formation.order(nx * frontX + ny * frontY + nz * frontZ, shell.order[f]);
             float in = MathHelper.clamp((formed * 1.25F - order) / 0.25F, 0.0F, 1.0F);
             if (in <= 0.0F) continue;
             float out = unformed < 0.0F ? 1.0F : MathHelper.clamp((order + 0.25F - unformed * 1.25F) / 0.25F, 0.0F, 1.0F);

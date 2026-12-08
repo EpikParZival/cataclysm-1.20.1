@@ -12,9 +12,9 @@ package parzival.cataclysm.character.build.power.sorcery;
  * said what theirs are has none, and is drawn in Sorcery's own violet ({@link #DEFAULT}); their
  * transformation keeps its look's own colours.</p>
  *
- * <p>When a character's theme goes deeper (their own sigils, sounds, moves), it is a subclass of this,
- * registered in {@link SorceryThemes} in place of the plain one, overriding what it changes; Sorcery asks the
- * theme, and what it does now is the default.</p>
+ * <p>A theme is the colours only, and they stay the character's whatever else changes. How Sorcery looks and sounds
+ * otherwise (how its bubble forms, whether it leaves sigils, its sounds) is their style ({@code PowerStyle},
+ * 2026-12-07): their domains', and their character's own over it, the same in all their powers.</p>
  */
 public class SorceryTheme {
 

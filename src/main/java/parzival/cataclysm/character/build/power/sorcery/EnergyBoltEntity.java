@@ -611,9 +611,11 @@ public class EnergyBoltEntity extends ProjectileEntity {
      */
     private void impact(Vec3d at) {
         if (getWorld() instanceof ServerWorld world) {
+            // In its thrower's style's voice (PowerStyle#voiced).
+            LivingEntity thrower = getOwner() instanceof LivingEntity owner ? owner : null;
             if (kind() == KIND_STUN) {
-                world.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.PLAYERS, 0.5F, 1.9F);
-                world.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.3F, 2.0F);
+                Sorcery.sound(thrower, world, at, SoundEvents.BLOCK_GLASS_BREAK, 0.5F, 1.9F);
+                Sorcery.sound(thrower, world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.3F, 2.0F);
             } else {
                 float faded = MathHelper.clamp(this.life / (float) lifeTicks(), 0.0F, 1.0F);
                 float burst = this.burst * (1.0F - faded * 0.6F);
@@ -630,14 +632,12 @@ public class EnergyBoltEntity extends ProjectileEntity {
                             living.takeKnockback(0.6D * share, -away.x, -away.z);
                         }
                     }
-                    world.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS,
-                            0.5F + charge() * 0.4F, 1.6F);
+                    Sorcery.sound(thrower, world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.5F + charge() * 0.4F, 1.6F);
                 }
-                world.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, SoundCategory.PLAYERS,
-                        0.8F + momentum() * 0.4F, 1.4F - charge() * 0.4F);
+                Sorcery.sound(thrower, world, at, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.8F + momentum() * 0.4F,
+                        1.4F - charge() * 0.4F);
                 if (momentum() > 0.5F) {
-                    world.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS,
-                            momentum(), 1.2F);
+                    Sorcery.sound(thrower, world, at, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, momentum(), 1.2F);
                 }
                 if (!this.struck && !this.deflected) Sorcery.missed(this);
             }

@@ -15,8 +15,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.raid.Duskbinder;
-import parzival.cataclysm.character.type.illager.raid.RoyalGuards;
+import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
+import parzival.cataclysm.character.build.power.illagerrts.raid.RoyalGuards;
 
 public final class CaptainEventCommandGameTest implements FabricGameTest {
     private static final String ROOT="illagerrts captain_event";
@@ -87,7 +87,7 @@ public final class CaptainEventCommandGameTest implements FabricGameTest {
                 var practice=world.getEntitiesByClass(net.minecraft.entity.mob.HuskEntity.class,box,Entity::hasCustomName).get(0);
                 ctx.assertTrue(dispatcher.execute(ROOT+" beast_tamer dash",b)==1,"The second command must find its own target");
                 var rider=world.getEntitiesByClass(net.minecraft.entity.mob.PillagerEntity.class,box,
-                    parzival.cataclysm.character.type.illager.raid.BeastTamer::isCaptain).get(0);
+                    parzival.cataclysm.character.build.power.illagerrts.raid.BeastTamer::isCaptain).get(0);
                 var target=rider.getTarget();
                 ctx.assertTrue(target instanceof net.minecraft.entity.mob.HuskEntity && target!=practice,
                     "A second director must not interrupt the duel by selecting its practice caster");

@@ -19,8 +19,8 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.character.type.illager.rts.RtsNetwork;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsNetwork;
 
 public final class RoyalDismissalGameTest implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "royal_guard_dismissal", tickLimit = 520)

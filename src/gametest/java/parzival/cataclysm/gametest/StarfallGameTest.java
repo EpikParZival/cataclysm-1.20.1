@@ -20,8 +20,8 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
-import parzival.cataclysm.character.type.illager.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
 import parzival.cataclysm.index.CataclysmEntities;
 
 public final class StarfallGameTest implements FabricGameTest {
@@ -91,8 +91,8 @@ public final class StarfallGameTest implements FabricGameTest {
         BlockPos at = c.getAbsolutePos(new BlockPos(2, 70, 2));
         List<Entity> cleanup = new ArrayList<>();
         var manager = world.getServer().getOverworld().getPersistentStateManager();
-        var previous = parzival.cataclysm.character.type.illager.rts.RtsState.get(world.getServer());
-        manager.set("cataclysm_illager_rts", new parzival.cataclysm.character.type.illager.rts.RtsState());
+        var previous = parzival.cataclysm.character.build.power.illagerrts.rts.RtsState.get(world.getServer());
+        manager.set("cataclysm_illager_rts", new parzival.cataclysm.character.build.power.illagerrts.rts.RtsState());
         try {
             var caster = place(world, EntityType.ILLUSIONER, at, cleanup);
             var ward = new IllusionerCaptain.WardBowGoal(caster);

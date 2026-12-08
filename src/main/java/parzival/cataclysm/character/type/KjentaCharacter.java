@@ -20,8 +20,9 @@ import parzival.cataclysm.character.build.power.telekinesis.TelekinesisPower;
  *
  * <p>Kjenta, the goddess of chaos: the full {@link GodAbility} set (permanent hidden
  * Resistance I + Strength I, half magic damage, kinetic death protection), and shapeshifting, as
- * Parzival has it, with a transformation of her own: chaos, where his is mischief
- * ({@code MorphSwayConfig}). Beside it, {@link ChaosMorph}: she changes other people.</p>
+ * Parzival has it, with a transformation of her own: chaos, where his is mischief (the Chaos God's
+ * style, {@link ChaosGodDomain#style}: pixel by pixel, which also forms her bubble). Beside it,
+ * {@link ChaosMorph}: she changes other people.</p>
  */
 public final class KjentaCharacter {
 
@@ -36,7 +37,7 @@ public final class KjentaCharacter {
     public static void register() {
         GodAbility.register(KjentaCharacter::isOwner);
         // Shapeshifting, on the last hotbar slot as Parzival has it: the two power keys there pick a
-        // form and wear it. Her changes are drawn as chaos (MorphSwayConfig's character map).
+        // form and wear it. Her changes are drawn as chaos: the Chaos God's style.
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
         // Sorcery on the first slot: bolts, the beam, the parry and the bubble. See Sorcery.
         PowerSlots.assign(BOOK_KEY, 0, parzival.cataclysm.character.build.power.sorcery.Sorcery.INSTANCE);
@@ -48,7 +49,8 @@ public final class KjentaCharacter {
         // Chaos is purple, as her transformation's edge is.
         PowerSlots.colour(BOOK_KEY, 0xC878FF);
 
-        // What she is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What she is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
                 .overlay(ChaosGodDomain.INSTANCE)

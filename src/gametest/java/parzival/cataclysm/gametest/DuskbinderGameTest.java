@@ -18,8 +18,8 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.character.type.illager.rts.RtsState;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsState;
 
 public final class DuskbinderGameTest implements FabricGameTest {
     private static <T extends MobEntity>T mob(ServerWorld w,EntityType<T> type,Vec3d p,List<Entity> all){
@@ -239,7 +239,7 @@ public final class DuskbinderGameTest implements FabricGameTest {
                 slowed[0]|=live!=null && effect!=null && effect.getAmplifier()>=5 && rel.length()<=radius && walked[0]>.8;
                 if(!(bounced[0]&&slowed[0]) && boss.age-start<140)return;
                 done[0]=true;
-                try{test.assertTrue(bounced[0]&&slowed[0],"The real arrow must bounce and the moving intruder must walk into the slowdown: arrow="+bounced[0]+", intrusion="+slowed[0]+", relative="+rel+", radius="+radius+", closest="+closest[0]+", walked="+walked[0]+", live="+(live!=null)+", targetable="+parzival.cataclysm.character.type.illager.raid.RaidCaptains.canAttack(boss,husk)+", navigationIdle="+husk.getNavigation().isIdle());
+                try{test.assertTrue(bounced[0]&&slowed[0],"The real arrow must bounce and the moving intruder must walk into the slowdown: arrow="+bounced[0]+", intrusion="+slowed[0]+", relative="+rel+", radius="+radius+", closest="+closest[0]+", walked="+walked[0]+", live="+(live!=null)+", targetable="+parzival.cataclysm.character.build.power.illagerrts.raid.RaidCaptains.canAttack(boss,husk)+", navigationIdle="+husk.getNavigation().isIdle());
                     Duskbinder.shatterWard(boss,ward.center().add(ward.radius(),0,0));
                     test.assertTrue(play.applyAsInt("corruption")==1&&Duskbinder.activeWard(boss)==null
                             && !w.getEntitiesByClass(IronGolemEntity.class,box,Duskbinder::isBoundGolem).isEmpty(),

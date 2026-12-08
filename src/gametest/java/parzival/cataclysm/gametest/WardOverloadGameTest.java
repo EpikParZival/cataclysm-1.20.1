@@ -15,7 +15,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameRules;
-import parzival.cataclysm.character.type.illager.raid.Duskbinder;
+import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
 import parzival.cataclysm.combat.kinetic.CrookedBlock;
 
 public final class WardOverloadGameTest implements FabricGameTest {

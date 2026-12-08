@@ -15,7 +15,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import parzival.cataclysm.character.build.style.client.ClientPowerStyles;
 import parzival.cataclysm.character.build.power.telekinesis.Telekinesis;
+import parzival.cataclysm.character.build.power.telekinesis.TelekinesisPower;
 import parzival.cataclysm.character.build.power.telekinesis.client.TelekinesisClient;
 
 /**
@@ -422,7 +424,8 @@ public final class TelekinesisVisuals {
                 SorceryVisuals.shock(at, UP, colour, ticks, size * 1.4F);
                 SorceryVisuals.shock(at, UP, colour2, ticks + 1, size);
                 SorceryVisuals.shock(at, randomDirection(), colour, ticks + 2, size * 0.9F);
-                SorceryVisuals.sigil(at, UP, colour, colour2, size);
+                // A sigil, if their style has sigils (not plainly: 2026-12-07).
+                if (ClientPowerStyles.of(TelekinesisPower.INSTANCE, id).sigils()) SorceryVisuals.sigil(at, UP, colour, colour2, size);
                 for (int i = 0; i < 30 + 20 * power; i++) {
                     Vec3d out = randomDirection();
                     SorceryVisuals.bit(at.add(out.multiply(0.2D)), out.multiply(0.3D + RANDOM.nextDouble() * 0.4D * power).add(0.0D, 0.1D, 0.0D),

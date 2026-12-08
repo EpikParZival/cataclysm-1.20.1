@@ -11,8 +11,8 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.raid.Duskbinder;
-import parzival.cataclysm.character.type.illager.raid.IllusionerCaptain;
+import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
+import parzival.cataclysm.character.build.power.illagerrts.raid.IllusionerCaptain;
 
 public final class CaptainBeamIntegrationGameTest implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE, batchId="sorcery_captain_beam_integration")

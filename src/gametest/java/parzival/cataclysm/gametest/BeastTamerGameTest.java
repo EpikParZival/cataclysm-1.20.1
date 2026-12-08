@@ -25,10 +25,10 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.ability.RavagerStun;
-import parzival.cataclysm.character.type.illager.ability.RavagerRiding;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.character.type.illager.rts.RtsState;
+import parzival.cataclysm.character.build.power.illagerrts.ability.RavagerStun;
+import parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsState;
 import parzival.cataclysm.combat.kinetic.CrookedBlockEntity;
 
 public final class BeastTamerGameTest implements FabricGameTest {
@@ -309,8 +309,8 @@ public final class BeastTamerGameTest implements FabricGameTest {
                         SeekRaidGameTest.equipBook(owner);world.spawnEntity(owner);
                         var ordinary=EntityType.RAVAGER.create(world);ordinary.setPosition(Vec3d.ofBottomCenter(feet));world.spawnEntity(ordinary);
                         long ordinaryStart=world.getTime();
-                        ctx.assertTrue(parzival.cataclysm.character.type.illager.ability.RavagerRiding.tryMount(owner,ordinary)
-                                && parzival.cataclysm.character.type.illager.ability.RavagerRiding.useAbility(owner,(byte)1),
+                        ctx.assertTrue(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding.tryMount(owner,ordinary)
+                                && parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding.useAbility(owner,(byte)1),
                             "The book wearer's normal right-click roar must start the ground effect");
                         after(ctx,17,()->{
                             try{
@@ -351,7 +351,7 @@ public final class BeastTamerGameTest implements FabricGameTest {
         SeekRaidGameTest.whenArenaReady(ctx,feet,20,()->{
             var state=RtsState.get(world.getServer());
             var selected=new RtsState.Settlement();
-            selected.dimension=parzival.cataclysm.character.type.illager.rts.RtsEngine.dimension(world);
+            selected.dimension=parzival.cataclysm.character.build.power.illagerrts.rts.RtsEngine.dimension(world);
             selected.min=floor.add(3,0,3);selected.max=floor.add(5,0,4);state.areas.add(selected);
             var unbreakable=floor.add(-4,0,7);world.setBlockState(unbreakable,Blocks.BEDROCK.getDefaultState(),Block.NOTIFY_ALL);
             // A genuine gap exposes no surface inside the vertical sampling window.
@@ -378,7 +378,7 @@ public final class BeastTamerGameTest implements FabricGameTest {
                         for(var loc:locations)closest=Math.min(closest,Math.hypot(x-loc[0],z-loc[1]));
                         boolean exempt=(x>=3&&x<=5&&z>=3&&z<=4)||at.equals(unbreakable)||at.equals(pit);
                         var be=world.getBlockEntity(at);boolean dented=be instanceof parzival.cataclysm.combat.kinetic.CrookedBlockEntity;
-                        ctx.assertTrue(dented==(closest<=13 && !exempt),"Coverage of five simultaneous disks must match their entire union except protected, empty and unbreakable cells: "+at+" floor="+floor+" relative="+x+","+z+" distance="+closest+" dented="+dented+" state="+world.getBlockState(at)+" top="+world.getBlockState(at.up())+" protected="+parzival.cataclysm.character.type.illager.rts.RtsProtection.contains(world,at)+" now="+world.getTime()+" start="+clusterStart);
+                        ctx.assertTrue(dented==(closest<=13 && !exempt),"Coverage of five simultaneous disks must match their entire union except protected, empty and unbreakable cells: "+at+" floor="+floor+" relative="+x+","+z+" distance="+closest+" dented="+dented+" state="+world.getBlockState(at)+" top="+world.getBlockState(at.up())+" protected="+parzival.cataclysm.character.build.power.illagerrts.rts.RtsProtection.contains(world,at)+" now="+world.getTime()+" start="+clusterStart);
                         if(dented){
                             count++;var dent=(parzival.cataclysm.combat.kinetic.CrookedBlockEntity)be;
                             double depth=.035+.965*Math.pow(1-closest/13,1.55);
@@ -418,12 +418,12 @@ public final class BeastTamerGameTest implements FabricGameTest {
             ctx.assertTrue(w.spawnEntity(owner),"The test rider must be present in the arena world");
             SeekRaidGameTest.equipBook(owner);spawned.add(owner);
             var mounted=mob(w,EntityType.RAVAGER,base,spawned);mounted.setPersistent();mounted.setAiDisabled(false);
-            ctx.assertTrue(parzival.cataclysm.character.type.illager.ability.RavagerRiding.tryMount(owner,mounted),"A real book rider must control the mount before hitting the wall");
-            var normal=(parzival.cataclysm.character.type.illager.ability.RavagerMountControl)(Object)mounted;
+            ctx.assertTrue(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding.tryMount(owner,mounted),"A real book rider must control the mount before hitting the wall");
+            var normal=(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerMountControl)(Object)mounted;
             var east=new Vec3d(1,0,0);
             for(int y=0;y<4;y++)for(int z=-1;z<=1;z++)w.setBlockState(p.add(2,y,z),Blocks.OAK_LOG.getDefaultState(),Block.NOTIFY_LISTENERS);
             buildDashWall(w,p.east(5),Blocks.STONE_BRICKS);
-            for(int i=0;i<8;i++)if(!parzival.cataclysm.character.type.illager.ability.RavagerCharge.move(mounted,east,.95,true))break;
+            for(int i=0;i<8;i++)if(!parzival.cataclysm.character.build.power.illagerrts.ability.RavagerCharge.move(mounted,east,.95,true))break;
             ctx.assertTrue(normal.cataclysm$stoneStunned() && mounted.getStunTick()==40 && mounted.hasStatusEffect(RavagerStun.EFFECT)
                     && w.getBlockState(p.east(2)).isAir(),"The ridden rush must pass through logs and stagger when it actually reaches stone bricks");
             var impacted=new LinkedHashMap<BlockPos,BlockState>();
@@ -432,10 +432,10 @@ public final class BeastTamerGameTest implements FabricGameTest {
                     && mounted.getControllingPassenger()==null && mounted.hasPassenger(owner),"Impact must lock rider input without dismounting");
             var nonStone=mob(w,EntityType.RAVAGER,base.add(0,0,8),spawned);
             w.setBlockState(p.add(2,0,8),Blocks.DIRT.getDefaultState(),Block.NOTIFY_LISTENERS);
-            for(int i=0;i<4;i++)if(!parzival.cataclysm.character.type.illager.ability.RavagerCharge.move(nonStone,east,.95,true))break;
-            ctx.assertTrue(!((parzival.cataclysm.character.type.illager.ability.RavagerMountControl)(Object)nonStone).cataclysm$stoneStunned(),"A dirt obstruction must not cause stone stagger");
+            for(int i=0;i<4;i++)if(!parzival.cataclysm.character.build.power.illagerrts.ability.RavagerCharge.move(nonStone,east,.95,true))break;
+            ctx.assertTrue(!((parzival.cataclysm.character.build.power.illagerrts.ability.RavagerMountControl)(Object)nonStone).cataclysm$stoneStunned(),"A dirt obstruction must not cause stone stagger");
             var tamer=BeastTamer.create(w,base.add(0,0,-8));ctx.assertTrue(tamer!=null,"The warbeast fixture must fit");spawned.add(tamer);
-            var beast=BeastTamer.mount(tamer);spawned.add(beast);var special=(parzival.cataclysm.character.type.illager.ability.RavagerMountControl)(Object)beast;
+            var beast=BeastTamer.mount(tamer);spawned.add(beast);var special=(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerMountControl)(Object)beast;
             var victim=mob(w,EntityType.VILLAGER,base.add(3,0,-8),spawned);
             var ally=mob(w,EntityType.PILLAGER,base.add(2,0,-10),spawned);beast.ordinaryRoar(w);
             ctx.assertTrue(victim.hasStatusEffect(RavagerStun.EFFECT)&&!ally.hasStatusEffect(RavagerStun.EFFECT),"Ordinary captain roar must stagger enemies and spare friendly pillagers");
@@ -544,7 +544,7 @@ public final class BeastTamerGameTest implements FabricGameTest {
             var store=(BarrelBlockEntity)world.getBlockEntity(barrel);
             store.setStack(0,new ItemStack(Items.EMERALD,7));
             var settlement=new RtsState.Settlement();
-            settlement.dimension=parzival.cataclysm.character.type.illager.rts.RtsEngine.dimension(world);
+            settlement.dimension=parzival.cataclysm.character.build.power.illagerrts.rts.RtsEngine.dimension(world);
             settlement.min=protectedWall;settlement.max=protectedWall;
             var state=RtsState.get(world.getServer());
             state.areas.add(settlement);

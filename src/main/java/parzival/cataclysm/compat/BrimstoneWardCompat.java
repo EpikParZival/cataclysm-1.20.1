@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import parzival.cataclysm.character.type.illager.raid.DuskbinderDefenses;
+import parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses;
 
 /** Enchancement's Brimstone is a stationary arrow entity that traces a fresh 256-block beam on each tick. */
 public final class BrimstoneWardCompat {

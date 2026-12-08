@@ -37,7 +37,8 @@ public final class  ParzivalCharacter {
 
         // The god of mischief shapeshifts (and Kjenta, with chaos for a transformation). On the last
         // hotbar slot: the two power keys there pick a form and wear it, and the slot stays usable for
-        // whatever item is sitting in it. His changes are drawn as mischief (MorphSwayConfig).
+        // whatever item is sitting in it. His changes are drawn as mischief: the Mischief God's style
+        // (MischiefGodDomain#style).
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
         // Sorcery on the first slot: bolts, the beam, the parry and the bubble. See Sorcery.
         PowerSlots.assign(BOOK_KEY, 0, parzival.cataclysm.character.build.power.sorcery.Sorcery.INSTANCE);
@@ -47,7 +48,8 @@ public final class  ParzivalCharacter {
         // swirl, which he liked better than the lime (2026-10-19), so everything of his went that way.
         PowerSlots.colour(BOOK_KEY, 0x62EB69);
 
-        // What he is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What he is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 .base(WolfDomain.INSTANCE)
                 .overlay(MischiefGodDomain.INSTANCE)

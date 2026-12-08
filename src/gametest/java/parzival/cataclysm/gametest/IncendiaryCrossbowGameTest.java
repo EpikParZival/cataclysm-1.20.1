@@ -28,8 +28,8 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameRules;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.character.type.illager.rts.*;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
 
 public final class IncendiaryCrossbowGameTest implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rts_incendiary_scope", tickLimit = 200)

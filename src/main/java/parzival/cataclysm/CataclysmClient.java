@@ -46,18 +46,18 @@ import parzival.cataclysm.fix.ItemBordersConfigFix;
 public class CataclysmClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        parzival.cataclysm.character.type.illager.rts.client.RtsClient.register();
-        parzival.cataclysm.character.type.illager.rts.client.SettlementHatFeature.register();
-        parzival.cataclysm.character.type.illager.client.IllusionerCaptainVisuals.register();
-        parzival.cataclysm.character.type.illager.client.StarfallSoulSink.register();
-        parzival.cataclysm.character.type.illager.client.BeastTamerVisuals.init();
-        parzival.cataclysm.character.type.illager.client.BeastRoarTerrainClient.init();
-        parzival.cataclysm.character.type.illager.client.RavagerStunVisuals.init();
-        parzival.cataclysm.character.type.illager.client.DuskbinderVisuals.init();
-        parzival.cataclysm.character.type.illager.client.IncendiaryArrowVisuals.register();
-        EntityRendererRegistry.register(parzival.cataclysm.character.type.illager.raid.WardTotemEntity.TYPE,
-                parzival.cataclysm.character.type.illager.client.WardTotemRenderer::new);
-        parzival.cataclysm.character.type.illager.client.RavagerRidingClient.register();
+        parzival.cataclysm.character.build.power.illagerrts.rts.client.RtsClient.register();
+        parzival.cataclysm.character.build.power.illagerrts.rts.client.SettlementHatFeature.register();
+        parzival.cataclysm.character.build.power.illagerrts.client.IllusionerCaptainVisuals.register();
+        parzival.cataclysm.character.build.power.illagerrts.client.StarfallSoulSink.register();
+        parzival.cataclysm.character.build.power.illagerrts.client.BeastTamerVisuals.init();
+        parzival.cataclysm.character.build.power.illagerrts.client.BeastRoarTerrainClient.init();
+        parzival.cataclysm.character.build.power.illagerrts.client.RavagerStunVisuals.init();
+        parzival.cataclysm.character.build.power.illagerrts.client.DuskbinderVisuals.init();
+        parzival.cataclysm.character.build.power.illagerrts.client.IncendiaryArrowVisuals.register();
+        EntityRendererRegistry.register(parzival.cataclysm.character.build.power.illagerrts.raid.WardTotemEntity.TYPE,
+                parzival.cataclysm.character.build.power.illagerrts.client.WardTotemRenderer::new);
+        parzival.cataclysm.character.build.power.illagerrts.client.RavagerRidingClient.register();
         ClientMorphs.register();
         parzival.cataclysm.character.build.power.morphing.client.render.BlockFormRenderer.register();
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(
@@ -77,6 +77,9 @@ public class CataclysmClient implements ClientModInitializer {
         // Feeds SpellContainerSlotPowerMixin, which puts the selected slot's spell on Spell
         // Engine's hotbar in place of whatever the held item would have offered.
         ClientPowerSlots.register();
+        // Everyone's power style, from what the server says (2026-12-07): what each power's visuals ask
+        // before drawing.
+        parzival.cataclysm.character.build.style.client.ClientPowerStyles.register();
         // Answers "what does this username look like?" for the picker's Players tab.
         PlayerFormPreview.register();
         // Scott's client learns the homes that bar him, so it stops predicting ways into them.

@@ -2,6 +2,8 @@ package parzival.cataclysm.character.build.domain;
 
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import org.jetbrains.annotations.Nullable;
+import parzival.cataclysm.character.build.style.PowerStyle;
 
 import java.util.List;
 import java.util.Objects;
@@ -30,8 +32,14 @@ import java.util.Objects;
  * <p>Perks belong to their domain and live in its package. They are not {@code Trait}s: a trait is what a character's
  * own body or mind is like, a perk is what a domain gives whoever has it.</p>
  *
- * <p>Every concrete domain is a singleton ({@code INSTANCE}). Descriptive only for now: nothing reads a domain for
- * gameplay yet.</p>
+ * <h2>Its style</h2>
+ * <p>A domain can give everything seen through it a style ({@link #style}, 2026-12-07): how what its powers make forms
+ * and goes, whether they leave sigils, what they sound like. Never the colours, which stay the character's. Given once,
+ * in the domain's own class, in general terms ({@link PowerStyle}); every power, a new one too, draws its own things
+ * in it, so a character with the domain has it in all their powers with nothing written for them. A character can lay
+ * their own over it or in place of it ({@code PowerStyles}).</p>
+ *
+ * <p>Every concrete domain is a singleton ({@code INSTANCE}). Nothing else reads a domain for gameplay yet.</p>
  */
 public abstract class Domain {
 
@@ -56,6 +64,16 @@ public abstract class Domain {
     /** The perks only this domain gives. None by default. */
     public List<Perk> perks() {
         return List.of();
+    }
+
+    /**
+     * How everything seen through this domain looks and sounds ({@link PowerStyle}), or null to leave it to the domains
+     * under it: the outermost domain with a style gives it ({@code PowerStyles}), and with none, everything is plain.
+     * Return the same one every time (a constant). None by default.
+     */
+    @Nullable
+    public PowerStyle style() {
+        return null;
     }
 
     /** How much this domain, as an overlay, strains the given base. None by default. */

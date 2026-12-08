@@ -29,8 +29,8 @@ import parzival.cataclysm.character.type.GrandCharacter;
 import parzival.cataclysm.character.type.KatyaCharacter;
 import parzival.cataclysm.character.type.KjentaCharacter;
 import parzival.cataclysm.character.type.ParzivalCharacter;
-import parzival.cataclysm.character.type.illager.IllagerCharacter;
-import parzival.cataclysm.character.type.illager.IllagerBook;
+import parzival.cataclysm.character.type.IllagerCharacter;
+import parzival.cataclysm.character.build.power.illagerrts.IllagerBook;
 import parzival.cataclysm.character.type.ScottCharacter;
 import parzival.cataclysm.character.type.ValtrCharacter;
 import parzival.cataclysm.dreamscape.Dreamscape;
@@ -227,6 +227,11 @@ public final class CharacterSpellBookAssigner {
         if (!CharacterSelectionManager.canPlay(player, newBookKey)) {
             return false;
         }
+        // Asked for by either spelling, the username or the key: which character it is.
+        String newKey = CharacterSpellBookRegistry.resolveKey(player.getUuid(), newBookKey)
+                .or(() -> CharacterSpellBookRegistry.resolveAnyKey(newBookKey))
+                .orElse(newBookKey);
+        boolean toIllager = IllagerCharacter.BOOK_KEY.equalsIgnoreCase(newKey);
 
         // Copy the character being left while it is still the active one. From the next line on, this
         // account's player file belongs to the new character, so this is the last moment the old one's
@@ -236,7 +241,7 @@ public final class CharacterSpellBookAssigner {
 
         // An explicit character switch may put the portable book away, but must not destroy it.
         // Passive assignment, by contrast, must never take an intentionally worn Illager book off.
-        if (!IllagerCharacter.BOOK_KEY.equalsIgnoreCase(newBookKey)) {
+        if (!toIllager) {
             putAwayIllagerBook(player);
         }
 
@@ -245,6 +250,7 @@ public final class CharacterSpellBookAssigner {
         purgeAssignedBooks(player);
         CharacterSelectionManager.select(player.getServer(), player.getUuid(), newBookKey);
         ensureAssignedBook(player);
+        if (toIllager) putOnIllagerBook(player);
 
         // The character just switched to is now the live one, and the one just left is now a saved copy;
         // both faces changed meaning for every client at once.
@@ -266,6 +272,46 @@ public final class CharacterSpellBookAssigner {
             });
             if (!player.getInventory().insertStack(book)) player.dropItem(book, false);
         });
+    }
+
+    /**
+     * Switched to the Illager on purpose (2026-12-07: "when switching rafiu I dont get a book"): the portable book goes
+     * on, whatever became of the first one. One they carry is put on; with none on them, a new one. Only an explicit
+     * switch does this: the passive assignment still hands out the first book once and never again
+     * ({@link IllagerBook#ISSUED}), so a book taken off afterwards stays off until the next switch.
+     */
+    private static void putOnIllagerBook(ServerPlayerEntity player) {
+        findSpellBookSlot(player).ifPresent(slot -> {
+            ItemStack worn = slot.getStack();
+            if (IllagerBook.isBook(worn)) return;
+            ItemStack book = takeIllagerBook(player);
+            if (book.isEmpty()) {
+                Optional<Item> item = resolveSpellBookItem(IllagerCharacter.BOOK_KEY);
+                if (item.isEmpty()) return;
+                book = createAssignedBook(item.get(), IllagerCharacter.BOOK_KEY, player);
+            }
+            ItemStack wearing = book;
+            ItemStack displaced = worn.copy();
+            runInternalBookMutation(() -> {
+                slot.setStack(wearing);
+                slot.markDirty();
+            });
+            if (!displaced.isEmpty() && !player.getInventory().insertStack(displaced)) player.dropItem(displaced, false);
+            player.addCommandTag(IllagerBook.ISSUED);
+            syncPlayer(player);
+        });
+    }
+
+    /** The first Illager book in {@code player}'s inventory, taken out of it; empty if they carry none. */
+    private static ItemStack takeIllagerBook(ServerPlayerEntity player) {
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (!IllagerBook.isBook(stack)) continue;
+            player.getInventory().setStack(i, ItemStack.EMPTY);
+            player.getInventory().markDirty();
+            return stack;
+        }
+        return ItemStack.EMPTY;
     }
 
     /**

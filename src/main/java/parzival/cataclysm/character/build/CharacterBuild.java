@@ -9,6 +9,7 @@ import parzival.cataclysm.character.build.lineage.Lineage;
 import parzival.cataclysm.character.build.lineage.Standing;
 import parzival.cataclysm.character.build.power.Power;
 import parzival.cataclysm.character.build.skill.Skill;
+import parzival.cataclysm.character.build.style.PowerStyle;
 import parzival.cataclysm.character.build.trait.Trait;
 
 import java.util.ArrayList;
@@ -27,8 +28,13 @@ import java.util.Optional;
  * <p>The base may be left unset while a character's species is not decided, and is then {@link Optional#empty()};
  * so may the lineage and the standing.</p>
  *
- * <p>Descriptive only for now: defined by each character's {@code register()} into {@link CharacterBuilds}, and
- * nothing reads it for gameplay yet.</p>
+ * <p>And their own power style, if they have one (2026-12-08: "character styles, thay overshadow any domain style, and
+ * or combines the domain style with the character style, so we can have variation per character, this should be able
+ * to be determined in the character classes"): {@link Builder#style} on top of their domains' style,
+ * {@link Builder#styleInstead} in place of it ({@code PowerStyles}).</p>
+ *
+ * <p>Defined by each character's {@code register()} into {@link CharacterBuilds}. Read for their style, and the
+ * domains their powers are seen through, which give the powers theirs; nothing else reads it for gameplay yet.</p>
  */
 public final class CharacterBuild {
 
@@ -43,6 +49,9 @@ public final class CharacterBuild {
     @Nullable
     private final Standing standing;
     private final List<Essence> essences;
+    @Nullable
+    private final PowerStyle style;
+    private final boolean styleInstead;
 
     private CharacterBuild(Builder builder) {
         this.base = builder.base;
@@ -53,6 +62,8 @@ public final class CharacterBuild {
         this.powers = List.copyOf(builder.powers);
         this.skills = Collections.unmodifiableMap(new LinkedHashMap<>(builder.skills));
         this.traits = List.copyOf(builder.traits);
+        this.style = builder.style;
+        this.styleInstead = builder.styleInstead;
     }
 
     public static Builder builder() {
@@ -94,6 +105,17 @@ public final class CharacterBuild {
     /** What their pantheon's myths would call them, if it is decided. */
     public Optional<Standing> standing() {
         return Optional.ofNullable(standing);
+    }
+
+    /** Their own power style, or null: theirs is their domains' alone. */
+    @Nullable
+    public PowerStyle style() {
+        return style;
+    }
+
+    /** Whether their own style overshadows their domains' (in place of it) rather than combining with it (on top). */
+    public boolean styleInstead() {
+        return styleInstead;
     }
 
     /** Their essence, a kind at a time, in the order added. */
@@ -142,6 +164,9 @@ public final class CharacterBuild {
         @Nullable
         private Standing standing;
         private final List<Essence> essences = new ArrayList<>();
+        @Nullable
+        private PowerStyle style;
+        private boolean styleInstead;
 
         private Builder() {
         }
@@ -198,6 +223,29 @@ public final class CharacterBuild {
 
         public Builder trait(Trait trait) {
             traits.add(Objects.requireNonNull(trait, "trait"));
+            return this;
+        }
+
+        /**
+         * Their own touch on their domains' style, combined with it: each trait it sets is theirs, the rest stay the
+         * domains'. {@code .style(PowerStyle.builder().sigils(true).build())}. Throws if they already have a style.
+         */
+        public Builder style(PowerStyle style) {
+            return ownStyle(style, false);
+        }
+
+        /**
+         * A style of their own that overshadows their domains', whatever those give: a trait it leaves unset is plain,
+         * not the domains'. Throws if they already have a style.
+         */
+        public Builder styleInstead(PowerStyle style) {
+            return ownStyle(style, true);
+        }
+
+        private Builder ownStyle(PowerStyle style, boolean instead) {
+            if (this.style != null) throw new IllegalStateException("A character has one style of their own");
+            this.style = Objects.requireNonNull(style, "style");
+            this.styleInstead = instead;
             return this;
         }
 

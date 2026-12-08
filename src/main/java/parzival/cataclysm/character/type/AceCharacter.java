@@ -35,7 +35,8 @@ public final class AceCharacter {
         LavaFireImmunity.register(AceCharacter::isOwner);
         PiglinAura.register(AceCharacter::isOwner);
 
-        // What Ace is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What Ace is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 .base(PiglinDomain.INSTANCE)
                 .overlay(WitherDomain.INSTANCE)

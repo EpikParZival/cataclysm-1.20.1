@@ -81,10 +81,10 @@ public class CataclysmEntities {
                     .build()
     );
 
-    public static final EntityType<parzival.cataclysm.character.type.illager.raid.CaptainArrowEntity> CAPTAIN_ARROW =
+    public static final EntityType<parzival.cataclysm.character.build.power.illagerrts.raid.CaptainArrowEntity> CAPTAIN_ARROW =
             Registry.register(Registries.ENTITY_TYPE, new Identifier(Cataclysm.MOD_ID, "captain_arrow"),
                     FabricEntityTypeBuilder.create(SpawnGroup.MISC,
-                                    parzival.cataclysm.character.type.illager.raid.CaptainArrowEntity::new)
+                                    parzival.cataclysm.character.build.power.illagerrts.raid.CaptainArrowEntity::new)
                             .dimensions(EntityDimensions.fixed(0.25F, 0.25F))
                             .trackRangeBlocks(96).trackedUpdateRate(1).forceTrackedVelocityUpdates(true).build());
 

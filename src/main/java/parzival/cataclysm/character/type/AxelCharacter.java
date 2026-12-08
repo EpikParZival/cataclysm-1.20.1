@@ -31,7 +31,8 @@ public final class AxelCharacter {
         FireDamage.register(AxelCharacter::isOwner);
         IceProtection.register(AxelCharacter::isOwner);
 
-        // What Axel is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What Axel is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
                 .overlay(MageDomain.INSTANCE)

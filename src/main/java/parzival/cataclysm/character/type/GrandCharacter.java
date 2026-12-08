@@ -46,7 +46,8 @@ public final class GrandCharacter {
         // release. Nothing to tick — see the class javadoc.
         ScorchedEarth.register();
 
-        // What he is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What he is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         // A hero with the War God's powers, not a god (2026-12-07): the War God's domain, which woke in him from the
         // essence in Mhór's old body, and the Greek hero's on top of it. No god strength: his strength and toughness
         // are the divine essence trained far past manifesting in that body; GodAbility still gives him the set for

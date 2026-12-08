@@ -1,0 +1,135 @@
+package parzival.cataclysm.character.build.style;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import net.minecraft.sound.SoundEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * How someone's powers look and sound, whatever the power: given by a domain, for everyone with it (2026-12-07: "a
+ * domain would determine the style, and if we wanna make it perfect, we make the domains in such a way, that when we
+ * make a power, that it automatically catches the style if its applied to a character with a specific domain"), and
+ * by a character, on top of their domains' or in place of it ("character styles, thay overshadow any domain style, and
+ * or combines the domain style with the character style, so we can have variation per character").
+ *
+ * <p>A style says nothing about any one power. It is a few general traits ({@link Formation}, {@link #sigils},
+ * {@link #voiced}), and every power reads them and draws them its own way: the Chaos God's {@link Formation#PIXELS}
+ * forms Sorcery's bubble pixel by pixel and makes a transformation the chaos one, and a power made tomorrow that forms
+ * anything forms it pixel by pixel through the Chaos God too, with no change to the domain. A domain gives its style in
+ * its own class ({@code Domain.style}), a character in their build in their character class
+ * ({@code CharacterBuild.Builder.style}, {@code styleInstead}); who has which is {@link PowerStyles}'s to say.</p>
+ *
+ * <p>The colours are never a style's: they stay the character's ({@code SorceryThemes}, {@code PowerSlots.colour}), so
+ * one domain's style on two characters is in each one's colours.</p>
+ *
+ * <p>Made with {@link #builder()}; immutable. A trait the builder was not given is left <em>unset</em>: it reads as
+ * {@link #PLAIN}'s, and laid {@linkplain #over over} another style it lets that style's show through.</p>
+ */
+public final class PowerStyle {
+
+    /** Everybody's who has no style: things sweep into being, no sigils, every sound as it is. */
+    public static final PowerStyle PLAIN = builder().build();
+
+    /** How whatever a power makes (a shell, a transformation, anything that forms or goes) comes and goes. */
+    public enum Formation {
+        /** Front to back, the way its maker faces: an even sweep. */
+        SWEEP,
+        /** Pixel by pixel, each at its own random moment. */
+        PIXELS;
+
+        /**
+         * When, from 0 (first) to 1 (last), a piece of something forming or going comes or goes: {@code facing} is how
+         * far it faces the way its maker does (1 straight ahead, -1 straight back), {@code random} a number of its own
+         * from 0 to 1, the same every frame. Any power that forms something can order its pieces with this.
+         */
+        public float order(float facing, float random) {
+            return switch (this) {
+                case SWEEP -> (1.0F - facing) * 0.5F;
+                case PIXELS -> random;
+            };
+        }
+    }
+
+    /** Null: unset. */
+    @Nullable
+    private final Formation formation;
+    /** Null: unset. */
+    @Nullable
+    private final Boolean sigils;
+    /** Only the sounds it changes; empty is none changed. */
+    private final Map<SoundEvent, Optional<SoundEvent>> voices;
+
+    private PowerStyle(@Nullable Formation formation, @Nullable Boolean sigils, Map<SoundEvent, Optional<SoundEvent>> voices) {
+        this.formation = formation;
+        this.sigils = sigils;
+        this.voices = Map.copyOf(voices);
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /** How what its powers make comes and goes; {@link Formation#SWEEP} plainly. */
+    public Formation formation() {
+        return formation != null ? formation : Formation.SWEEP;
+    }
+
+    /**
+     * Whether its powers mark what they strike with sigils (two rings and a six-pointed star where a hard blow lands, runes
+     * in a duel's circles); not plainly (2026-12-07: "not really lore fitting, and doesnt fit any character right now").
+     */
+    public boolean sigils() {
+        return sigils != null && sigils;
+    }
+
+    /** What its powers play for {@code sound}: the same, unless the style gives another; null for nothing. */
+    @Nullable
+    public SoundEvent voiced(SoundEvent sound) {
+        Optional<SoundEvent> instead = voices.get(sound);
+        return instead == null ? sound : instead.orElse(null);
+    }
+
+    /**
+     * This style laid over {@code under}: each trait this one sets, this one's; each it leaves unset, {@code under}'s.
+     * Sounds both change, this one's. How a character's own style combines with their domains'.
+     */
+    public PowerStyle over(PowerStyle under) {
+        Map<SoundEvent, Optional<SoundEvent>> both = new HashMap<>(under.voices);
+        both.putAll(voices);
+        return new PowerStyle(formation != null ? formation : under.formation, sigils != null ? sigils : under.sigils, both);
+    }
+
+    public static final class Builder {
+
+        @Nullable
+        private Formation formation;
+        @Nullable
+        private Boolean sigils;
+        private final Map<SoundEvent, Optional<SoundEvent>> voices = new HashMap<>();
+
+        private Builder() {
+        }
+
+        public Builder formation(Formation formation) {
+            this.formation = Objects.requireNonNull(formation, "formation");
+            return this;
+        }
+
+        public Builder sigils(boolean sigils) {
+            this.sigils = sigils;
+            return this;
+        }
+
+        /** {@code instead} wherever one of its powers would play {@code sound}; null for nothing. */
+        public Builder voice(SoundEvent sound, @Nullable SoundEvent instead) {
+            voices.put(Objects.requireNonNull(sound, "sound"), Optional.ofNullable(instead));
+            return this;
+        }
+
+        public PowerStyle build() {
+            return new PowerStyle(formation, sigils, voices);
+        }
+    }
+}

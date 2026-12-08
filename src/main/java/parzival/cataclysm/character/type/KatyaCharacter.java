@@ -24,7 +24,8 @@ public final class KatyaCharacter {
     // -------------------------------------------------------------------------
 
     public static void register() {
-        // What Katya is built from (CharacterBuild). Descriptive only for now: nothing reads it for gameplay.
+        // What Katya is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
+        // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 // TODO species not decided
                 .trait(TankerTrait.INSTANCE)

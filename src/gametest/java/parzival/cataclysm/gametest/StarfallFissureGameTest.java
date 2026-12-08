@@ -25,12 +25,12 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
-import parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
-import parzival.cataclysm.character.type.illager.raid.IllusionerCaptain;
-import parzival.cataclysm.character.type.illager.raid.StarfallFissures;
-import parzival.cataclysm.character.type.illager.raid.StarfallFissures.Path;
-import parzival.cataclysm.character.type.illager.raid.StarfallFissures.Vent;
-import parzival.cataclysm.character.type.illager.rts.RtsState;
+import parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
+import parzival.cataclysm.character.build.power.illagerrts.raid.IllusionerCaptain;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallFissures;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallFissures.Path;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallFissures.Vent;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsState;
 
 public final class StarfallFissureGameTest implements FabricGameTest {
     /** Use the ticking chunks above the template. Restore every block and entity created by the fixture. */

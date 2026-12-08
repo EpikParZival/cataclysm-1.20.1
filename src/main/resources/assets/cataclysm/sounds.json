@@ -220,5 +220,253 @@
       }
     ],
     "subtitle": "subtitles.cataclysm.kinetic.push"
+  },
+  "illager.war_drum": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/war_drum1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "cataclysm:illager/war_drum2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "cataclysm:illager/war_drum3",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.war_drum"
+  },
+  "illager.snare": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/snare1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "cataclysm:illager/snare2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.snare"
+  },
+  "illager.horn_call": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/horn_call",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.horn_call"
+  },
+  "illager.horn_low": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/horn_low",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.horn_low"
+  },
+  "illager.victory": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/victory",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.victory"
+  },
+  "illager.order": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/order",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.order"
+  },
+  "illager.build_done": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/build_done",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.build_done"
+  },
+  "illager.guard_summon": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/guard_summon",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.guard_summon"
+  },
+  "illager.bowstring": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/bowstring1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "cataclysm:illager/bowstring2",
+        "attenuation_distance": 20
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.bowstring"
+  },
+  "illager.fire_whoosh": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/fire_whoosh1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "cataclysm:illager/fire_whoosh2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.fire_whoosh"
+  },
+  "illager.bellow": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/bellow",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.bellow"
+  },
+  "illager.ward_raise": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/ward_raise",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.ward_raise"
+  },
+  "illager.ward_crack": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/ward_crack1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "cataclysm:illager/ward_crack2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "cataclysm:illager/ward_crack3",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.ward_crack"
+  },
+  "illager.ward_shatter": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/ward_shatter",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.ward_shatter"
+  },
+  "illager.ward_note": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/ward_note",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.ward_note"
+  },
+  "illager.dusk_cast": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/dusk_cast",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.dusk_cast"
+  },
+  "illager.fang_snap": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/fang_snap",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.fang_snap"
+  },
+  "illager.captain_ready": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/captain_ready",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.captain_ready"
+  },
+  "illager.captain_answer": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/captain_answer",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.captain_answer"
+  },
+  "illager.starbow_draw": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/starbow_draw",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.starbow_draw"
+  },
+  "illager.star_arrow": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/star_arrow1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "cataclysm:illager/star_arrow2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.star_arrow"
+  },
+  "illager.star_burst": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/star_burst",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.star_burst"
+  },
+  "illager.fissure_crack": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/fissure_crack",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.fissure_crack"
+  },
+  "illager.fissure_erupt": {
+    "sounds": [
+      {
+        "name": "cataclysm:illager/fissure_erupt",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.cataclysm.illager.fissure_erupt"
   }
 }

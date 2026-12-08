@@ -12,8 +12,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.*;
 import net.minecraft.util.math.*;
 import net.minecraft.village.raid.Raid;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.character.type.illager.rts.*;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
 
 public final class RaidOrdersGameTest implements FabricGameTest {
     private static void state(ServerWorld world,RtsState s){s.markDirty();world.getServer().getOverworld().getPersistentStateManager().set("cataclysm_illager_rts",s);}
@@ -157,18 +157,18 @@ public final class RaidOrdersGameTest implements FabricGameTest {
         var mount=EntityType.RAVAGER.create(w);mount.setPosition(p.toCenterPos());w.spawnEntity(mount);
         for(int y=0;y<4;y++)w.setBlockState(p.add(7,y,0),Blocks.STONE_BRICKS.getDefaultState());
         try{
-            c.assertTrue(parzival.cataclysm.character.type.illager.ability.RavagerRiding.tryMount(rider,mount),"Book wearer must mount for impact test");
-            parzival.cataclysm.character.type.illager.ability.RavagerImpact.ground(mount);
+            c.assertTrue(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding.tryMount(rider,mount),"Book wearer must mount for impact test");
+            parzival.cataclysm.character.build.power.illagerrts.ability.RavagerImpact.ground(mount);
             c.assertTrue(w.getBlockEntity(p.down()) instanceof parzival.cataclysm.combat.kinetic.CrookedBlockEntity dent&&dent.offset().y<0,"Charge must use the existing pushed-in block renderer");
             victim.setPosition(p.getX()+6.5,p.getY(),p.getZ()+0.5);
-            c.assertTrue(parzival.cataclysm.character.type.illager.ability.RavagerImpact.pinAtWall(victim,rider,new Vec3d(1,0,0)),"Charge impact beside a solid wall must pin the player; pvp="+w.getServer().isPvpEnabled()+" protected="+SeekHornRaid.isProtected(victim)+" allowed="+rider.shouldDamagePlayer(victim));
+            c.assertTrue(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerImpact.pinAtWall(victim,rider,new Vec3d(1,0,0)),"Charge impact beside a solid wall must pin the player; pvp="+w.getServer().isPvpEnabled()+" protected="+SeekHornRaid.isProtected(victim)+" allowed="+rider.shouldDamagePlayer(victim));
             c.assertTrue(victim.hasStatusEffect(parzival.cataclysm.character.build.power.sorcery.SorceryEffects.HELD),"Wall impact must use shared rooted hold and escape rules");
             c.assertTrue(w.getBlockEntity(p.east(7).up()) instanceof parzival.cataclysm.combat.kinetic.CrookedBlockEntity,"Wall must visibly dent without breaking through stone");
             victim.removeStatusEffect(parzival.cataclysm.character.build.power.sorcery.SorceryEffects.HELD);
             double normal=victim.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
-            victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT,40));
+            victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerStun.EFFECT,40));
             c.assertTrue(!victim.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)&&victim.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED)<normal*0.3,"Ravager stun must slow movement without vanilla Slowness");
-            victim.removeStatusEffect(parzival.cataclysm.character.type.illager.ability.RavagerStun.EFFECT);
+            victim.removeStatusEffect(parzival.cataclysm.character.build.power.illagerrts.ability.RavagerStun.EFFECT);
             c.assertTrue(Math.abs(victim.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED)-normal)<0.00001,"Stun removal must restore movement speed");
         }finally{rider.stopRiding();rider.discard();victim.discard();mount.discard();w.getServer().setPvpEnabled(pvp);}c.complete();
     }

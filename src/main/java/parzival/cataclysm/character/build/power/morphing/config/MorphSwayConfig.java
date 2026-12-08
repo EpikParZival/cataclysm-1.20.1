@@ -14,22 +14,24 @@ import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jetbrains.annotations.Nullable;
+import parzival.cataclysm.character.build.style.PowerStyle;
 
 /**
  * How a transformation looks, as named looks (title cards), and which character's changes use which.
  *
  * <ul>
- *   <li><b>{@value #MISCHIEF}</b>, Parzival's: a lime line that curls round the body in smooth waves,
- *       with soft yellow rays standing off it.</li>
- *   <li><b>{@value #CHAOS}</b>, Kjenta's, twice as fast: no clean edge, the skin changing pixel by
- *       pixel around a torn purple line, the pixels flipping back and forth like static ten times a
+ *   <li><b>{@value #MISCHIEF}</b>, the Mischief God's (Parzival's): a lime line that curls round the body in
+ *       smooth waves, with soft yellow rays standing off it.</li>
+ *   <li><b>{@value #CHAOS}</b>, the Chaos God's (Kjenta's), twice as fast: no clean edge, the skin changing
+ *       pixel by pixel around a torn purple line, the pixels flipping back and forth like static ten times a
  *       second, the glow stuttering, magenta rays thrown about with it.</li>
  * </ul>
  *
- * <p>{@link #characters} is read by the <b>server</b>: it decides once per change, from who is changing,
- * and sends the name with the change. {@link #styles} is read by every <b>client</b> from its own file:
- * a name it has no look for is drawn as {@value #MISCHIEF}. More looks can be added under any name and
- * given to a character.</p>
+ * <p>Which look a change has is the <b>server</b>'s to decide, once per change, from who is changing, and it
+ * sends the name with the change ({@code MorphManager.lookOf}): the one their style forms things in
+ * ({@link #lookFor}, 2026-12-07), unless {@link #characters} names them by hand. {@link #styles} is read by every
+ * <b>client</b> from its own file: a name it has no look for is drawn as {@value #MISCHIEF}. More looks can be
+ * added under any name and given to a character here.</p>
  *
  * <p>A JSON file under {@code config/cataclysm}, written back with its defaults on first run and re-read
  * a couple of seconds after it is edited, so a look can be tuned with the game open: the right values are
@@ -52,7 +54,7 @@ public final class MorphSwayConfig {
 
     private static final long FILE_CHECK_INTERVAL_MILLIS = 2000L;
 
-    private static final int VERSION = 17;
+    private static final int VERSION = 18;
 
     private static MorphSwayConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
@@ -61,8 +63,10 @@ public final class MorphSwayConfig {
     public int configVersion = VERSION;
 
     /**
-     * Which look each character's transformations use, by the character's book key, as a name from
-     * {@link #styles}. Anybody not listed, and a change with no character behind it, is {@value #MISCHIEF}.
+     * By hand, which look a character's transformations use, over their style ({@link #lookFor}):
+     * by the character's book key, a name from {@link #styles}. Empty unless set (since version 18; Parzival's and
+     * Kjenta's, which it used to hold, are their domains' now): the Mischief God's changes are {@value #MISCHIEF},
+     * the Chaos God's {@value #CHAOS}, everybody else's and a change with no character behind it {@value #MISCHIEF}.
      */
     public Map<String, String> characters = defaultCharacters();
 
@@ -451,10 +455,7 @@ public final class MorphSwayConfig {
     }
 
     private static Map<String, String> defaultCharacters() {
-        Map<String, String> characters = new LinkedHashMap<>();
-        characters.put("parzival", MISCHIEF);
-        characters.put("kjenta", CHAOS);
-        return characters;
+        return new LinkedHashMap<>();
     }
 
     private static Map<String, Style> defaultStyles() {
@@ -471,11 +472,24 @@ public final class MorphSwayConfig {
         return style != null ? style : config.styles.get(MISCHIEF);
     }
 
-    /** The name of the look a character's changes use; {@value #MISCHIEF} for anyone not listed. */
-    public static String styleFor(@Nullable String bookKey) {
-        if (bookKey == null) return MISCHIEF;
+    /**
+     * The look a transformation is drawn in for a style's way of forming things
+     * ({@link PowerStyle#formation}): a sweep is {@value #MISCHIEF}, the line curling round the body;
+     * pixel by pixel is {@value #CHAOS}.
+     */
+    public static String lookFor(PowerStyle.Formation formation) {
+        return switch (formation) {
+            case SWEEP -> MISCHIEF;
+            case PIXELS -> CHAOS;
+        };
+    }
+
+    /** The look {@link #characters} gives a character's changes by hand, or null: their domains decide. */
+    @Nullable
+    public static String overrideFor(@Nullable String bookKey) {
+        if (bookKey == null) return null;
         String name = get().characters.get(bookKey.toLowerCase(Locale.ROOT));
-        return name == null || name.isBlank() ? MISCHIEF : name;
+        return name == null || name.isBlank() ? null : name;
     }
 
     /** {@code 0xRRGGBB} as three floats, each 0 to 1. */
@@ -593,6 +607,12 @@ public final class MorphSwayConfig {
                     if (mischief.lightRayColorStrength == 0.2F) mischief.lightRayColorStrength = 0.6F;
                 }
                 if (chaos != null && config.configVersion < 17) chaos.rimEdgeColor = "#FFFFFF";
+            }
+            // Version 18 handed the looks to the domains: the character map's old defaults, if still there, go, so
+            // the domains decide; anything else in it was set by hand and stays.
+            if (config != null && config.characters != null && config.configVersion < 18) {
+                config.characters.remove("parzival", MISCHIEF);
+                config.characters.remove("kjenta", CHAOS);
             }
             return config;
         }

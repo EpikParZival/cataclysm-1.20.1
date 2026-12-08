@@ -13,7 +13,7 @@ import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.build.power.PowerSync;
 
 /**
- * Sorcery's three status effects.
+ * Sorcery's four status effects.
  *
  * <ul>
  *   <li><b>Sorcery</b> ({@code cataclysm:sorcery}): Sorcery on the first hotbar slot, whoever has it,
@@ -25,6 +25,9 @@ import parzival.cataclysm.character.build.power.PowerSync;
  *       locked as it was struck ({@code LivingEntityRendererSorceryMixin}); no casting.</li>
  *   <li><b>Held</b>: a parry's hold, while the parrier answers. Rooted (no walking, no knockback), free to
  *       look round and fight back; five jumps break it.</li>
+ *   <li><b>Pinned</b> (2026-12-07): on whoever a beam of one's own is on, for as long as it is (a few ticks at a time,
+ *       renewed). Stuck where they stand: no walking, no jumping ({@code KeyboardInputSorceryMixin}), no knockback;
+ *       free to look round and fight back, so they can parry it into a clash.</li>
  * </ul>
  */
 public final class SorceryEffects {
@@ -38,6 +41,11 @@ public final class SorceryEffects {
                     -1.0D, EntityAttributeModifier.Operation.MULTIPLY_TOTAL)
             .addAttributeModifier(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "5b0c7a1e-3f2d-4e8a-9c61-0d7e2b4a8f03",
                     1.0D, EntityAttributeModifier.Operation.ADDITION);
+    public static final StatusEffect PINNED = new Effect(StatusEffectCategory.HARMFUL, 0xFFE0A0, false)
+            .addAttributeModifier(EntityAttributes.GENERIC_MOVEMENT_SPEED, "5b0c7a1e-3f2d-4e8a-9c61-0d7e2b4a8f04",
+                    -1.0D, EntityAttributeModifier.Operation.MULTIPLY_TOTAL)
+            .addAttributeModifier(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "5b0c7a1e-3f2d-4e8a-9c61-0d7e2b4a8f05",
+                    1.0D, EntityAttributeModifier.Operation.ADDITION);
 
     private SorceryEffects() {
     }
@@ -46,6 +54,7 @@ public final class SorceryEffects {
         Registry.register(Registries.STATUS_EFFECT, Cataclysm.id("sorcery"), SORCERY);
         Registry.register(Registries.STATUS_EFFECT, Cataclysm.id("stunned"), STUNNED);
         Registry.register(Registries.STATUS_EFFECT, Cataclysm.id("held"), HELD);
+        Registry.register(Registries.STATUS_EFFECT, Cataclysm.id("pinned"), PINNED);
     }
 
     /** A status effect with nothing to do each tick; Sorcery's tells the player's client at once when it comes and goes. */

@@ -31,7 +31,8 @@ import java.util.UUID;
  * map, so a player who never switches just resolves to their default every time.</p>
  *
  * <p><b>Operators may play anyone</b> (2026-12-07, user's request): an operator ({@link #isOperator}, permission
- * level {@value #OPERATOR_LEVEL}, the level of {@code /gamemode}; in singleplayer, cheats on) can choose any
+ * level {@value #OPERATOR_LEVEL}, a full operator's: what {@code /op} gives by default, and the host's in singleplayer
+ * with cheats on) can choose any
  * registered character, not only their own. Such a choice is <em>borrowed</em> ({@link #isBorrowed}): it lasts while
  * they are an operator ({@code CharacterSpellBookAssigner} takes it back within a second of them not being one), and
  * it never sets the character's saved look, which stays its own account's ({@code CharacterAppearances}).</p>
@@ -44,8 +45,12 @@ public final class CharacterSelectionManager {
     /** UUID → chosen book key. Sparse: absent = "use the default". */
     private static final Map<UUID, String> SELECTED = new HashMap<>();
 
-    /** The permission level that may play any character: vanilla's for game-master commands. */
-    public static final int OPERATOR_LEVEL = 2;
+    /**
+     * The permission level that may play any character: 4, a full operator's, the level {@code /op} and {@code /stop}
+     * need (2026-12-07: "do level 4 instead", of 2). On a server whose {@code op-permission-level} is set lower, its
+     * operators play only their own.
+     */
+    public static final int OPERATOR_LEVEL = 4;
 
     private CharacterSelectionManager() {
     }

@@ -27,8 +27,8 @@
       "parzival.cataclysm.gametest.StarfallGameTest","parzival.cataclysm.gametest.StarfallLastStandGameTest",
       "parzival.cataclysm.gametest.IllusionerCounterClashGameTest",
       "parzival.cataclysm.gametest.StarfallFissureGameTest","parzival.cataclysm.gametest.BeastTamerGameTest","parzival.cataclysm.gametest.DuskbinderGameTest",
-      "parzival.cataclysm.character.type.illager.raid.DuskSerpentGameTest",
-      "parzival.cataclysm.character.type.illager.raid.WardTotemGameTest"
+      "parzival.cataclysm.character.build.power.illagerrts.raid.DuskSerpentGameTest",
+      "parzival.cataclysm.character.build.power.illagerrts.raid.WardTotemGameTest"
     ]
   }
 }

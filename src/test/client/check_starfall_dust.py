@@ -16,7 +16,7 @@ cp = tokens[tokens.index('-classpath') + 1]
 java_home = os.environ.get('JAVA_HOME')
 java = str(Path(java_home) / 'bin/java') if java_home else 'java'
 javac = str(Path(java_home) / 'bin/javac') if java_home else 'javac'
-renderer = repo / 'src/main/java/parzival/cataclysm/character/type/illager/client/CaptainBlastDust.java'
+renderer = repo / 'src/main/java/parzival/cataclysm/character/build/power/illagerrts/client/CaptainBlastDust.java'
 with tempfile.TemporaryDirectory(prefix='starfall-dust-probe-') as output:
     subprocess.run([javac, '-proc:none', '-classpath', cp, '-d', output, str(renderer),
                     str(here / 'StarfallDustProjectionProbe.java')], cwd=repo, check=True)

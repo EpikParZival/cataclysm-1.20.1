@@ -115,6 +115,9 @@ public class Cataclysm implements ModInitializer {
         // Tells each client which of their slots casts what, so the spell hotbar can be built from
         // the selected slot instead of the held item.
         PowerSync.register();
+        // Each client told where everyone's power style comes from (2026-12-07): their domain's, written in the
+        // domain's class (Domain#style), and their character's own, in their build (CharacterBuild.Builder#style).
+        parzival.cataclysm.character.build.style.PowerStyleSync.register();
         ShapeshiftSelection.register();
         parzival.cataclysm.combat.kinetic.KineticBlocks.register();
         parzival.cataclysm.combat.kinetic.KineticSounds.register();

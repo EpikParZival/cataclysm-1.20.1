@@ -16,11 +16,16 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import parzival.cataclysm.character.type.illager.raid.Duskbinder;
-import parzival.cataclysm.character.type.illager.raid.SeekHornRaid;
-import parzival.cataclysm.character.type.illager.raid.WardFractureTiming;
+import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
+import parzival.cataclysm.character.build.power.illagerrts.raid.SeekHornRaid;
+import parzival.cataclysm.character.build.power.illagerrts.raid.WardFractureTiming;
 
-/** Each incoming beam has its own contact point. Damage to the shell belongs to one ward opening. */
+/**
+ * Beams on the Duskbinder's ward: each has its own contact point, and pressure on the shell belongs to one ward
+ * opening; {@code REQUIRED} together crack it open. A player's beam reaching the ward starts on it
+ * ({@link #start(Sorcery.Clash, LivingEntity, Vec3d, Vec3d)}, 2026-12-08: the captains answer beams, not stun blasts);
+ * a stun blast does only with {@code stunBlastsClash} on, as it did before.
+ */
 public final class DuskWardClash {
     private DuskWardClash(){}
     private static final int REQUIRED=4,SOLO_PREVIEW_TICKS=80;
@@ -55,7 +60,32 @@ public final class DuskWardClash {
         return s!=null&&s.opening==opening&&s.beams.size()>=REQUIRED?s.progress:0;
     }
 
+    /**
+     * A player's beam of their own, {@code beam}, reaching from {@code from} to {@code to} this tick: if it meets a
+     * Duskbinder's ward first, it becomes a channel on the ward where it meets it. True if it did.
+     */
+    static boolean start(Sorcery.Clash beam,LivingEntity member,Vec3d from,Vec3d to){
+        if(!(member instanceof ServerPlayerEntity p)||p.isSpectator()||!p.isAlive())return false;
+        var w=beam.world;
+        var hit=Duskbinder.wardBeamContact(w,from,to);
+        if(hit==null||SeekHornRaid.isProtected(p)||p.isTeammate(hit.caster())||from.squaredDistanceTo(hit.hit())>48*48
+                ||!clear(w,p,from,hit.hit()))return false;
+        var surface=parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses.firstContact(w,from,to);
+        if(surface!=null && surface.crown()!=null && surface.point().squaredDistanceTo(from)<=hit.hit().squaredDistanceTo(from))return false;
+        var session=sessions.get(hit.caster());
+        if(session!=null&&(session.preview||session.opening!=hit.opening()||session.beams.containsKey(p.getUuid())))return false;
+        if(session==null){
+            session=new Session(hit,false);
+            sessions.put(hit.caster(),session);
+        }
+        Sorcery.endClash(beam);
+        begin(w,p,session,hit.hit());
+        return true;
+    }
+
+    /** A player's stun blast reaching the ward: a channel on it, only with {@code stunBlastsClash} on. */
     static boolean start(EnergyBoltEntity shot){
+        if(!Sorcery.config().stunBlastsClash)return false;
         if(shot.kind()!=EnergyBoltEntity.KIND_STUN||shot.isRemoved()||shot.paired()
                 ||!(shot.getOwner() instanceof ServerPlayerEntity p)||!(shot.getWorld() instanceof ServerWorld w)
                 ||p.isSpectator()||!p.isAlive()||p.getWorld()!=w)return false;
@@ -63,7 +93,7 @@ public final class DuskWardClash {
         var hit=Duskbinder.wardBeamContact(w,from,to);
         if(hit==null||SeekHornRaid.isProtected(p)||p.isTeammate(hit.caster())||Sorcery.handOf(p).squaredDistanceTo(hit.hit())>48*48
                 ||!clear(w,p,from,hit.hit())||!clear(w,p,Sorcery.handOf(p),hit.hit()))return false;
-        var surface=parzival.cataclysm.character.type.illager.raid.DuskbinderDefenses.firstContact(w,from,to);
+        var surface=parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses.firstContact(w,from,to);
         if(surface!=null && surface.crown()!=null && surface.point().squaredDistanceTo(from)<=hit.hit().squaredDistanceTo(from))return false;
         var state=Sorcery.CASTERS.get(p.getUuid());
         if(state==null||!Sorcery.free(p,state))return false;
@@ -105,6 +135,7 @@ public final class DuskWardClash {
         c.wardChannel=new Channel(attacker,session);c.point=point;
         session.beams.put(attacker.getUuid(),c);
         Duskbinder.wardBeamRipple(session.boss,point,session.beams.size());
+        parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderSounds.beamOnWard(w,point,session.beams.size());
         if(attacker instanceof ArmorStandEntity)Sorcery.sync(attacker,Sorcery.casterOf(attacker));
     }
     private static boolean clear(ServerWorld w,LivingEntity p,Vec3d a,Vec3d b){
@@ -163,7 +194,7 @@ public final class DuskWardClash {
     }
     private static void pulse(ServerWorld w,Session s,Vec3d center){
         // Widely spaced resonance gives way to quicker heartbeats and a climbing glass note before rupture.
-        parzival.cataclysm.character.type.illager.raid.DuskbinderSounds.overloadNote(w,center,s.progress);
+        parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderSounds.overloadNote(w,center,s.progress);
         switch(s.progress){
             case 61,125,155,192,209,221,231,236 -> {
                 float pressure=s.progress/(float)WardFractureTiming.COLLAPSE;

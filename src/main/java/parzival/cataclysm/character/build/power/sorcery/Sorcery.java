@@ -59,11 +59,11 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSelectionManager;
+import parzival.cataclysm.character.build.style.PowerStyles;
 import parzival.cataclysm.character.build.power.CharacterPower;
 import parzival.cataclysm.character.build.power.PowerSlots;
 import parzival.cataclysm.character.build.power.PowerStrength;
 import parzival.cataclysm.combat.Combo;
-import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 
 /**
  * Sorcery: the basic casting kit on the first hotbar slot, for PvP. Parzival's and Kjenta's, and anyone's
@@ -87,13 +87,22 @@ import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
  *   <tr><td>X and Z held together</td><td>the beam (2026-12-06): the bolt in the hand charges into it, the
  *       caster rooted, and it comes out once full; with a long chain going, at once. It takes
  *       {@code beamLevels} levels to start and drains them while it is out, down to nothing; once out, the
- *       keys can be let go of, and Z puts it out. Crossing another beam, or reaching a clash, it clashes; a
- *       parry it strikes turns it into a clash at once ({@link #beamStep})</td></tr>
+ *       keys can be let go of, and Z puts it out. It needs someone living to strike, and stays locked on them
+ *       wherever the caster looks; whoever it is on is pinned where they stand (no walking, no jumping, no
+ *       knockback, {@link SorceryEffects#PINNED}) and nudged back a little with each hit. It goes out on any kill
+ *       (in the pillar), and when whom it was used on is gone or out of its reach (2026-12-07). Crossing another
+ *       beam, or reaching a clash, it clashes; a parry it strikes turns it into a clash at once
+ *       ({@link #beamStep}). Charged at someone charging theirs at you, it follows theirs, and the two come out
+ *       together and clash; at someone whose beam is already on you, it comes out at once (2026-12-08,
+ *       {@link #follow}). Used on a raid's Illusioner Captain, he answers it with his own; reaching the
+ *       Duskbinder's ward, it starts on the ward ({@code IllusionerCounterClash}, {@code DuskWardClash})</td></tr>
  *   <tr><td>a hit holding a bolt</td><td>the bolt punch: the bolt in the hand spent on whoever is hit,
  *       harder and throwing them further the bigger it is</td></tr>
  *   <tr><td>X, in a clash</td><td>strikes: rings close on circles round the crosshair, and X as one
  *       closes pushes the meeting point the way you look, harder the better the timing</td></tr>
- *   <tr><td>Z, in a clash</td><td>breaks it off (not once five are in it: then it goes off)</td></tr>
+ *   <tr><td>Z, in a clash</td><td>breaks it off (not once five are in it: then it goes off): the winner's beam goes
+ *       on into you, unless it was dragged far enough off you first, and then on past you into whatever is behind
+ *       ({@link #strikesPast})</td></tr>
  *   <tr><td>right-click</td><td>the parry, at once on the press: a hit cancelled, a bolt sent back from
  *       where it struck. A melee attacker is locked in place with you for a moment to answer: X punches a
  *       blast into them, Z a stun blast (thrown back and paralysed), or a plain hit; neither, and you are
@@ -288,6 +297,11 @@ public final class Sorcery implements CharacterPower {
      * their colours from the hand, the weapon lit up with it. {@code from} is where they look.
      */
     public static final byte EVENT_FLAIR = 36;
+    /**
+     * A clash let go of with the winner's beam pointed off whoever let go (2026-12-07): it struck behind them instead,
+     * on a block or in the air, {@code at}, from {@code from} where the beams had met. The entity is the winner.
+     */
+    public static final byte EVENT_BEAM_STRUCK = 37;
 
     /** The chain's moves, for what each one does, the HUD's name for it and whether the next is a different one. */
     public static final byte MOVE_BOLT = 0;
@@ -486,6 +500,11 @@ public final class Sorcery implements CharacterPower {
         int bothSince = -1;
         boolean beamCharging;
         int beamChargeStart;
+        /** Whom the beam's charge began on ({@link #aimedAt}): it still comes out on them if the look slips off. */
+        @Nullable LivingEntity beamAim;
+        /** Whose charge this one is following ({@link #follow}), and when this one began on its own. */
+        @Nullable LivingEntity beamFollowing;
+        int beamOwnStart;
 
         /*
          * The chain itself (how many hits, how much harder the next, until when, the last move and the one
@@ -609,6 +628,12 @@ public final class Sorcery implements CharacterPower {
         int finishLands;
         float finishDamage;
         double finishKnockback;
+        /**
+         * Let go of with the winner's beam pointed off them (2026-12-07, {@link #strikesPast}): where it strikes
+         * instead, behind them, and the living thing it strikes there, if any. Null while it goes into them.
+         */
+        @Nullable Vec3d finishAt;
+        @Nullable LivingEntity finishOn;
 
         /**
          * One caster's own beam, met by nobody yet (2026-12-06): a clash of one, its point the beam's tip. How
@@ -620,6 +645,13 @@ public final class Sorcery implements CharacterPower {
         @Nullable LivingEntity on;
         int nextHit;
         int endsAt = -1;
+        /**
+         * Whom it was used on (2026-12-07: "there has to be a living entity to use it on, if that entity dies the
+         * beam does too"; then "lock it onto the target"): it goes to them wherever its caster looks, and goes out
+         * when they die, are gone or get out of its reach. Null for an echo's that came out on nobody, which
+         * follows its look.
+         */
+        @Nullable LivingEntity target;
 
         Clash(int id, ServerWorld world, Vec3d point, int startedAt, float spacing) {
             this.id = id;
@@ -632,6 +664,10 @@ public final class Sorcery implements CharacterPower {
 
     /** Someone a stun blast paralysed: how they were turned when it struck, kept. Players keep their own. */
     private record Stun(LivingEntity entity, float yaw, float pitch, float headYaw, float bodyYaw) {
+    }
+
+    /** Who paralysed {@code victim}, while they are: whose the crack is if a wall shatters them. */
+    private record Stunner(LivingEntity victim, LivingEntity by) {
     }
 
     /** Someone a parry holds: until when, and the jumps they had made when it began. */
@@ -670,6 +706,7 @@ public final class Sorcery implements CharacterPower {
     static final Map<UUID, Caster> CASTERS = new HashMap<>();
     static final List<Clash> CLASHES = new ArrayList<>();
     private static final Map<UUID, Stun> STUNS = new HashMap<>();
+    private static final Map<UUID, Stunner> STUNNED_BY = new HashMap<>();
     private static final Map<UUID, Hold> HOLDS = new HashMap<>();
     /** Guests of a bubble, by their id: whose bubble keeps them. */
     private static final Map<UUID, UUID> GUEST_OF = new HashMap<>();
@@ -703,6 +740,7 @@ public final class Sorcery implements CharacterPower {
             CLASHES.clear();
             DuskWardClash.clear();
             STUNS.clear();
+            STUNNED_BY.clear();
             HOLDS.clear();
             GUEST_OF.clear();
             SHELL_STRIKES.clear();
@@ -1295,6 +1333,7 @@ public final class Sorcery implements CharacterPower {
             if (CLASHES.contains(clash)) step(clash, config);
         }
         DuskWardClash.tickSessions();
+        IllusionerCounterClash.tick();
 
         stuns();
         holds(config);
@@ -1382,9 +1421,10 @@ public final class Sorcery implements CharacterPower {
         Entity by = bolt.getOwner() != null ? bolt.getOwner() : bolt;
         event(by, EVENT_COLLIDE_PROJECTILE, point, point, other.getOwner() != null ? other.getOwner().getId() : -1, 0.7F,
                 bolt.colour(), bolt.colour2(), tint, 0xFFFFFF);
-        sound(world, point, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 2.0F, 1.1F);
-        sound(world, point, SoundEvents.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.2F, 1.2F);
-        sound(world, point, other instanceof ExplosiveProjectileEntity ? SoundEvents.ENTITY_GENERIC_EXPLODE
+        LivingEntity thrower = bolt.getOwner() instanceof LivingEntity owner ? owner : null;
+        sound(thrower, world, point, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 2.0F, 1.1F);
+        sound(thrower, world, point, SoundEvents.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.2F, 1.2F);
+        sound(thrower, world, point, other instanceof ExplosiveProjectileEntity ? SoundEvents.ENTITY_GENERIC_EXPLODE
                 : SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.9F, 1.3F);
     }
 
@@ -1409,7 +1449,7 @@ public final class Sorcery implements CharacterPower {
      */
     static boolean intoClash(EnergyBoltEntity bolt) {
         if (DuskWardClash.start(bolt)) return true;
-        if (parzival.cataclysm.character.type.illager.raid.DuskbinderDefenses.blockIncoming(bolt)) return true;
+        if (parzival.cataclysm.character.build.power.illagerrts.raid.DuskbinderDefenses.blockIncoming(bolt)) return true;
         if (CLASHES.isEmpty()) return false;
         Config config = config();
         Vec3d from = bolt.getPos();
@@ -1442,8 +1482,9 @@ public final class Sorcery implements CharacterPower {
             // Swallowed: a burst where the beams meet.
             event(owner != null ? owner : bolt, EVENT_COLLIDE_STUNS, at, at, -1, 0.6F, bolt.colour(), bolt.colour2(),
                     0xFFFFFF, 0xFFFFFF);
-            sound(clash.world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 1.5F, 1.4F);
-            sound(clash.world, at, SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE.value(), 0.8F, 1.8F);
+            LivingEntity thrower = owner instanceof LivingEntity threw ? threw : null;
+            sound(thrower, clash.world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 1.5F, 1.4F);
+            sound(thrower, clash.world, at, SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE.value(), 0.8F, 1.8F);
             return true;
         }
         return false;
@@ -1574,7 +1615,8 @@ public final class Sorcery implements CharacterPower {
 
     /**
      * One of them pressed Z (2026-10-21): they are out, the other wins, and the beam they were holding back
-     * goes on into them ({@link #driveIn}), over {@code breakBeamTicks}, as a clash lost.
+     * goes on into them ({@link #driveIn}), over {@code breakBeamTicks}, as a clash lost; unless it was dragged
+     * off them first, and then it goes on past them ({@link #strikesPast}).
      */
     private static void breakOff(ServerPlayerEntity player, Clash clash) {
         if (clash.wardChannel != null) { DuskWardClash.cancel(clash); return; }
@@ -1587,8 +1629,81 @@ public final class Sorcery implements CharacterPower {
         Vec3d point = clash.point;
         sound(clash.world, point, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.2F);
         sound(clash.world, point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6F, 0.8F);
-        // Let go, and whatever was holding it back is not any more: it goes on into them.
+        // Let go, and whatever was holding it back is not any more: it goes on, along the winner's line. Pointed at
+        // them, into them; dragged far enough off them, past them, into whatever is behind (2026-12-07). Against a
+        // captain the counter is his to win, and it goes into them as before.
+        if (clash.counterCaptain == null && strikesPast(clash, player, config)) return;
         driveIn(clash, player, config.breakBeamTicks, config);
+    }
+
+    /**
+     * Let go of with the winner's beam pointed off whoever let go (2026-12-07: "u can break it by going enough ofcourse
+     * with the beam and canceling it so it strikes behind you instead of you, if the beam is pointing at you and u
+     * cancel it u simply get hit, or die"). The winner's beam goes on along its line, from their hand through where
+     * the beams met. If that line passes at least {@code letGoMissMargin} clear of their body, it misses them: it runs
+     * on past them to the first block or living thing behind, within {@code beamRange}, and strikes that instead, a
+     * living thing as a clash lost, a block with a burst and nobody hurt. Whoever let go is out of it, unhurt. True if
+     * it missed; false if it points at them, and goes into them as before.
+     */
+    private static boolean strikesPast(Clash clash, LivingEntity loser, Config config) {
+        if (clash.overloadAt >= 0 || clash.finishing != null) return false;
+        LivingEntity winner = winnerOver(clash, loser);
+        if (winner == null) return false;
+        Vec3d hand = handOf(winner);
+        Vec3d line = clash.point.subtract(hand);
+        if (line.lengthSquared() < 1.0E-4D) return false;
+        Vec3d far = clash.point.add(line.normalize().multiply(config.beamRange));
+        Box body = loser.getBoundingBox().expand(config.letGoMissMargin);
+        if (body.contains(clash.point) || body.raycast(hand, far).isPresent()) return false;
+
+        // Clear of them: on to whatever is behind, the first block, or something living before it.
+        net.minecraft.util.hit.BlockHitResult block = clash.world.raycast(new net.minecraft.world.RaycastContext(clash.point,
+                far, net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE,
+                winner));
+        Vec3d end = block.getType() != net.minecraft.util.hit.HitResult.Type.MISS ? block.getPos() : far;
+        net.minecraft.util.hit.EntityHitResult hit = net.minecraft.entity.projectile.ProjectileUtil.raycast(winner, clash.point,
+                end, new Box(clash.point, end).expand(1.0D),
+                entity -> entity instanceof LivingEntity living && living != loser && !clash.members.contains(living)
+                        && living.isAlive() && !living.isSpectator(),
+                clash.point.squaredDistanceTo(end));
+        LivingEntity on = hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
+        Vec3d at = on != null ? on.getBoundingBox().getCenter() : end;
+
+        Vec3d from = clash.point;
+        float seconds = (now - clash.startedAt) / 20.0F;
+        float damage = beamDamage(winner, seconds, config);
+        double knockback = Math.min(config.duelKnockbackMax, config.duelKnockback + config.duelKnockbackPerSecond * seconds);
+        sound(clash.world, from, SoundEvents.ITEM_TRIDENT_RIPTIDE_3, 1.0F, 1.2F);
+        if (clash.members.size() == 2) {
+            // The clash kept for it, as for a beam going into them: its point runs on to where it strikes.
+            clash.members.remove(loser);
+            Caster caster = CASTERS.get(loser.getUuid());
+            if (caster != null && caster.clash == clash) caster.clash = null;
+            if (loser instanceof ServerPlayerEntity player) unslow(player, BEAM_SLOW);
+            clash.finishing = loser;
+            clash.finishAt = at;
+            clash.finishOn = on;
+            clash.finishFrom = from;
+            clash.finishStart = now;
+            clash.finishLands = now + Math.max(1, config.breakBeamTicks);
+            clash.finishDamage = damage;
+            clash.finishKnockback = knockback;
+            sendClash(clash);
+            return true;
+        }
+        // Three or more: it goes on without them, and the winner's beam strikes behind them on its own.
+        leave(clash, loser, true);
+        if (on != null) lash(on, winner, from, damage, knockback, config.breakBeamTicks);
+        else struckPast(clash.world, winner, at, from);
+        return true;
+    }
+
+    /** A let-go's beam gone on past whoever let go, striking a block or the air: a burst where it lands, nobody hurt. */
+    private static void struckPast(ServerWorld world, @Nullable LivingEntity winner, Vec3d at, Vec3d from) {
+        Palette palette = winner != null ? paletteOf(winner) : DEFAULT_PALETTE;
+        eventFar(world, winner != null ? winner.getId() : -1, EVENT_BEAM_STRUCK, at, from, -1, 1.0F,
+                new int[] {palette.primary(), palette.secondary()}, 96.0D);
+        lostSounds(winner, world, at, 0.8F);
     }
 
     // -------------------------------------------------------------------------
@@ -1609,29 +1724,70 @@ public final class Sorcery implements CharacterPower {
                 breakCharge(player, caster);
                 return;
             }
+            // Theirs came out on us while ours charged: ours comes out now, to meet it.
+            if (caster.beamAim != null && beamOn(caster.beamAim, player)) {
+                fireBeam(player, caster, config);
+                return;
+            }
+            follow(player, caster);
             int ticks = now - caster.beamChargeStart;
             caster.charge = Math.min(1.0F, ticks / (float) config.beamChargeTicks);
             caster.chargeTarget = 1.0F;
             if (ticks % 4 == 0) play(player, SoundEvents.BLOCK_BEACON_POWER_SELECT, 0.4F + 0.4F * caster.charge, 0.6F + caster.charge);
             if (ticks % 10 == 0) play(player, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 0.3F + 0.5F * caster.charge, 1.2F + 0.6F * caster.charge);
+            IllusionerCounterClash.readies(caster.beamAim, player, ticks, config.beamChargeTicks);
             if (ticks >= config.beamChargeTicks) fireBeam(player, caster, config);
             return;
         }
         if (!caster.holding || !caster.zDown || caster.bothSince < 0 || now - caster.bothSince < config.beamTapTicks) return;
         caster.pendingFirework = false;
         caster.bothSince = -1;
+        caster.beamAim = null;
         if (!mayBeam(player, caster, config)) return;
-        if (chained(caster) && caster.chain >= config.beamChainLinks) {
+        LivingEntity aim = aimedAt(player, caster, config);
+        if (aim == null) return;
+        caster.beamAim = aim;
+        // Theirs already out on us (2026-12-08: "or tries to attack yoi with one"): ours comes out at once, and the
+        // two meet in a clash. So does the chain's finisher.
+        if (beamOn(aim, player) || (chained(caster) && caster.chain >= config.beamChainLinks)) {
             fireBeam(player, caster, config);
             return;
         }
         caster.beamCharging = true;
         caster.beamChargeStart = now;
-        caster.charge = 0.0F;
+        caster.beamOwnStart = now;
+        caster.beamFollowing = null;
+        follow(player, caster);
+        caster.charge = Math.min(1.0F, (now - caster.beamChargeStart) / (float) config.beamChargeTicks);
         caster.chargeTarget = 1.0F;
         slow(player, BEAM_CHARGE_ROOT, config.beamChargeSlow);
         play(player, SoundEvents.BLOCK_BEACON_ACTIVATE, 0.8F, 1.6F);
         play(player, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 0.25F, 2.0F);
+    }
+
+    /**
+     * A beam charged at someone charging theirs back (2026-12-08: "if someone is readying their beam.clash or tries to
+     * attack yoi with one, ur cool down should follow that of the enemy, so the beams clash and activate at the same
+     * time"): the later charge follows the earlier, from when it began, so both come out on the same tick and cross in
+     * a clash. Theirs broken off, this one goes back to its own pace. One follows the other, never both each other.
+     */
+    private static void follow(ServerPlayerEntity player, Caster caster) {
+        LivingEntity them = caster.beamAim;
+        Caster theirs = them == null ? null : CASTERS.get(them.getUuid());
+        if (theirs != null && theirs != caster && theirs.beamCharging && theirs.beamAim == player && theirs.beamFollowing != player) {
+            caster.beamFollowing = them;
+            caster.beamChargeStart = Math.min(caster.beamOwnStart, theirs.beamChargeStart);
+        } else if (caster.beamFollowing != null) {
+            caster.beamFollowing = null;
+            caster.beamChargeStart = caster.beamOwnStart;
+        }
+    }
+
+    /** Whether {@code them} has a beam of their own out on {@code us}: locked on us, or striking us. */
+    static boolean beamOn(LivingEntity them, LivingEntity us) {
+        Caster theirs = CASTERS.get(them.getUuid());
+        Clash beam = theirs == null ? null : theirs.clash;
+        return beam != null && beam.solo && beam.wardChannel == null && (beam.target == us || beam.on == us);
     }
 
     /**
@@ -1652,6 +1808,7 @@ public final class Sorcery implements CharacterPower {
     /** The charge full, or the chain's finisher: the bolt in the hand is gone, and the beam comes out. */
     private static void fireBeam(ServerPlayerEntity player, Caster caster, Config config) {
         caster.beamCharging = false;
+        caster.beamFollowing = null;
         caster.holding = false;
         caster.throwQueued = false;
         caster.charge = 0.0F;
@@ -1659,21 +1816,79 @@ public final class Sorcery implements CharacterPower {
         caster.pendingFirework = false;
         caster.bothSince = -1;
         unslow(player, BEAM_CHARGE_ROOT);
-        if (caster.clash != null || !mayBeam(player, caster, config)) return;
-        startBeam(player, caster, config);
+        if (caster.clash != null || !mayBeam(player, caster, config)) {
+            caster.beamAim = null;
+            return;
+        }
+        LivingEntity target = aimedAt(player, caster, config);
+        caster.beamAim = null;
+        if (target == null) return;
+        startBeam(player, caster, config, target);
         player.swingHand(Hand.MAIN_HAND, true);
+    }
+
+    /**
+     * Whom the beam would be on (2026-12-07: "there has to be a living entity to use it on"): whoever
+     * {@link #beamTarget} finds along the look; or, if the look has slipped off them while it charged, whom the
+     * charge began on, still alive, in range and in sight. If nobody, it fizzles, with a word on the action bar.
+     */
+    @Nullable
+    private static LivingEntity aimedAt(ServerPlayerEntity player, Caster caster, Config config) {
+        LivingEntity target = beamTarget(player, config);
+        LivingEntity before = caster.beamAim;
+        if (target == null && before != null && before.isAlive() && !before.isRemoved() && before.getWorld() == player.getWorld()
+                && player.squaredDistanceTo(before) <= (double) config.beamRange * config.beamRange && player.canSee(before)) {
+            target = before;
+        }
+        if (target != null) return target;
+        fizzle(player);
+        player.sendMessage(Text.literal("The beam needs someone to strike"), true);
+        return null;
+    }
+
+    /**
+     * The first living thing along {@code member}'s look, from the eyes, within {@code beamRange} and short of any
+     * block, each a little bigger than it is ({@code beamAimMargin}) so that it need not be dead centre. Not a
+     * spectator, and not an armour stand that is not an echo.
+     */
+    @Nullable
+    static LivingEntity beamTarget(LivingEntity member, Config config) {
+        ServerWorld world = (ServerWorld) member.getWorld();
+        Vec3d eye = member.getEyePos();
+        Vec3d end = eye.add(member.getRotationVec(1.0F).multiply(config.beamRange));
+        net.minecraft.util.hit.BlockHitResult block = world.raycast(new net.minecraft.world.RaycastContext(eye, end,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, member));
+        if (block.getType() != net.minecraft.util.hit.HitResult.Type.MISS) end = block.getPos();
+        double margin = config.beamAimMargin;
+        LivingEntity best = null;
+        double nearest = Double.MAX_VALUE;
+        for (LivingEntity living : world.getEntitiesByClass(LivingEntity.class, new Box(eye, end).expand(margin + 1.0D),
+                living -> living != member && living.isAlive() && !living.isSpectator()
+                        && (!(living instanceof net.minecraft.entity.decoration.ArmorStandEntity) || SorceryEcho.isEcho(living)))) {
+            Box box = living.getBoundingBox().expand(margin);
+            java.util.Optional<Vec3d> at = box.contains(eye) ? java.util.Optional.of(eye) : box.raycast(eye, end);
+            if (at.isEmpty()) continue;
+            double distance = eye.squaredDistanceTo(at.get());
+            if (distance < nearest) {
+                nearest = distance;
+                best = living;
+            }
+        }
+        return best;
     }
 
     /** The charge broken (a key let go of, struck, paralysed): it fizzles, and the bolt that was charging is gone. */
     private static void breakCharge(ServerPlayerEntity player, Caster caster) {
         if (!caster.beamCharging) return;
         caster.beamCharging = false;
+        caster.beamFollowing = null;
         caster.holding = false;
         caster.throwQueued = false;
         caster.charge = 0.0F;
         caster.chargeTarget = 0.0F;
         caster.pendingFirework = false;
         caster.bothSince = -1;
+        caster.beamAim = null;
         unslow(player, BEAM_CHARGE_ROOT);
         fizzle(player);
         play(player, SoundEvents.BLOCK_BEACON_DEACTIVATE, 0.8F, 1.4F);
@@ -1681,13 +1896,20 @@ public final class Sorcery implements CharacterPower {
 
     /**
      * A beam of one's own, out of the hand: a clash of one ({@link Clash#solo}), its point the beam's tip, which the
-     * clients already draw as a beam from the hand. {@link #beamStep} runs it.
+     * clients already draw as a beam from the hand. {@link #beamStep} runs it. On nobody in particular: it goes out
+     * only when put out, paid out, or its caster is gone.
      */
     static Clash startBeam(LivingEntity member, Caster caster, Config config) {
+        return startBeam(member, caster, config, null);
+    }
+
+    /** {@link #startBeam(LivingEntity, Caster, Config)}, locked on {@code target}: see {@link #beamStep}. */
+    static Clash startBeam(LivingEntity member, Caster caster, Config config, @Nullable LivingEntity target) {
         ServerWorld world = (ServerWorld) member.getWorld();
         Vec3d hand = handOf(member);
         Clash clash = new Clash(nextClashId++, world, hand, now, 10.0F);
         clash.solo = true;
+        clash.target = target;
         clash.nextHit = now;
         clash.strengths = new float[] {1.0F};
         CLASHES.add(clash);
@@ -1696,10 +1918,10 @@ public final class Sorcery implements CharacterPower {
         caster.zFresh = !caster.zDown;
         if (member instanceof ServerPlayerEntity player) slow(player, BEAM_SLOW, config.beamSlow);
         // It comes out hard: thunder, a blast, a sonic boom under the guardian's curse.
-        sound(world, hand, SoundEvents.ITEM_TRIDENT_THUNDER, 1.4F, 1.3F);
-        sound(world, hand, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.7F);
-        sound(world, hand, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.7F, 1.5F);
-        sound(world, hand, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 0.5F, 1.8F);
+        sound(member, world, hand, SoundEvents.ITEM_TRIDENT_THUNDER, 1.4F, 1.3F);
+        sound(member, world, hand, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.7F);
+        sound(member, world, hand, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.7F, 1.5F);
+        sound(member, world, hand, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 0.5F, 1.8F);
         sendClash(clash);
         return clash;
     }
@@ -1712,19 +1934,24 @@ public final class Sorcery implements CharacterPower {
         Caster caster = casterOf(echo);
         if (caster.clash != null || busy(echo, caster)) return false;
         Config config = config();
-        Clash clash = startBeam(echo, caster, config);
+        Clash clash = startBeam(echo, caster, config, beamTarget(echo, config));
         clash.endsAt = now + config.echoBeamTicks;
         return true;
     }
 
     /**
-     * One tick of a beam of one's own. It reaches out along its caster's look, {@code beamReachPerTick} blocks a
-     * tick up to {@code beamRange}, to the first block or living thing in its way, its tip a moment behind the aim.
-     * Every {@code beamHitTicks} it hurts what it is on ({@code beamDamage}, scaled by {@link #amplify} for the
-     * caster's levels and chain) and pushes it along. It drains {@code beamLevelsPerSecond} levels a second, down to
-     * nothing, where it goes out and the caster burns out. It meets: another beam crossing it, and the two lock in a
-     * clash where they cross; a clash, and it joins it (the fifth sets it off); someone parrying, and the two lock
-     * in a clash ({@link #parriedInto}).
+     * One tick of a beam of one's own. It reaches out, {@code beamReachPerTick} blocks a tick up to {@code beamRange},
+     * locked on whom it was used on ({@link Clash#target}), wherever its caster looks (2026-12-07: "lock it onto the
+     * target"); an echo's that came out on nobody along its look. It stops at the first block or living thing in its
+     * way, its tip a moment behind. Whatever living thing it is on is pinned where it stands ({@link #pin}: "stuck in
+     * place so theres no knockback"). Every {@code beamHitTicks} it hurts that ({@code beamDamage}, scaled by
+     * {@link #amplify} for the caster's levels and chain) and nudges it back along the beam by {@code beamPush} ("just
+     * push them back ever so slightly"). It drains {@code beamLevelsPerSecond} levels a second, down to nothing,
+     * where it goes out and the caster burns out. It meets: another beam crossing it, and the two lock in a clash
+     * where they cross; a clash, and it joins it (the fifth sets it off); someone parrying, and the two lock in a
+     * clash ({@link #parriedInto}); a raid's Illusioner Captain, and he answers it with his own; the Duskbinder's ward,
+     * and it starts on the ward. It goes out on any kill, the body going up in the pillar as with every beam's kill
+     * ("any kill should end it"), and when whom it was used on is gone or further than {@code beamRange}.
      */
     private static void beamStep(Clash clash, Config config) {
         LivingEntity member = clash.members.isEmpty() ? null : clash.members.get(0);
@@ -1741,7 +1968,18 @@ public final class Sorcery implements CharacterPower {
         }
         ServerWorld world = clash.world;
         Vec3d hand = handOf(member);
+        LivingEntity target = clash.target;
+        if (target != null && (target.isRemoved() || !target.isAlive() || target.getWorld() != clash.world
+                || hand.squaredDistanceTo(target.getBoundingBox().getCenter()) > (double) config.beamRange * config.beamRange)) {
+            endBeam(clash);
+            return;
+        }
+        // Locked on them: the way to them, wherever the caster looks.
         Vec3d look = member.getRotationVec(1.0F);
+        if (target != null) {
+            Vec3d to = target.getBoundingBox().getCenter().subtract(hand);
+            if (to.lengthSquared() > 1.0E-6D) look = to.normalize();
+        }
         clash.reach = Math.min(config.beamRange, clash.reach + config.beamReachPerTick);
         Vec3d end = hand.add(look.multiply(clash.reach));
         net.minecraft.util.hit.BlockHitResult block = world.raycast(new net.minecraft.world.RaycastContext(hand, end,
@@ -1757,23 +1995,38 @@ public final class Sorcery implements CharacterPower {
         clash.point = clash.point.lerp(tip, config.beamFollow);
         clash.velocity = Vec3d.ZERO;
 
+        // A raid's captains answer a beam: the Illusioner with his own, the Duskbinder's ward by holding it off.
+        if (IllusionerCounterClash.answer(clash, member, target != null ? target : on)) return;
+        if (DuskWardClash.start(clash, member, hand, tip)) return;
         if (meets(clash, member, caster, hand, config)) return;
         if (on instanceof ServerPlayerEntity parrier && parriedInto(clash, member, parrier, config)) return;
 
+        if (on != null) pin(on);
         int age = now - clash.startedAt;
-        if (age % 10 == 0) sound(world, clash.point, SoundEvents.BLOCK_CONDUIT_AMBIENT, 0.8F, 1.8F);
+        if (age % 10 == 0) sound(member, world, clash.point, SoundEvents.BLOCK_CONDUIT_AMBIENT, 0.8F, 1.8F);
         if (on == null || now < clash.nextHit) return;
         clash.nextHit = now + config.beamHitTicks;
         float damage = member instanceof PlayerEntity ? config.beamDamage : config.echoBeamDamage;
+        Vec3d centre = on.getBoundingBox().getCenter();
         caster.doing = MOVE_BEAM;
         try {
             on.damage(damage(world, DAMAGE, member, member), damage);
         } finally {
             caster.doing = -1;
         }
-        on.addVelocity(look.x * config.beamPush, 0.04D, look.z * config.beamPush);
+        if (on.isDead()) {
+            // A kill: the pillar, and the body to pixels, as a clash's beam does; and the beam goes out.
+            Palette palette = paletteOf(member);
+            event(on, EVENT_OBLITERATED, centre, hand, member.getId(), 1.0F, palette.primary(), palette.secondary());
+            lostSounds(member, world, on.getPos(), 0.7F);
+            endBeam(clash);
+            return;
+        }
+        // Pinned, so no knockback: only a nudge back along the beam, level.
+        Vec3d back = horizontal(look).multiply(config.beamPush);
+        on.addVelocity(back.x, 0.0D, back.z);
         on.velocityModified = true;
-        sound(world, clash.point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5F, 1.9F);
+        sound(member, world, clash.point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5F, 1.9F);
     }
 
     /**
@@ -1847,10 +2100,27 @@ public final class Sorcery implements CharacterPower {
         return true;
     }
 
-    /** A beam of one's own going out: put out with Z, paid out, or its caster gone. */
+    /** How long a beam's pin outlasts the beam leaving them, in ticks; renewed while it is on them. */
+    private static final int PIN_TICKS = 6;
+
+    /**
+     * Pinned where they stand while a beam of one's own is on them ({@link SorceryEffects#PINNED}): no walking, no
+     * jumping, no knockback; free to look round and fight back. Renewed every few ticks, so it is gone a moment after
+     * the beam leaves them, and a mob stops where it is going.
+     */
+    private static void pin(LivingEntity on) {
+        StatusEffectInstance had = on.getStatusEffect(SorceryEffects.PINNED);
+        if (had == null || had.getDuration() <= PIN_TICKS / 2) {
+            on.addStatusEffect(new StatusEffectInstance(SorceryEffects.PINNED, PIN_TICKS, 0, false, false, true));
+        }
+        if (on instanceof MobEntity mob) mob.getNavigation().stop();
+    }
+
+    /** A beam of one's own going out: put out with Z, paid out, a kill, whom it was on gone, or its caster gone. */
     private static void endBeam(Clash clash) {
-        Vec3d at = clash.members.isEmpty() ? clash.point : handOf(clash.members.get(0));
-        sound(clash.world, at, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.3F);
+        LivingEntity member = clash.members.isEmpty() ? null : clash.members.get(0);
+        Vec3d at = member == null ? clash.point : handOf(member);
+        sound(member, clash.world, at, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 1.3F);
         endClash(clash);
     }
 
@@ -1894,7 +2164,7 @@ public final class Sorcery implements CharacterPower {
     private static void step(Clash clash, Config config) {
         if (DuskWardClash.step(clash)) return;
         if(clash.counterCaptain!=null && (!clash.counterCaptain.isAlive() || clash.counterCaptain.isRemoved()
-                || parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(clash.counterCaptain))){
+                || parzival.cataclysm.character.build.power.illagerrts.rts.RaidAftermath.active(clash.counterCaptain))){
             endClash(clash);return;
         }
         if(clash.counterCaptain!=null){
@@ -2280,15 +2550,15 @@ public final class Sorcery implements CharacterPower {
                 palette.primary(), palette.secondary());
         Vec3d at = clash.point;
         if (quality == 0) {
-            sound(clash.world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2F, 1.4F);
-            sound(clash.world, at, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
-            sound(clash.world, at, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.9F, 0.6F);
+            sound(striker, clash.world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2F, 1.4F);
+            sound(striker, clash.world, at, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
+            sound(striker, clash.world, at, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.9F, 0.6F);
         } else if (quality <= 2) {
-            sound(clash.world, at, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0F, quality == 1 ? 1.2F : 0.9F);
-            sound(clash.world, at, SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.8F, 1.0F);
+            sound(striker, clash.world, at, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0F, quality == 1 ? 1.2F : 0.9F);
+            sound(striker, clash.world, at, SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.8F, 1.0F);
         } else {
-            sound(clash.world, at, SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.8F, 0.8F);
-            sound(clash.world, at, SoundEvents.BLOCK_REDSTONE_TORCH_BURNOUT, 0.8F, 0.7F);
+            sound(striker, clash.world, at, SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.8F, 0.8F);
+            sound(striker, clash.world, at, SoundEvents.BLOCK_REDSTONE_TORCH_BURNOUT, 0.8F, 0.7F);
         }
     }
 
@@ -2341,18 +2611,29 @@ public final class Sorcery implements CharacterPower {
     private static void finishing(Clash clash) {
         LivingEntity target = clash.finishing;
         LivingEntity winner = clash.members.isEmpty() ? null : clash.members.get(0);
-        if (target == null || winner == null || winner.isRemoved() || !winner.isAlive() || target.isRemoved() || !target.isAlive()
-                || target.getWorld() != clash.world) {
+        // Gone on past them (strikesPast): whoever let go no longer matters, only what it strikes behind them.
+        boolean past = clash.finishAt != null;
+        if (target == null || winner == null || winner.isRemoved() || !winner.isAlive()
+                || (!past && (target.isRemoved() || !target.isAlive() || target.getWorld() != clash.world))) {
             endClash(clash);
             return;
         }
+        LivingEntity on = past ? clash.finishOn : target;
+        if (on != null && (on.isRemoved() || !on.isAlive() || on.getWorld() != clash.world)) on = null;
+        Vec3d to = on != null ? on.getBoundingBox().getCenter() : clash.finishAt;
         float into = MathHelper.clamp((now - clash.finishStart) / (float) Math.max(1, clash.finishLands - clash.finishStart), 0.0F, 1.0F);
-        clash.point = clash.finishFrom.lerp(target.getBoundingBox().getCenter(), into * into);
+        clash.point = clash.finishFrom.lerp(to, into * into);
         clash.velocity = Vec3d.ZERO;
         if (now < clash.finishLands) return;
         Vec3d from = clash.finishFrom;
+        if (past) {
+            endClash(clash);
+            if (on != null) beamLands(on, winner, from, clash.finishDamage, clash.finishKnockback);
+            else struckPast(clash.world, winner, to, from);
+            return;
+        }
         if(clash.counterCaptain!=null && winner==clash.counterCaptain)
-            parzival.cataclysm.character.type.illager.raid.CaptainWinds.counterImpact(
+            parzival.cataclysm.character.build.power.illagerrts.raid.CaptainWinds.counterImpact(
                     clash.world,winner.getUuid(),target.getBoundingBox().getCenter());
         endClash(clash);
         beamLands(target, winner, from, clash.finishDamage, clash.finishKnockback);
@@ -2385,8 +2666,8 @@ public final class Sorcery implements CharacterPower {
         LASHES.add(new Lash(target, winner, from, now, now + delay, damage, knockback, palette));
         eventFar(world, winner != null ? winner.getId() : -1, EVENT_LASH, from, from, target.getId(), delay,
                 new int[] {palette.primary(), palette.secondary()}, 96.0D);
-        sound(world, target.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 1.2F, 1.4F + 4.0F / (delay + 6.0F));
-        sound(world, from, SoundEvents.ITEM_TRIDENT_RIPTIDE_3, 1.0F, 1.2F);
+        sound(winner, world, target.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 1.2F, 1.4F + 4.0F / (delay + 6.0F));
+        sound(winner, world, from, SoundEvents.ITEM_TRIDENT_RIPTIDE_3, 1.0F, 1.2F);
     }
 
     /** The beams on their way in: each lands when its time is up. */
@@ -2412,7 +2693,7 @@ public final class Sorcery implements CharacterPower {
         Palette palette = winner != null ? paletteOf(winner) : DEFAULT_PALETTE;
         Vec3d centre = target.getBoundingBox().getCenter();
         event(target, EVENT_DUEL_LOST, centre, from, winner != null ? winner.getId() : -1, 1.0F, palette.primary(), palette.secondary());
-        if (target.getWorld() instanceof ServerWorld world) lostSounds(world, target.getPos(), 1.0F);
+        if (target.getWorld() instanceof ServerWorld world) lostSounds(winner, world, target.getPos(), 1.0F);
         if (winner instanceof ServerPlayerEntity player) {
             Caster winning = CASTERS.get(player.getUuid());
             if (winning != null) link(player, winning, MOVE_BEAM, damage);
@@ -2440,11 +2721,11 @@ public final class Sorcery implements CharacterPower {
     }
 
     /** A clash breaking into someone. */
-    private static void lostSounds(ServerWorld world, Vec3d at, float loud) {
-        sound(world, at, SorcerySounds.CLASH_LOST, 3.0F * loud, 1.0F);
-        sound(world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.2F * loud, 0.9F);
-        sound(world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.0F * loud, 1.2F);
-        sound(world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6F * loud, 1.5F);
+    private static void lostSounds(@Nullable LivingEntity whose, ServerWorld world, Vec3d at, float loud) {
+        sound(whose, world, at, SorcerySounds.CLASH_LOST, 3.0F * loud, 1.0F);
+        sound(whose, world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.2F * loud, 0.9F);
+        sound(whose, world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.0F * loud, 1.2F);
+        sound(whose, world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6F * loud, 1.5F);
     }
 
     /** Whoever in the clash is farthest from {@code from}: who gets the credit when nobody struck last. */
@@ -2595,18 +2876,26 @@ public final class Sorcery implements CharacterPower {
         if (!(target instanceof ServerPlayerEntity)) {
             STUNS.put(target.getUuid(), new Stun(target, target.getYaw(), target.getPitch(), target.getHeadYaw(), target.getBodyYaw()));
         }
-        Palette palette = by instanceof LivingEntity caster ? paletteOf(caster) : DEFAULT_PALETTE;
+        LivingEntity stunner = by instanceof LivingEntity living ? living : null;
+        if (stunner != null) {
+            STUNNED_BY.put(target.getUuid(), new Stunner(target, stunner));
+        } else {
+            STUNNED_BY.remove(target.getUuid());
+        }
+        Palette palette = stunner != null ? paletteOf(stunner) : DEFAULT_PALETTE;
         event(target, EVENT_STUNNED, target.getBoundingBox().getCenter(), direction, by != null ? by.getId() : -1, ticks,
                 palette.primary(), palette.secondary());
         ServerWorld world = (ServerWorld) target.getWorld();
         Vec3d at = target.getPos();
-        sound(world, at, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0F, 1.3F);
-        sound(world, at, SoundEvents.BLOCK_GLASS_BREAK, 0.7F, 1.7F);
-        sound(world, at, SoundEvents.ENTITY_GUARDIAN_ATTACK, 0.4F, 2.0F);
+        sound(stunner, world, at, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0F, 1.3F);
+        sound(stunner, world, at, SoundEvents.BLOCK_GLASS_BREAK, 0.7F, 1.7F);
+        sound(stunner, world, at, SoundEvents.ENTITY_GUARDIAN_ATTACK, 0.4F, 2.0F);
     }
 
     /** Mobs a stun blast paralysed stay turned as they were struck, and go nowhere of their own accord. */
     private static void stuns() {
+        STUNNED_BY.values().removeIf(stunner -> stunner.victim().isRemoved() || !stunner.victim().isAlive()
+                || !stunned(stunner.victim()));
         for (Iterator<Stun> it = STUNS.values().iterator(); it.hasNext(); ) {
             Stun stun = it.next();
             LivingEntity entity = stun.entity();
@@ -2643,8 +2932,8 @@ public final class Sorcery implements CharacterPower {
         HOLDS.put(target.getUuid(), new Hold(target, now + ticks, jumps));
         event(target, EVENT_HELD, target.getBoundingBox().getCenter(), handOf(by), by.getId(), ticks,
                 palette.primary(), palette.secondary());
-        play(target, SoundEvents.BLOCK_CHAIN_PLACE, 1.0F, 0.8F);
-        play(target, SoundEvents.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, 0.6F, 1.6F);
+        play(by, target, SoundEvents.BLOCK_CHAIN_PLACE, 1.0F, 0.8F);
+        play(by, target, SoundEvents.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, 0.6F, 1.6F);
     }
 
     private static void holds(Config config) {
@@ -2782,19 +3071,19 @@ public final class Sorcery implements CharacterPower {
             stun(target, player, away);
             event(target, EVENT_RIPOSTE_STUN, target.getBoundingBox().getCenter(), handOf(player), player.getId(), 1.0F,
                     palette.primary(), palette.secondary());
-            play(target, SorcerySounds.RIPOSTE, 1.4F, 1.4F);
-            play(target, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2F, 1.6F);
-            play(target, SoundEvents.ENTITY_SHULKER_SHOOT, 1.0F, 1.2F);
+            play(player, target, SorcerySounds.RIPOSTE, 1.4F, 1.4F);
+            play(player, target, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2F, 1.6F);
+            play(player, target, SoundEvents.ENTITY_SHULKER_SHOOT, 1.0F, 1.2F);
             caster.stunReadyAt = waitFor(caster, WAIT_STUN, config.stunCooldownTicks, config);
         } else {
             target.damage(damage(player.getWorld(), DAMAGE, player, player), config.riposteDamage);
             shove(target, away, config.riposteKnockback, 0.55D);
             event(target, EVENT_RIPOSTE, target.getBoundingBox().getCenter(), handOf(player), player.getId(), 1.0F,
                     palette.primary(), palette.secondary());
-            play(target, SorcerySounds.RIPOSTE, 2.0F, 0.95F);
-            play(target, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1.0F, 0.8F);
-            play(target, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.8F);
-            play(target, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F, 1.4F);
+            play(player, target, SorcerySounds.RIPOSTE, 2.0F, 0.95F);
+            play(player, target, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1.0F, 0.8F);
+            play(player, target, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.8F);
+            play(player, target, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F, 1.4F);
             boltWait(player, caster, boltWaitTicks(caster, config));
         }
         caster.doing = -1;
@@ -3159,9 +3448,9 @@ public final class Sorcery implements CharacterPower {
                 Palette palette = paletteOf(attacker);
                 event(victim, EVENT_RIPOSTE, victim.getBoundingBox().getCenter(), handOf(attacker), attacker.getId(), 0.35F,
                         palette.primary(), palette.secondary());
-                play(victim, SorcerySounds.RIPOSTE, 1.2F, 1.3F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.8F);
-                play(victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.8F, 1.0F);
+                play(attacker, victim, SorcerySounds.RIPOSTE, 1.2F, 1.3F);
+                play(attacker, victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.8F);
+                play(attacker, victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.8F, 1.0F);
                 endRiposte(attacker, caster);
             }
         }
@@ -3202,29 +3491,30 @@ public final class Sorcery implements CharacterPower {
                     : horizontal(entity.getPos().subtract(hit.by().getPos()));
             event(entity, hit.shatter() ? EVENT_SLAIN_STUN : EVENT_SLAIN_BOLT, centre, way, hit.by().getId(), 1.0F,
                     palette.primary(), palette.secondary());
-            play(entity, hit.shatter() ? SoundEvents.ENTITY_PLAYER_HURT_FREEZE : SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST,
+            play(hit.by(), entity, hit.shatter() ? SoundEvents.ENTITY_PLAYER_HURT_FREEZE : SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST,
                     1.4F, 0.7F);
             return;
         }
         if (!source.isOf(DAMAGE)) return;
         if (source.getSource() instanceof EnergyBoltEntity bolt) {
+            LivingEntity thrower = bolt.getOwner() instanceof LivingEntity owner ? owner : null;
             Vec3d flew = bolt.getVelocity().lengthSquared() > 1.0E-6D ? bolt.getVelocity().normalize() : Vec3d.ZERO;
             // A stun blast, or a bolt shattering something paralysed: frozen, then shattered.
             byte kind = bolt.kind() == EnergyBoltEntity.KIND_STUN || stunned(entity) ? EVENT_SLAIN_STUN : EVENT_SLAIN_BOLT;
             event(entity, kind, centre, flew, bolt.getOwner() != null ? bolt.getOwner().getId() : -1, 1.0F,
                     bolt.colour(), bolt.colour2());
             if (kind == EVENT_SLAIN_STUN) {
-                play(entity, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.2F, 0.7F);
-                play(entity, SoundEvents.BLOCK_POWDER_SNOW_STEP, 1.0F, 0.6F);
+                play(thrower, entity, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.2F, 0.7F);
+                play(thrower, entity, SoundEvents.BLOCK_POWDER_SNOW_STEP, 1.0F, 0.6F);
             } else {
-                play(entity, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
-                play(entity, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.2F, 0.6F);
+                play(thrower, entity, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
+                play(thrower, entity, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.2F, 0.6F);
             }
         } else if (source.getAttacker() instanceof LivingEntity caster && source.getSource() == caster) {
             Palette palette = paletteOf(caster);
             event(entity, EVENT_SLAIN_BOLT, centre, horizontal(entity.getPos().subtract(caster.getPos())), caster.getId(), 1.0F,
                     palette.primary(), palette.secondary());
-            play(entity, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
+            play(caster, entity, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
         }
     }
 
@@ -3476,14 +3766,14 @@ public final class Sorcery implements CharacterPower {
             case MOVE_JAB -> {
                 countString(caster, config, false);
                 thrown = false;
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 0.7F, 1.4F + 0.2F * caster.string);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 0.7F, 1.4F + 0.2F * caster.string);
             }
             case MOVE_BACKSTAB -> {
                 countString(caster, config, false);
                 thrown = false;
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.7F, 1.6F);
-                impact(victim, caster, config, 1.2F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.7F, 1.6F);
+                impact(by, victim, caster, config, 1.2F);
             }
             case MOVE_KICKBACK -> {
                 countString(caster, config, true);
@@ -3491,22 +3781,22 @@ public final class Sorcery implements CharacterPower {
                 spend(by, caster, config.kickbackCost);
                 PUSHES.add(new Push(victim, new Vec3d(away.x * config.kickbackKnockback, 0.32D, away.z * config.kickbackKnockback), false,
                         now + config.hitPauseTicks));
-                impact(victim, caster, config, 0.9F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.8F);
-                play(victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.9F, 1.2F);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.8F, 1.0F);
+                impact(by, victim, caster, config, 0.9F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.8F);
+                play(by, victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.9F, 1.2F);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 0.8F, 1.0F);
             }
             case MOVE_LAUNCHER -> {
                 caster.string = 0;
                 caster.launcherReadyAt = waitFor(caster, WAIT_LAUNCHER, config.launcherCooldownTicks, config);
                 spend(by, caster, config.launcherCost);
                 PUSHES.add(new Push(victim, new Vec3d(away.x * 0.12D, config.launcherLift, away.z * 0.12D), false, now + config.hitPauseTicks - 1));
-                impact(victim, caster, config, 1.15F);
+                impact(by, victim, caster, config, 1.15F);
                 juggle(victim, config);
                 way = new Vec3d(0.0D, 1.0D, 0.0D);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1.0F, 0.9F);
-                play(victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0F, 1.1F);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0F, 1.5F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1.0F, 0.9F);
+                play(by, victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0F, 1.1F);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0F, 1.5F);
             }
             case MOVE_RISING_KICK -> {
                 caster.string = 0;
@@ -3515,11 +3805,11 @@ public final class Sorcery implements CharacterPower {
                 way = horizontal(look);
                 PUSHES.add(new Push(victim, new Vec3d(way.x * config.risingKickKnockback, 0.5D, way.z * config.risingKickKnockback), false,
                         now + config.hitPauseTicks - 1));
-                impact(victim, caster, config, 1.05F);
+                impact(by, victim, caster, config, 1.05F);
                 juggle(victim, config);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.8F, 1.2F);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.8F, 1.2F);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
             }
             case MOVE_SKY_KICK -> {
                 caster.string = 0;
@@ -3529,12 +3819,12 @@ public final class Sorcery implements CharacterPower {
                 way = look;
                 Vec3d kick = look.multiply(config.skyKickKnockback);
                 PUSHES.add(new Push(victim, new Vec3d(kick.x, Math.max(-1.6D, kick.y + 0.25D), kick.z), false, now + config.hitPauseTicks + 1));
-                impact(victim, caster, config, 0.8F);
+                impact(by, victim, caster, config, 0.8F);
                 if (kick.y > -0.3D) juggle(victim, config);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
-                play(victim, SoundEvents.ITEM_TRIDENT_RIPTIDE_2, 0.8F, 1.3F);
-                play(victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.8F, 1.0F);
-                play(victim, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5F, 1.8F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
+                play(by, victim, SoundEvents.ITEM_TRIDENT_RIPTIDE_2, 0.8F, 1.3F);
+                play(by, victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.8F, 1.0F);
+                play(by, victim, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5F, 1.8F);
             }
             case MOVE_BOLT_PUNCH -> {
                 // The bolt in the hand, spent on them: as big as it had grown, paid for as a bolt thrown is.
@@ -3550,23 +3840,23 @@ public final class Sorcery implements CharacterPower {
                 double knock = MathHelper.lerp(punchSize, config.boltPunchKnockback, config.chargedBoltPunchKnockback);
                 PUSHES.add(new Push(victim, new Vec3d(way.x * knock, 0.3D + 0.25D * punchSize, way.z * knock), false,
                         now + config.hitPauseTicks));
-                impact(victim, caster, config, 1.0F - 0.25F * punchSize);
-                play(victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.9F + 0.4F * punchSize, 1.2F - 0.4F * punchSize);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.0F, 1.1F - 0.3F * punchSize);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.8F, 0.9F);
-                if (punchSize >= 0.4F) play(victim, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.4F + 0.5F * punchSize, 1.5F - 0.4F * punchSize);
-                if (punchSize >= 0.75F) play(victim, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.4F * punchSize, 1.6F);
+                impact(by, victim, caster, config, 1.0F - 0.25F * punchSize);
+                play(by, victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.9F + 0.4F * punchSize, 1.2F - 0.4F * punchSize);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.0F, 1.1F - 0.3F * punchSize);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.8F, 0.9F);
+                if (punchSize >= 0.4F) play(by, victim, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.4F + 0.5F * punchSize, 1.5F - 0.4F * punchSize);
+                if (punchSize >= 0.75F) play(by, victim, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.4F * punchSize, 1.6F);
             }
             case MOVE_BLOWOUT -> {
                 // The stun burst, and them blown far away along the bolt.
                 way = horizontal(victim.getPos().subtract(by.getPos()));
                 PUSHES.add(new Push(victim, new Vec3d(way.x * config.blowoutKnockback, config.blowoutLift, way.z * config.blowoutKnockback),
                         false, now + config.hitPauseTicks + 1));
-                impact(victim, caster, config, 0.75F);
-                play(victim, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F, 1.1F);
-                play(victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.8F);
-                play(victim, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.35F, 1.7F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.7F);
+                impact(by, victim, caster, config, 0.75F);
+                play(by, victim, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F, 1.1F);
+                play(by, victim, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.8F);
+                play(by, victim, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.35F, 1.7F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.7F);
             }
             case MOVE_SPIN, MOVE_SPIN_180, MOVE_SPIN_270, MOVE_SPIN_360 -> {
                 // Spun into: thrown as far as the turn was long; a whole one throws everyone round you too.
@@ -3576,9 +3866,9 @@ public final class Sorcery implements CharacterPower {
                 double knock = config.spinKnockback[level];
                 PUSHES.add(new Push(victim, new Vec3d(away.x * knock, 0.3D + 0.08D * level, away.z * knock), false,
                         now + config.hitPauseTicks));
-                impact(victim, caster, config, 1.2F - 0.1F * level);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.0F, 1.3F - 0.15F * level);
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8F, 1.6F - 0.2F * level);
+                impact(by, victim, caster, config, 1.2F - 0.1F * level);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.0F, 1.3F - 0.15F * level);
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8F, 1.6F - 0.2F * level);
                 if (level == 3) {
                     for (LivingEntity near : victim.getWorld().getEntitiesByClass(LivingEntity.class,
                             by.getBoundingBox().expand(config.spinSweepRadius), entity -> entity != by && entity != victim
@@ -3597,9 +3887,9 @@ public final class Sorcery implements CharacterPower {
                 way = horizontal(look);
                 PUSHES.add(new Push(victim, new Vec3d(way.x * config.lungeKnockback, 0.3D, way.z * config.lungeKnockback), false,
                         now + config.hitPauseTicks));
-                impact(victim, caster, config, 1.0F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 1.0F);
-                play(victim, SoundEvents.ITEM_TRIDENT_RIPTIDE_1, 0.6F, 1.5F);
+                impact(by, victim, caster, config, 1.0F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0F, 1.0F);
+                play(by, victim, SoundEvents.ITEM_TRIDENT_RIPTIDE_1, 0.6F, 1.5F);
             }
             case MOVE_PLUNGE -> {
                 // Fallen on: driven down (on the ground, jolted).
@@ -3607,22 +3897,22 @@ public final class Sorcery implements CharacterPower {
                 way = new Vec3d(0.0D, -1.0D, 0.0D);
                 PUSHES.add(new Push(victim, new Vec3d(0.0D, victim.isOnGround() ? 0.2D : -config.plungeKnockdown, 0.0D), false,
                         now + config.hitPauseTicks));
-                impact(victim, caster, config, 0.85F);
-                play(victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
-                play(victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.6F, 1.2F);
+                impact(by, victim, caster, config, 0.85F);
+                play(by, victim, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
+                play(by, victim, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.6F, 1.2F);
             }
             case MOVE_JUGGLE -> {
                 countString(caster, config, false);
                 thrown = false;
-                play(victim, SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 0.7F, 1.6F + 0.1F * Math.min(4, caster.string));
+                play(by, victim, SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 0.7F, 1.6F + 0.1F * Math.min(4, caster.string));
             }
             case MOVE_BOLT, MOVE_STUN, MOVE_SPUN_STUN, MOVE_AIR_BOLT, MOVE_SKY_BOLT, MOVE_SPUN_BOLT -> thrown = false;
             default -> { }
         }
         byte shown = hit.shatter() && move != MOVE_BLOWOUT ? MOVE_SHATTER : move;
         if (hit.shatter()) {
-            shatter(victim);
-            impact(victim, caster, config, 1.3F);
+            shatter(by, victim);
+            impact(by, victim, caster, config, 1.3F);
         }
         if (!thrown) keepUp(victim, look, config);
         // Struck while your telekinesis holds it (or hangs it in the air): the two powers together.
@@ -3649,19 +3939,20 @@ public final class Sorcery implements CharacterPower {
         Combo.countString(caster, kickback);
     }
 
-    /** Something paralysed, shattered: the stun is over, with the crack of it. */
-    private static void shatter(LivingEntity victim) {
+    /** Something paralysed, shattered by {@code by} (null: by nobody's power): the stun is over, with the crack of it. */
+    private static void shatter(@Nullable LivingEntity by, LivingEntity victim) {
         victim.removeStatusEffect(SorceryEffects.STUNNED);
         STUNS.remove(victim.getUuid());
-        play(victim, SoundEvents.BLOCK_GLASS_BREAK, 1.0F, 0.9F);
-        play(victim, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0F, 1.4F);
-        play(victim, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 1.0F, 1.0F);
+        STUNNED_BY.remove(victim.getUuid());
+        play(by, victim, SoundEvents.BLOCK_GLASS_BREAK, 1.0F, 0.9F);
+        play(by, victim, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0F, 1.4F);
+        play(by, victim, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 1.0F, 1.0F);
     }
 
-    /** The low punch under a move of the chain landing, heavier the longer the chain. */
-    private static void impact(LivingEntity victim, Caster caster, Config config, float pitch) {
+    /** The low punch under a move of {@code by}'s chain landing, heavier the longer the chain. */
+    private static void impact(LivingEntity by, LivingEntity victim, Caster caster, Config config, float pitch) {
         float chain = chainMultiplier(caster, config) - 1.0F;
-        play(victim, SorcerySounds.IMPACT, 0.9F + 0.5F * chain, pitch - 0.15F * chain);
+        play(by, victim, SorcerySounds.IMPACT, 0.9F + 0.5F * chain, pitch - 0.15F * chain);
     }
 
     /**
@@ -3744,7 +4035,8 @@ public final class Sorcery implements CharacterPower {
      */
     public static boolean shatterAgainst(LivingEntity victim) {
         if (!stunned(victim)) return false;
-        shatter(victim);
+        Stunner stunner = STUNNED_BY.get(victim.getUuid());
+        shatter(stunner != null ? stunner.by() : null, victim);
         return true;
     }
 
@@ -3853,7 +4145,7 @@ public final class Sorcery implements CharacterPower {
             under.damage(damage(player.getWorld(), DAMAGE, player, player), config.spikeDamage);
             caster.doing = -1;
             PUSHES.add(new Push(under, new Vec3d(0.0D, -1.4D, 0.0D), false));
-            play(under, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
+            play(player, under, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
         }
         if (player.isOnGround() || player.isTouchingWater() || player.isClimbing() || player.hasVehicle()
                 || player.getAbilities().flying || now - caster.smashStart > 80 || !player.isAlive()) {
@@ -3884,12 +4176,12 @@ public final class Sorcery implements CharacterPower {
         event(player, EVENT_SMASH_LAND, at, new Vec3d(0.0D, 1.0D, 0.0D), (int) Math.round(fallen), (float) reach,
                 palette.primary(), palette.secondary());
         float heavy = (float) Math.min(1.0D, fallen / 12.0D);
-        sound(world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F + heavy, 0.8F);
-        sound(world, at, SoundEvents.BLOCK_ANVIL_LAND, 0.6F + 0.4F * heavy, 0.6F);
-        sound(world, at, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 1.2F, 0.8F);
-        sound(world, at, SoundEvents.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 0.7F, 0.6F);
-        sound(world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.8F, 1.2F);
-        if (heavy > 0.5F) sound(world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.6F * heavy, 1.4F);
+        sound(player, world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F + heavy, 0.8F);
+        sound(player, world, at, SoundEvents.BLOCK_ANVIL_LAND, 0.6F + 0.4F * heavy, 0.6F);
+        sound(player, world, at, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 1.2F, 0.8F);
+        sound(player, world, at, SoundEvents.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 0.7F, 0.6F);
+        sound(player, world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.8F, 1.2F);
+        if (heavy > 0.5F) sound(player, world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.6F * heavy, 1.4F);
         for (LivingEntity near : world.getEntitiesByClass(LivingEntity.class, new Box(at, at).expand(reach, 3.0D, reach),
                 entity -> entity != player && entity.isAlive() && !entity.isSpectator())) {
             Vec3d off = near.getPos().subtract(at);
@@ -3925,9 +4217,9 @@ public final class Sorcery implements CharacterPower {
         ServerWorld world = player.getServerWorld();
         Palette palette = paletteOf(player);
         event(player, EVENT_BURST, centre, centre, player.getId(), (float) reach, palette.primary(), palette.secondary());
-        sound(world, centre, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F, 1.3F);
-        sound(world, centre, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 0.8F);
-        sound(world, centre, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.4F + 0.2F * integrity, 1.6F);
+        sound(player, world, centre, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F, 1.3F);
+        sound(player, world, centre, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.0F, 0.8F);
+        sound(player, world, centre, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.4F + 0.2F * integrity, 1.6F);
         for (LivingEntity near : world.getEntitiesByClass(LivingEntity.class, new Box(centre, centre).expand(reach),
                 entity -> entity != player && entity.isAlive() && !entity.isSpectator() && !inside.contains(entity))) {
             double distance = near.getBoundingBox().getCenter().distanceTo(centre);
@@ -4003,13 +4295,14 @@ public final class Sorcery implements CharacterPower {
         int[] colours = other != null ? new int[] {bolt.colour(), bolt.colour2(), other.colour(), other.colour2()}
                 : new int[] {bolt.colour(), bolt.colour2()};
         eventFar(world, owner != null ? owner.getId() : -1, EVENT_FIREWORK, at, at, -1, size, colours, 128.0D);
+        LivingEntity thrower = owner instanceof LivingEntity threw ? threw : null;
         float loud = 1.0F + size;
-        sound(world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 2.5F * loud, 0.8F - 0.2F * size);
-        sound(world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST_FAR, 3.0F * loud, 0.9F);
-        sound(world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F + 0.8F * size, 1.3F - 0.3F * size);
-        sound(world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.0F, 1.4F);
-        sound(world, at, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.2F, 0.8F);
-        if (size >= 0.75F) sound(world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.6F * size, 1.4F);
+        sound(thrower, world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 2.5F * loud, 0.8F - 0.2F * size);
+        sound(thrower, world, at, SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST_FAR, 3.0F * loud, 0.9F);
+        sound(thrower, world, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F + 0.8F * size, 1.3F - 0.3F * size);
+        sound(thrower, world, at, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.0F, 1.4F);
+        sound(thrower, world, at, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.2F, 0.8F);
+        if (size >= 0.75F) sound(thrower, world, at, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 0.6F * size, 1.4F);
     }
 
     // -------------------------------------------------------------------------
@@ -4227,13 +4520,38 @@ public final class Sorcery implements CharacterPower {
         return colours;
     }
 
+    /** {@code sound} at {@code entity}, of their own Sorcery: in their style's voice ({@code PowerStyle#voiced}). */
     static void play(LivingEntity entity, SoundEvent sound, float volume, float pitch) {
-        entity.getWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound,
-                SoundCategory.PLAYERS, volume, pitch);
+        play(entity, entity, sound, volume, pitch);
     }
 
+    /**
+     * {@code sound} at {@code at}, of {@code whose} Sorcery: in whose style's voice, wherever it is heard. A hit's sounds
+     * are the hitter's, played at the one hit (2026-12-08: "make them follow their hitter"). Whose null: nobody's, the
+     * sound as it is.
+     */
+    static void play(@Nullable LivingEntity whose, LivingEntity at, SoundEvent sound, float volume, float pitch) {
+        SoundEvent voiced = voiced(whose, sound);
+        if (voiced == null) return;
+        at.getWorld().playSound(null, at.getX(), at.getY(), at.getZ(), voiced, SoundCategory.PLAYERS, volume, pitch);
+    }
+
+    /** {@code sound} at a point, nobody's: a clash's, which is everyone's in it, and the like. As it is. */
     private static void sound(ServerWorld world, Vec3d at, SoundEvent sound, float volume, float pitch) {
-        world.playSound(null, at.x, at.y, at.z, sound, SoundCategory.PLAYERS, volume, pitch);
+        sound(null, world, at, sound, volume, pitch);
+    }
+
+    /** {@code sound} at a point, of {@code whose} Sorcery: in whose style's voice; whose null for nobody's. */
+    static void sound(@Nullable LivingEntity whose, ServerWorld world, Vec3d at, SoundEvent sound, float volume, float pitch) {
+        SoundEvent voiced = voiced(whose, sound);
+        if (voiced == null) return;
+        world.playSound(null, at.x, at.y, at.z, voiced, SoundCategory.PLAYERS, volume, pitch);
+    }
+
+    /** What {@code whose} Sorcery plays for {@code sound}: their style's voice; nobody's, the sound itself. */
+    @Nullable
+    private static SoundEvent voiced(@Nullable LivingEntity whose, SoundEvent sound) {
+        return whose == null ? sound : PowerStyles.of(SorceryPower.INSTANCE, whose).voiced(sound);
     }
 
     // -------------------------------------------------------------------------
@@ -4304,15 +4622,6 @@ public final class Sorcery implements CharacterPower {
         if (caster != null) sync(entity, caster);
     }
 
-    /**
-     * Whether a caster's bubble forms and goes as a sweep from front to back (Parzival's mischief)
-     * rather than pixel by pixel at random (Kjenta's chaos): the look their transformations have.
-     */
-    private static boolean sweeps(LivingEntity entity) {
-        String style = MorphSwayConfig.styleFor(CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null));
-        return !MorphSwayConfig.CHAOS.equals(style);
-    }
-
     /** What {@code entity} is doing, to them and everyone tracking them; a caster of null for nothing. */
     private static void sendState(LivingEntity entity, @Nullable Caster caster) {
         Config config = config();
@@ -4327,7 +4636,6 @@ public final class Sorcery implements CharacterPower {
         buf.writeFloat(caster == null ? 0.0F : caster.charge);
         buf.writeFloat(caster == null ? 1.0F
                 : MathHelper.clamp(caster.bubbleHealth / Math.max(1.0F, config.bubbleHealth), 0.0F, config.bubbleOvercharge));
-        buf.writeBoolean(sweeps(entity));
         buf.writeVarInt(caster == null || caster.riposte == null ? -1 : caster.riposte.getId());
         buf.writeVarInt(caster == null || caster.riposte == null ? 0 : Math.max(0, caster.riposteUntil - now));
         for (ServerPlayerEntity viewer : PlayerLookup.tracking(entity)) {
@@ -4424,10 +4732,12 @@ public final class Sorcery implements CharacterPower {
          * made the spin shot every third bolt, and gave a clash of five ten seconds, layers and a crystal
          * formation; 12 made the spin shot every second bolt and the stun blast able to take it, curved the stun
          * blast, added the firework, the bolt punch and the blowout, shorter waits for a longer chain, a longer
-         * one after a miss, harder hits in the air and the floor under a clash, and left the ground be. An older
-         * file is replaced.
+         * one after a miss, harder hits in the air and the floor under a clash, and left the ground be; 15
+         * (2026-12-07) made the beam's push a nudge, its target pinned; 16 (2026-12-08) made the beam reach 50
+         * blocks, of 40. An older file is replaced (2026-12-07: "u can do new config versions ... its better for
+         * testing").
          */
-        static final int VERSION = 14;
+        static final int VERSION = 16;
 
         public int configVersion = VERSION;
 
@@ -4478,7 +4788,8 @@ public final class Sorcery implements CharacterPower {
 
         /**
          * Whether two stun blasts meeting still start a clash, and one thrown into a clash still joins it, as before
-         * 2026-12-06. Off: Z is the stun blast and nothing else, and clashes are made of beams.
+         * 2026-12-06; and whether one still starts a raid captain's duel or a channel on the Duskbinder's ward. Off: Z
+         * is the stun blast and nothing else, and clashes are made of beams (2026-12-08, the captains too).
          */
         public boolean stunBlastsClash = false;
         /** Two stun blasts clash only if they were fired within this many ticks of each other ({@code stunBlastsClash}). */
@@ -4498,17 +4809,23 @@ public final class Sorcery implements CharacterPower {
         public int beamLevels = 100;
         public float beamLevelsPerSecond = 5.0F;
         /**
-         * How far it reaches, how many blocks a tick it reaches out, how much of the way to where it aims its tip
-         * goes each tick (1: at once), how often it hurts what it is on, how much (before the caster's levels and
-         * chain), and how hard it pushes them along it. An echo's beam does {@code echoBeamDamage} and lasts
-         * {@code echoBeamTicks}.
+         * How far it reaches (and how far whom it is locked on may get before it goes out), how many blocks a tick it
+         * reaches out, how much of the way to where it aims its tip goes each tick (1: at once), how often it hurts
+         * what it is on, how much (before the caster's levels and chain), and how far each hit nudges them back along
+         * it (they are pinned, so only this: blocks a tick of speed, level). An echo's beam does
+         * {@code echoBeamDamage} and lasts {@code echoBeamTicks}.
          */
-        public float beamRange = 40.0F;
+        public float beamRange = 50.0F;
         public float beamReachPerTick = 4.0F;
         public float beamFollow = 0.6F;
         public int beamHitTicks = 10;
         public float beamDamage = 5.0F;
-        public float beamPush = 0.25F;
+        public float beamPush = 0.06F;
+        /**
+         * The beam needs a living thing to come out on: the first along the look within {@code beamRange}, each
+         * counted this much bigger all round, so that the aim need not be dead on.
+         */
+        public float beamAimMargin = 0.5F;
         public float echoBeamDamage = 2.0F;
         public int echoBeamTicks = 60;
         /**
@@ -4727,6 +5044,12 @@ public final class Sorcery implements CharacterPower {
         public int lossBeamTicks = 4;
         public float clashComboShare = 0.5F;
         /**
+         * A clash let go of (2026-12-07): how far clear of the body of whoever let go the winner's beam must point,
+         * in blocks, to go on past them and strike behind them instead of into them. A block: a tug bends beams by
+         * tens of degrees, and letting go is meant to be safe only when it has been dragged clearly off them.
+         */
+        public float letGoMissMargin = 1.0F;
+        /**
          * Bolts curve as they fly (2026-10-21): whether, and how far out of line at most, as a share of how
          * far they are thrown and in blocks; still arriving where they were aimed, and never into a wall on
          * the way (a curve that would be is turned another way, flattened, or straightened).
@@ -4828,6 +5151,7 @@ public final class Sorcery implements CharacterPower {
             beamReachPerTick = Math.max(0.1F, beamReachPerTick);
             beamFollow = MathHelper.clamp(beamFollow, 0.05F, 1.0F);
             beamHitTicks = Math.max(1, beamHitTicks);
+            beamAimMargin = MathHelper.clamp(beamAimMargin, 0.0F, 2.0F);
             echoBeamTicks = Math.max(1, echoBeamTicks);
             beamClashDistance = Math.max(0.1F, beamClashDistance);
             beamParryMeet = MathHelper.clamp(beamParryMeet, 0.1F, 0.9F);
@@ -4852,6 +5176,7 @@ public final class Sorcery implements CharacterPower {
             hitPauseTicks = MathHelper.clamp(hitPauseTicks, 1, 10);
             breakBeamTicks = Math.max(1, breakBeamTicks);
             lossBeamTicks = Math.max(1, lossBeamTicks);
+            letGoMissMargin = MathHelper.clamp(letGoMissMargin, 0.0F, 4.0F);
             chainWindowTicks = Math.max(1, chainWindowTicks);
             clashBuckleDegrees = Math.max(1.0F, clashBuckleDegrees);
             juggleTicks = Math.max(1, juggleTicks);

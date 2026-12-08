@@ -5,10 +5,16 @@ import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.build.domain.Domain;
 import parzival.cataclysm.character.build.domain.Perk;
+import parzival.cataclysm.character.build.style.PowerStyle;
 
 import java.util.List;
 
-/** The god of mischief, an overlay domain. */
+/**
+ * The god of mischief, an overlay domain.
+ *
+ * <p>Its style ({@link #style}): whatever its powers make sweeps into being and away, front to back. So transformations
+ * are the mischief look. The plain way, given outright so that it covers a style from the domains under it.</p>
+ */
 public final class MischiefGodDomain extends Domain {
 
     public static final Perk WIT = new Perk(
@@ -31,6 +37,10 @@ public final class MischiefGodDomain extends Domain {
 
     private static final List<Perk> PERKS = List.of(WIT, INTELLECT, LANGUAGES);
 
+    private static final PowerStyle STYLE = PowerStyle.builder()
+            .formation(PowerStyle.Formation.SWEEP)
+            .build();
+
     public static final MischiefGodDomain INSTANCE = new MischiefGodDomain();
 
     private MischiefGodDomain() {
@@ -45,5 +55,10 @@ public final class MischiefGodDomain extends Domain {
     @Override
     public List<Perk> perks() {
         return PERKS;
+    }
+
+    @Override
+    public PowerStyle style() {
+        return STYLE;
     }
 }

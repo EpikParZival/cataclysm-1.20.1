@@ -18,9 +18,9 @@ import net.minecraft.test.*;
 import net.minecraft.util.*;
 import net.minecraft.util.math.*;
 import net.minecraft.village.raid.Raid;
-import parzival.cataclysm.character.type.illager.rts.*;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.mixin.character.type.illager.raid.RaidManagerAccessor;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.mixin.character.build.power.illagerrts.raid.RaidManagerAccessor;
 
 public final class SettlementLifeGameTest implements FabricGameTest {
     private static void set(ServerWorld w,RtsState s){s.markDirty();w.getServer().getOverworld().getPersistentStateManager().set("cataclysm_illager_rts",s);}

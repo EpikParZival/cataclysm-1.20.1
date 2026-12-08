@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
@@ -20,8 +21,11 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.Box;
 import parzival.cataclysm.Cataclysm;
+import parzival.cataclysm.character.CharacterSelectionManager;
+import parzival.cataclysm.character.build.style.PowerStyles;
 import parzival.cataclysm.character.build.power.morphing.block.BlockFormShape;
 import parzival.cataclysm.character.build.power.morphing.block.BlockMorphHandler;
+import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 import net.minecraft.block.BlockState;
 
 /**
@@ -230,6 +234,16 @@ public final class MorphManager {
     // Public API — what the command, and later the spell, call
     // -------------------------------------------------------------------------
 
+    /**
+     * The look {@code entity}'s transformations are drawn in, and those they cause in others: the look config's
+     * character map's, if it names them by hand; else the one their style forms things in (their domains', and their
+     * character's own over it: {@link MorphSwayConfig#lookFor}, a sweep the mischief look, pixel by pixel the chaos one).
+     */
+    public static String lookOf(LivingEntity entity) {
+        String set = MorphSwayConfig.overrideFor(CharacterSelectionManager.getActiveBookKey(entity.getUuid()).orElse(null));
+        return set != null ? set : MorphSwayConfig.lookFor(PowerStyles.of(MorphingPower.INSTANCE, entity).formation());
+    }
+
     public static MorphState get(UUID uuid) {
         return MORPHS.getOrDefault(uuid, MorphState.NONE);
     }
@@ -425,11 +439,11 @@ public final class MorphManager {
             return true;
         }
 
-        // Drawn as the changer's own transformation: Parzival's mischief, Kjenta's chaos, by the
-        // character map in the look config. Decided here, once, so every viewer draws the same one.
+        // Drawn as the changer's own transformation (lookOf): their style, or the look config's
+        // character map if it names them. Decided here, once, so every viewer draws the same one.
         String character = parzival.cataclysm.character.CharacterSelectionManager.getActiveBookKey(player.getUuid()).orElse(null);
         if (look == null) {
-            look = parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig.styleFor(character);
+            look = lookOf(player);
         }
         MorphTransition transition = heldTicks == EJECTED
                 ? MorphTransition.ofEject(current, target)

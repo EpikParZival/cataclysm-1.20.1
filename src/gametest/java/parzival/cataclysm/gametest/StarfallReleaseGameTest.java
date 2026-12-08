@@ -3,9 +3,9 @@ package parzival.cataclysm.gametest;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
-import static parzival.cataclysm.character.type.illager.raid.StarfallBeamRelease.*;
-import static parzival.cataclysm.character.type.illager.raid.StarfallLastStand.DEATH;
-import static parzival.cataclysm.character.type.illager.raid.StarfallLastStand.IMPACT;
+import static parzival.cataclysm.character.build.power.illagerrts.raid.StarfallBeamRelease.*;
+import static parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand.DEATH;
+import static parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand.IMPACT;
 
 public final class StarfallReleaseGameTest implements FabricGameTest {
     private static final double EPS = 1e-8;
@@ -80,11 +80,11 @@ public final class StarfallReleaseGameTest implements FabricGameTest {
         }
         for(int elapsed : new int[]{8,24,31,45,75,87}){
             var legacy=new net.minecraft.nbt.NbtCompound();legacy.putInt("Age",IMPACT+elapsed);
-            var upgraded=parzival.cataclysm.character.type.illager.raid.StarfallLastStand.State.read(legacy).write();
+            var upgraded=parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand.State.read(legacy).write();
             int age=upgraded.getInt("Age");
             test.assertTrue(age<DEATH && (elapsed<=24 ? age==IMPACT+elapsed : gap(age,0)>0)
                             && (elapsed<45 || gap(age,1)>0)
-                            && parzival.cataclysm.character.type.illager.raid.StarfallLastStand.State.read(upgraded).write().getInt("Age")==age,
+                            && parzival.cataclysm.character.build.power.illagerrts.raid.StarfallLastStand.State.read(upgraded).write().getInt("Age")==age,
                     "Legacy saves must resume their current stage and migrate only once");
         }
         test.assertTrue(upperRune == 0 && lowerRune == 0, "The runic stack must finish fading");

@@ -32,10 +32,10 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.raid.Raid;
 import net.minecraft.world.GameRules;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.type.illager.ability.RavagerRiding;
-import parzival.cataclysm.character.type.illager.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
-import parzival.cataclysm.character.type.illager.raid.*;
-import parzival.cataclysm.mixin.character.type.illager.raid.RaidManagerAccessor;
+import parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding;
+import parzival.cataclysm.character.build.power.illagerrts.pillager_plus.PillagerPlusRegistry.PillagerPlusState;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
+import parzival.cataclysm.mixin.character.build.power.illagerrts.raid.RaidManagerAccessor;
 
 public final class SeekRaidGameTest implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
@@ -318,7 +318,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
                 "An equipped Illager book must grant raid-stop access without OP");
         context.assertTrue(raid.hasStopped() && manager.cataclysm$getRaids().get(raid.getRaidId()) == null,
                 "Stopping must remove the raid from its manager and stop the boss bar/waves");
-        context.assertTrue(!evoker.isRemoved() && parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(evoker),
+        context.assertTrue(!evoker.isRemoved() && parzival.cataclysm.character.build.power.illagerrts.rts.RaidAftermath.active(evoker),
                 "Stopping must keep raiders alive for the retreat");
         context.assertTrue(vex.isRemoved() && tnt.isRemoved() && legacyTnt.isRemoved(),
                 "Stopping must remove summoned vexes and primed TNT, including older untagged TNT");
@@ -330,7 +330,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
         var reloadedMob = EntityType.EVOKER.create(world); reloadedMob.readNbt(savedMob); reloadedMob.setUuid(UUID.randomUUID()); world.spawnEntity(reloadedMob);
         var reloadedTnt = EntityType.TNT.create(world); reloadedTnt.readNbt(savedTnt); world.spawnEntity(reloadedTnt);
         var reloadedVex = EntityType.VEX.create(world); reloadedVex.readNbt(savedVex); world.spawnEntity(reloadedVex);
-        context.assertTrue(!reloadedMob.isRemoved() && parzival.cataclysm.character.type.illager.rts.RaidAftermath.active(reloadedMob),
+        context.assertTrue(!reloadedMob.isRemoved() && parzival.cataclysm.character.build.power.illagerrts.rts.RaidAftermath.active(reloadedMob),
                 "Unloaded legacy raiders must join the retreat when they load");
         context.assertTrue(reloadedTnt.isRemoved() && reloadedVex.isRemoved(),
                 "Raid hazards loading later must still be discarded");
@@ -381,7 +381,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
             victim.setHealth(100); victim.setAiDisabled(true); victim.setPersistent(); world.spawnEntity(victim);
             bomb.setVelocity(Vec3d.ZERO); bomb.setNoGravity(true); bomb.setFuse(1); world.spawnEntity(bomb);
             bomb.tick();
-            context.assertTrue(bomb.isRemoved() && victim.getHealth() < 100, "Both TNT variants must still explode and deal normal blast damage: tagged="+pillagerPlaced+" removed="+bomb.isRemoved()+" health="+victim.getHealth()+" protected="+parzival.cataclysm.character.type.illager.rts.RtsProtection.protects(victim));
+            context.assertTrue(bomb.isRemoved() && victim.getHealth() < 100, "Both TNT variants must still explode and deal normal blast damage: tagged="+pillagerPlaced+" removed="+bomb.isRemoved()+" health="+victim.getHealth()+" protected="+parzival.cataclysm.character.build.power.illagerrts.rts.RtsProtection.protects(victim));
             context.assertTrue(!world.getBlockState(center.north()).isOf(Blocks.DIRT), "Fiery TNT must retain normal block destruction");
             int fires = 0;
             for (BlockPos pos : BlockPos.iterate(center.add(-7, 0, -7), center.add(7, 4, 7))) {

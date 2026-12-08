@@ -24,7 +24,8 @@ import parzival.cataclysm.character.build.power.sorcery.client.SorceryClient.See
 /**
  * The clash's game, for a player in one (2026-10-20: the swinging marker became circles, after the rhythm
  * game Osu!, then Sorcery's own). Sigils come up round the crosshair, each a disc of pixels in your own
- * colour with a rune at its heart and your accent flickering over it, a broken ring of the accent turning
+ * colour (a rune at its heart only if your style has sigils, {@code PowerStyle#sigils}: not
+ * plainly, since 2026-12-07) and your accent flickering over it, a broken ring of the accent turning
  * as it closes on it, lightning snapping between them as it nears; X as the ring meets the disc strikes.
  * Some close faster than others, and all of them close faster as the clash goes on. Judged here, on the
  * frame the key goes down, where the timing is: perfect, good, just in time, or missed (a press far too
@@ -215,9 +216,10 @@ public final class SorceryClashGame {
         SIGILS.removeIf(sigil -> sigil.result >= 0 && time - sigil.judged > GONE_TICKS);
 
         TextRenderer text = client.textRenderer;
+        boolean runes = SorceryVisuals.style(client.player.getId()).sigils();
         // Newest underneath: the next one to strike is always on top.
         for (int i = SIGILS.size() - 1; i >= 0; i--) {
-            drawSigil(context, text, SIGILS.get(i), middleX, middleY, own, time);
+            drawSigil(context, text, SIGILS.get(i), middleX, middleY, own, time, runes);
         }
         sparks(context, middleX, middleY, frame);
         standing(context, text, client, clash, own, middleX, middleY, time);
@@ -461,7 +463,7 @@ public final class SorceryClashGame {
     }
 
     private static void drawSigil(DrawContext context, TextRenderer text, Sigil sigil, int middleX, int middleY, Seen own,
-                                  float time) {
+                                  float time, boolean runes) {
         int cx = middleX + sigil.x;
         int cy = middleY + sigil.y;
         int colour = own.colour;
@@ -472,7 +474,7 @@ public final class SorceryClashGame {
             // Late, it blinks: it has to be now.
             if (into > 1.0F) alpha *= 0.55F + 0.45F * MathHelper.sin(time * 3.0F);
             disc(context, cx, cy, RADIUS, colour, accent, alpha, sigil.seed, time, 1.0F);
-            rune(context, cx, cy, sigil.rune, alpha);
+            if (runes) rune(context, cx, cy, sigil.rune, alpha);
             float ring = MathHelper.lerp(Math.min(1.0F, into), RADIUS * 3.0F, RADIUS + 1.0F);
             brokenRing(context, cx, cy, ring, mix(accent, 0.3F), alpha * 0.95F, time * 0.09F + sigil.seed, 3);
             // As it closes, lightning snaps from the ring to the disc.

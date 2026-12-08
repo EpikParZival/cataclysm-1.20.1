@@ -19,12 +19,12 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.village.raid.Raid;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.type.illager.IllagerBook;
-import parzival.cataclysm.character.type.illager.ability.RavagerRiding;
-import parzival.cataclysm.character.type.illager.raid.CommandedRaid;
-import parzival.cataclysm.character.type.illager.raid.SeekHornRaid;
-import parzival.cataclysm.character.type.illager.rts.*;
-import parzival.cataclysm.mixin.character.type.illager.raid.RaidManagerAccessor;
+import parzival.cataclysm.character.build.power.illagerrts.IllagerBook;
+import parzival.cataclysm.character.build.power.illagerrts.ability.RavagerRiding;
+import parzival.cataclysm.character.build.power.illagerrts.raid.CommandedRaid;
+import parzival.cataclysm.character.build.power.illagerrts.raid.SeekHornRaid;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
+import parzival.cataclysm.mixin.character.build.power.illagerrts.raid.RaidManagerAccessor;
 
 public final class IllagerBookGameTest implements FabricGameTest {
     private static final UUID RAFIU = UUID.fromString("51d795cf-b240-485c-bf52-fd291e9b79aa");

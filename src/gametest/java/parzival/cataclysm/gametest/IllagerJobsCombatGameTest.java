@@ -12,8 +12,8 @@ import net.minecraft.screen.MerchantScreenHandler;
 import net.minecraft.test.*;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
-import parzival.cataclysm.character.type.illager.rts.*;
-import parzival.cataclysm.character.type.illager.raid.*;
+import parzival.cataclysm.character.build.power.illagerrts.rts.*;
+import parzival.cataclysm.character.build.power.illagerrts.raid.*;
 
 public final class IllagerJobsCombatGameTest implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="resident_jobs",tickLimit=700)

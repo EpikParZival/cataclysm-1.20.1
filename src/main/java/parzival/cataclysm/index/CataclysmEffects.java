@@ -6,7 +6,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.build.domain.cursedphoenix.effect.CursedPhoenixEffect;
-import parzival.cataclysm.character.type.illager.raid.StarfallGravity;
+import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallGravity;
 
 public class CataclysmEffects {
     public static final StatusEffect CURSED_PHOENIX = new CursedPhoenixEffect();
