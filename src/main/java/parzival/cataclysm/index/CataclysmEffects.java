@@ -5,7 +5,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.build.domain.cursedphoenix.effect.CursedPhoenixEffect;
+import parzival.cataclysm.character.build.curse.cursedphoenix.effect.CursedPhoenixEffect;
 import parzival.cataclysm.character.build.power.illagerrts.raid.StarfallGravity;
 
 public class CataclysmEffects {

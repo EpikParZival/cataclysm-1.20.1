@@ -11,6 +11,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
+import parzival.cataclysm.character.build.domain.overlay.chaosgod.ChaosMorph;
 import parzival.cataclysm.character.build.power.morphing.ShapeshiftAbility;
 import parzival.cataclysm.character.build.power.PowerNetworking;
 import parzival.cataclysm.character.build.power.morphing.client.screen.FormCatalog;
@@ -132,7 +133,7 @@ public final class PowerKeybindHandler {
         });
 
         PowerMenus.register(ShapeshiftAbility.FORM_PICKER, FormPickerScreen::fromPayload);
-        PowerMenus.register(parzival.cataclysm.character.build.domain.chaosgod.ChaosMorph.PICKER,
+        PowerMenus.register(ChaosMorph.PICKER,
                 FormPickerScreen::chaosFromPayload);
 
         ClientPlayNetworking.registerGlobalReceiver(PowerNetworking.POWER_MENU,

@@ -4,7 +4,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.human.HumanDomain;
+import parzival.cataclysm.character.build.domain.base.human.HumanDomain;
 import parzival.cataclysm.character.build.power.illagerrts.IllagerRts;
 import parzival.cataclysm.character.build.power.illagerrts.IllagerRtsPower;
 

@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.character.build.domain.vampire.UndeadAura;
+import parzival.cataclysm.character.build.domain.overlay.vampire.UndeadAura;
 
 /**
  * An undead mob Scott has not provoked cannot choose him — nor keep him, since the target goals ask this

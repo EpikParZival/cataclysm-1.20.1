@@ -3,14 +3,14 @@ package parzival.cataclysm.character.type;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.build.domain.piglin.LavaFireImmunity;
-import parzival.cataclysm.character.build.domain.wither.NetherBuffs;
-import parzival.cataclysm.character.build.domain.piglin.PiglinAura;
-import parzival.cataclysm.character.build.domain.wither.WitherImmunity;
+import parzival.cataclysm.character.build.domain.base.piglin.LavaFireImmunity;
+import parzival.cataclysm.character.build.domain.overlay.wither.NetherBuffs;
+import parzival.cataclysm.character.build.domain.base.piglin.PiglinAura;
+import parzival.cataclysm.character.build.domain.overlay.wither.WitherImmunity;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.piglin.PiglinDomain;
-import parzival.cataclysm.character.build.domain.wither.WitherDomain;
+import parzival.cataclysm.character.build.domain.base.piglin.PiglinDomain;
+import parzival.cataclysm.character.build.domain.overlay.wither.WitherDomain;
 
 /**
  * Entry point for all Ace-specific character logic.

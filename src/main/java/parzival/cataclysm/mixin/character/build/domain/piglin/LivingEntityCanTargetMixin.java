@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.character.build.domain.piglin.PiglinAura;
+import parzival.cataclysm.character.build.domain.base.piglin.PiglinAura;
 
 /**
  * Stops Nether/undead mobs from ever selecting a Pillager-Plus-style protected

@@ -3,6 +3,8 @@ package parzival.cataclysm.character.type;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.build.domain.base.elf.ElfDomain;
+import parzival.cataclysm.character.build.domain.base.human.HumanDomain;
 import parzival.cataclysm.character.build.power.PowerSlots;
 import parzival.cataclysm.character.build.power.godstrength.GodAbility;
 import parzival.cataclysm.character.build.trait.cancer.CancerAttack;
@@ -10,8 +12,8 @@ import parzival.cataclysm.character.build.power.scorchedearth.ScorchedEarth;
 import parzival.cataclysm.character.build.skill.swimming.SwiftSwimming;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.greekhero.GreekHeroDomain;
-import parzival.cataclysm.character.build.domain.wargod.WarGodDomain;
+import parzival.cataclysm.character.build.domain.overlay.greekhero.GreekHeroDomain;
+import parzival.cataclysm.character.build.domain.overlay.wargod.WarGodDomain;
 import parzival.cataclysm.character.build.essence.Essence;
 import parzival.cataclysm.character.build.lineage.Lineage;
 import parzival.cataclysm.character.build.lineage.Standing;
@@ -53,7 +55,7 @@ public final class GrandCharacter {
         // are the divine essence trained far past manifesting in that body; GodAbility still gives him the set for
         // now, until essence gives the body its toughness itself.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
-                // TODO species not decided
+                .base(HumanDomain.INSTANCE)
                 .overlay(WarGodDomain.INSTANCE)
                 .overlay(GreekHeroDomain.INSTANCE)
                 .lineage(new Lineage(Lineage.Pantheon.GREEK, Lineage.Origin.TERRA,

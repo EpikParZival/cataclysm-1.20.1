@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import parzival.cataclysm.character.build.domain.vampire.ThresholdCurse;
-import parzival.cataclysm.character.build.domain.vampire.threshold.ThresholdBarriers;
+import parzival.cataclysm.character.build.domain.overlay.vampire.ThresholdCurse;
+import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.ThresholdBarriers;
 
 /**
  * Placing a block, for the threshold curse.

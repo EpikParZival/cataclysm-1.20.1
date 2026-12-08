@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.api.ClientModInitializer;
 
+import parzival.cataclysm.character.build.domain.overlay.chaosgod.client.ChaosWaveEffect;
 import parzival.cataclysm.character.build.power.morphing.client.ClientMorphs;
 import parzival.cataclysm.character.build.power.morphing.client.MorphDebugCommand;
 import parzival.cataclysm.character.build.power.morphing.client.MorphRestKeybind;
@@ -14,14 +15,13 @@ import parzival.cataclysm.character.build.power.morphing.client.MorphWings;
 import parzival.cataclysm.character.build.power.morphing.client.render.MorphTransitionRenderer;
 import parzival.cataclysm.character.build.power.morphing.client.screen.PlayerFormPreview;
 import parzival.cataclysm.character.build.power.client.ClientPowerSlots;
-import parzival.cataclysm.character.build.domain.vampire.threshold.client.ClientThresholds;
+import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.client.ClientThresholds;
 import parzival.cataclysm.character.build.power.client.PowerKeybindHandler;
 
 import parzival.cataclysm.hurling.client.render.HurlingTrailManager;
 
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.*;
 
 import parzival.cataclysm.client.render.cataclysmblockentityrender.types.DefaultCataclysmBlockEntityRenderer;
 import parzival.cataclysm.client.render.cataclysmentityrender.type.DefaultCataclysmEntityRenderer;
@@ -69,7 +69,7 @@ public class CataclysmClient implements ClientModInitializer {
         parzival.cataclysm.compat.EssentialCompat.report();
         parzival.cataclysm.character.build.power.morphing.client.render.MorphRenderWarmup.run();
         MorphDebugCommand.register();
-        parzival.cataclysm.character.build.domain.chaosgod.client.ChaosWaveEffect.register();
+        ChaosWaveEffect.register();
 
         // The power keys, plus the menus the server opens through them.
         PowerKeybindHandler.register();

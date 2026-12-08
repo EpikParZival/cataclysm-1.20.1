@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import parzival.cataclysm.character.build.domain.vampire.UndeadAura;
+import parzival.cataclysm.character.build.domain.overlay.vampire.UndeadAura;
 
 /**
  * The half of the undead aura {@code canTarget} cannot cover: a target handed to a mob rather than chosen by

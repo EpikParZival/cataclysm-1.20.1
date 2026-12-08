@@ -11,7 +11,7 @@ import de.maxhenkel.voicechat.api.events.VoicechatServerStoppedEvent;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.build.domain.vampire.ThresholdCurse;
+import parzival.cataclysm.character.build.domain.overlay.vampire.ThresholdCurse;
 import parzival.cataclysm.compat.speech.SpeechPack;
 
 import java.util.Map;

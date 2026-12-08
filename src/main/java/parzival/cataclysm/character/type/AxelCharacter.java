@@ -3,11 +3,12 @@ package parzival.cataclysm.character.type;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.build.domain.base.human.HumanDomain;
 import parzival.cataclysm.character.build.power.firedamage.FireDamage;
 import parzival.cataclysm.character.build.power.iceprotection.IceProtection;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.mage.MageDomain;
+import parzival.cataclysm.character.build.domain.overlay.mage.MageDomain;
 import parzival.cataclysm.character.build.power.firedamage.FireDamagePower;
 import parzival.cataclysm.character.build.power.iceprotection.IceProtectionPower;
 
@@ -34,7 +35,7 @@ public final class AxelCharacter {
         // What Axel is built from (CharacterBuild). Their powers take these domains' style (Domain#style);
         // one of their own goes here too: .style(...) on top of it, .styleInstead(...) in place of it.
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
-                // TODO species not decided
+                .base(HumanDomain.INSTANCE)
                 .overlay(MageDomain.INSTANCE)
                 // A mage's domain wakes up with arcane essence manifesting: nobody is born one.
                 .essence(parzival.cataclysm.character.build.essence.Essence.of(

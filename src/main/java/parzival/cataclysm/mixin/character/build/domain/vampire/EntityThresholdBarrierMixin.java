@@ -8,8 +8,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import parzival.cataclysm.character.build.domain.vampire.threshold.Dwelling;
-import parzival.cataclysm.character.build.domain.vampire.threshold.ThresholdBarriers;
+import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.Dwelling;
+import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.ThresholdBarriers;
 
 import java.util.ArrayList;
 import java.util.List;

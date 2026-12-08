@@ -3,9 +3,8 @@ package parzival.cataclysm.character.build.domain;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.LivingEntity;
-import parzival.cataclysm.character.CharacterSelectionManager;
 import parzival.cataclysm.character.build.CharacterBuilds;
-import parzival.cataclysm.character.build.domain.cursedphoenix.CursedPhoenixDomain;
+import parzival.cataclysm.character.build.curse.cursedphoenix.CursedPhoenixDomain;
 import parzival.cataclysm.index.CataclysmEffects;
 
 /**

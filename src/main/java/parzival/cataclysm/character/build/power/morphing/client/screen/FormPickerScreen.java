@@ -19,6 +19,7 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import parzival.cataclysm.character.build.domain.overlay.chaosgod.ChaosMorph;
 import parzival.cataclysm.character.build.power.morphing.client.MorphFavourites;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -201,7 +202,7 @@ public final class FormPickerScreen extends Screen {
                 buf.writeVarInt(0);
             }
             buf.writeBoolean(last);
-            ClientPlayNetworking.send(parzival.cataclysm.character.build.domain.chaosgod.ChaosMorph.CHOOSE, buf);
+            ClientPlayNetworking.send(ChaosMorph.CHOOSE, buf);
         }
     }
 

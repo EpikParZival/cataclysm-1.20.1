@@ -14,13 +14,10 @@ import net.spell_engine.api.spell.container.SpellContainer;
 import net.spell_engine.api.spell.container.SpellContainerHelper;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
+import parzival.cataclysm.character.build.domain.overlay.chaosgod.ChaosMorph;
 import parzival.cataclysm.character.build.power.CharacterPower;
 import parzival.cataclysm.character.build.power.PowerNetworking;
 import parzival.cataclysm.character.build.power.PowerSpellSource;
-import parzival.cataclysm.character.build.power.morphing.MorphHolder;
-import parzival.cataclysm.character.build.power.morphing.MorphManager;
-import parzival.cataclysm.character.build.power.morphing.MorphPlayerRoster;
-import parzival.cataclysm.character.build.power.morphing.MorphState;
 
 /**
  * Shapeshifting, as a god power on a hotbar slot.
@@ -87,7 +84,7 @@ public final class ShapeshiftAbility implements CharacterPower {
     @Override
     public void onPrimary(ServerPlayerEntity player, int heldTicks) {
         // Somebody Kjenta holds wears what she chose until she lets go.
-        if (parzival.cataclysm.character.build.domain.chaosgod.ChaosMorph.isHeld(player)) {
+        if (ChaosMorph.isHeld(player)) {
             tell(player, Text.translatable("message.cataclysm.chaos_morph.held").formatted(Formatting.LIGHT_PURPLE));
             return;
         }
