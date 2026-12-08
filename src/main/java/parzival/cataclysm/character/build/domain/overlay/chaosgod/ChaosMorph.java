@@ -215,7 +215,7 @@ public final class ChaosMorph implements CharacterPower {
                 : MorphPlayerRoster.knownPlayers(caster.getServer());
         // As Shapeshift lists them: the characters, all of them here, since turning somebody else into
         // her own face is a perfectly good joke.
-        List<CharacterFaces.Listing> characters = CharacterFaces.listing();
+        List<CharacterFaces.Listing> characters = CharacterFaces.listing(caster.getServer());
 
         PowerNetworking.openMenu(caster, PICKER, buf -> {
             buf.writeVarInt(chosen.size());

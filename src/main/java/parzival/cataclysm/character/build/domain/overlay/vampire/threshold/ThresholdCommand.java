@@ -21,7 +21,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
-import parzival.cataclysm.character.CharacterSelectionManager;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.CharacterSpellBookRegistry;
 import parzival.cataclysm.character.build.domain.overlay.vampire.ThresholdCurse;
 
@@ -137,7 +137,7 @@ public final class ThresholdCommand {
             List<String> names = new ArrayList<>();
             for (ServerPlayerEntity online : context.getSource().getServer().getPlayerManager().getPlayerList()) {
                 names.add(online.getGameProfile().getName());
-                CharacterSelectionManager.getActiveBookKey(online.getUuid()).ifPresent(names::add);
+                CharacterSpellBookAssigner.shownAs(online).ifPresent(names::add);
             }
             // Filters by what has been typed, which builder.suggest does not: a half-typed name used to
             // leave every other name on the list.
@@ -158,6 +158,12 @@ public final class ThresholdCommand {
 
         ServerPlayerEntity online = server.getPlayerManager().getPlayer(name);
         if (online != null) return online.getGameProfile();
+
+        // A character is whoever wears its book (2026-12-08), before the account it is registered to.
+        String asked = CharacterSpellBookRegistry.resolveAnyKey(name).orElse(name);
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            if (CharacterSpellBookAssigner.shownAs(player).filter(asked::equalsIgnoreCase).isPresent()) return player.getGameProfile();
+        }
 
         Optional<UUID> character = CharacterSpellBookRegistry.getUuidForCharacter(name);
         if (character.isPresent()) {

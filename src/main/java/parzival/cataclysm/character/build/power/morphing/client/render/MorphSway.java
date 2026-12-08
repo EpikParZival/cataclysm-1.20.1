@@ -121,10 +121,9 @@ public record MorphSway(float amplitude, int waves, float detail, boolean pixel,
 
     /** Read once per frame by the renderer and handed to every pass — see the note on agreement. */
     public static MorphSway current() {
-        return of(MorphSwayConfig.style(MorphSwayConfig.MISCHIEF));
+        return of(MorphSwayConfig.style(MorphSwayConfig.DEFAULT));
     }
 
-    /** The sway of the look {@code transition} is drawn as: mischief, chaos, or whatever was sent. */
     /** The sway of the look {@code transition} is drawn as, its line in the changer's colours if they have them. */
     public static MorphSway of(MorphTransition transition) {
         MorphSway sway = of(MorphSwayConfig.style(transition.style()));

@@ -93,21 +93,24 @@ public final class CharacterAppearances {
     }
 
     /**
-     * Copies what {@code player} looks like right now onto the character they are playing.
+     * Copies what {@code player} looks like right now onto the character they are: the one whose book they wear
+     * ({@link CharacterSpellBookAssigner#characterOf}).
      *
      * <p>Does nothing for a player who has no character, which is most of them.</p>
      */
     public static void capture(@Nullable ServerPlayerEntity player) {
-        if (player == null || player.getServer() == null) return;
+        if (player == null) return;
+        CharacterSpellBookAssigner.characterOf(player).ifPresent(key -> capture(player, key));
+    }
+
+    /** Copies what {@code player} looks like right now onto {@code key}, if it is theirs to set. */
+    public static void capture(@Nullable ServerPlayerEntity player, @Nullable String key) {
+        if (player == null || player.getServer() == null || key == null) return;
         // A dreamer's kit is in the dream's stash; what they wear in there is not their character's look.
         if (parzival.cataclysm.dreamscape.Dreamscape.isDreaming(player)) return;
 
-        Optional<String> active = CharacterSelectionManager.getActiveBookKey(player.getUuid());
-        if (active.isEmpty()) return;
-
-        String key = active.get();
-        // Only the account the character belongs to sets its look. An operator playing somebody else's character
-        // (CharacterSelectionManager) would leave their own skin and kit on it, for everybody who wears its face.
+        // Only the account the character belongs to sets its look. Anyone else wearing its book (an operator who
+        // borrowed it, a book handed on) would leave their own skin and kit on it, for everybody who wears its face.
         if (!CharacterSpellBookRegistry.canPlay(player.getUuid(), key)) return;
         MorphLoadout worn = MorphLoadouts.of(player.getServer(), player.getUuid());
         Property textures = texturesOf(player.getGameProfile());
@@ -136,13 +139,13 @@ public final class CharacterAppearances {
     }
 
     /**
-     * The character's face with a skin on it: the saved one, or — while its account is playing it — that
+     * The character's face with a skin on it: the saved one, or — while its own account wears its book — that
      * account's own, live.
      */
     public static GameProfile profileOf(MinecraftServer server, String characterKey) {
         GameProfile face = CharacterFaces.profile(characterKey);
 
-        Property live = CharacterFaces.isBeingPlayed(characterKey)
+        Property live = CharacterFaces.isBeingPlayed(server, characterKey)
                 ? CharacterFaces.accountOf(characterKey)
                         .map(account -> server == null ? null : server.getPlayerManager().getPlayer(account))
                         .map(player -> texturesOf(player.getGameProfile()))

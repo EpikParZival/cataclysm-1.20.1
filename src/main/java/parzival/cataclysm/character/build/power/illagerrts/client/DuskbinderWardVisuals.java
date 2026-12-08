@@ -1,23 +1,32 @@
 package parzival.cataclysm.character.build.power.illagerrts.client;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.*;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.mob.EvokerEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
+import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
 import parzival.cataclysm.client.render.LateWorldDraw;
 import parzival.cataclysm.compat.IrisCompat;
 import parzival.cataclysm.character.build.power.sorcery.client.SorceryStrokes;
 import parzival.cataclysm.character.build.power.sorcery.client.SorceryVisuals;
 
-/** The anchored ward shell, the rings at its points of entry and the second-phase totem sigil. */
+/**
+ * The anchored ward shell, the rings at its points of entry and the second-phase totem sigil. The glass, its cracks'
+ * light, its burst and its shards are drawn in pixels (2026-12-08: "Yes make it pixilated too"): through the
+ * {@code ward_glass} shader in blocks of the screen as the roar's glass is, the cracks and shards in pixels of the world
+ * ({@link WardGlass}). Under a shader pack, the shell in flat facets.
+ */
 final class DuskbinderWardVisuals {
     private static final double TAU=Math.PI*2;
     private static final int OPEN=0, ENTRY=1, CLOSE=2, PHASE=3, TOTEM_BROKEN=4, CRACK=5, SHATTER=6, CROWN_HIT=7, BEAM_RIPPLE=8, PROJECTILE_RIPPLE=9;
@@ -26,6 +35,9 @@ final class DuskbinderWardVisuals {
     private static final int JADE=0x40E6A1,GREEN=0x298B62,GOLD=0xFCC359,IVORY=0xFFF0B0;
     private static final LinkedHashMap<Integer,Ward> wards=new LinkedHashMap<>();
     private static ClientWorld world;
+    /** The shell's brightness at each of its points this frame, when its pixels' shader shades it between them. */
+    private static final int[] SHADE=new int[(ROWS+1)*(N+1)];
+    private static ShaderProgram pixels;
     private static final RenderLayer NORMAL=shellLayer(false),IRIS=shellLayer(true);
     static {
         for(int j=0;j<=ROWS;j++)for(int i=0;i<=N;i++){
@@ -34,7 +46,8 @@ final class DuskbinderWardVisuals {
         }
     }
     private static RenderLayer shellLayer(boolean iris){
-        var phases=RenderLayer.MultiPhaseParameters.builder().program(iris?RenderPhase.EYES_PROGRAM:RenderPhase.LIGHTNING_PROGRAM)
+        var phases=RenderLayer.MultiPhaseParameters.builder().program(iris?RenderPhase.EYES_PROGRAM
+                        :new RenderPhase.ShaderProgram(()->pixels!=null?pixels:GameRenderer.getRenderTypeLightningProgram()))
                 .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY).cull(RenderPhase.DISABLE_CULLING).writeMaskState(RenderPhase.COLOR_MASK);
         if(iris)phases.texture(new RenderPhase.Texture(new Identifier("minecraft","textures/misc/white.png"),false,false)).lightmap(RenderPhase.ENABLE_LIGHTMAP);
         return RenderLayer.of("cataclysm_dusk_ward"+(iris?"_iris":""),iris?VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL:VertexFormats.POSITION_COLOR,
@@ -60,6 +73,11 @@ final class DuskbinderWardVisuals {
     private static double smooth(double v){v=MathHelper.clamp(v,0,1);return v*v*(3-2*v);}
     private static Vec3d read(PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
     static void init(){
+        CoreShaderRegistrationCallback.EVENT.register(context->{
+            pixels=null;
+            try{context.register(new Identifier(Cataclysm.MOD_ID,"ward_glass"),VertexFormats.POSITION_COLOR,program->pixels=program);}
+            catch(IOException failed){Cataclysm.LOGGER.warn("Could not load the ward's pixel glass. Drawing it smooth.",failed);}
+        });
         CaptainBlastDust.init();
         ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{world=null;wards.clear();WardGlass.clear();WardCrownBreak.clear();});
         ClientPlayNetworking.registerGlobalReceiver(Duskbinder.WARD_FX,(c,h,b,s)->{
@@ -258,13 +276,17 @@ final class DuskbinderWardVisuals {
             double r=w.radius;int step=w.center.squaredDistanceTo(eye)>38*38||wards.size()>5?2:1;
             double ex=eye.x-w.center.x,ey=eye.y-w.center.y,ez=eye.z-w.center.z;
             double flash=Math.max(0,1-Math.abs(t-w.transition-3)/12);
+            int col=flash>.55?GOLD:w.phaseTwo?0x87D77E:0x50BC94;
+            // In pixels the shader shades it from point to point into its steps; under a shader pack, in flat facets.
+            boolean shaded=!iris&&pixels!=null;
+            if(shaded)for(int j=0;j<=ROWS;j+=step)for(int i=0;i<=N;i+=step){int k=j*(N+1)+i;SHADE[k]=shade(w,X[k],Y[k],Z[k],r,ex,ey,ez,a,flash);}
             for(int j=0;j<ROWS;j+=step)for(int i=0;i<N;i+=step){
                 int k=j*(N+1)+i, m=k+(N+1)*step, opp=m+step;
-                double nx=(X[k]+X[opp])*.5, ny=(Y[k]+Y[opp])*.5,nz=(Z[k]+Z[opp])*.5;
-                double dx=ex-nx*r,dy=ey-ny*r,dz=ez-nz*r;
-                double rim=1-Math.min(1,Math.abs(nx*dx+ny*dy+nz*dz)/Math.max(.001,Math.sqrt(dx*dx+dy*dy+dz*dz)));
-                int alpha=(int)(a*(4+(w.phaseTwo?28:20)*rim*rim+flash*18));
-                int col=flash>.55?GOLD:w.phaseTwo?0x87D77E:0x50BC94;
+                if(shaded){
+                    vertex(g,w,k,r,col,SHADE[k]);vertex(g,w,k+step,r,col,SHADE[k+step]);vertex(g,w,opp,r,col,SHADE[opp]);vertex(g,w,m,r,col,SHADE[m]);
+                    continue;
+                }
+                int alpha=shade(w,(X[k]+X[opp])*.5,(Y[k]+Y[opp])*.5,(Z[k]+Z[opp])*.5,r,ex,ey,ez,a,flash);
                 vertex(g,w,k,r,col,alpha);vertex(g,w,k+step,r,col,alpha);vertex(g,w,opp,r,col,alpha);vertex(g,w,m,r,col,alpha);
             }
             if(w.cracks!=null)w.cracks.draw(g,w.center,r,t,a);
@@ -296,6 +318,12 @@ final class DuskbinderWardVisuals {
             }finally{m.pop();}
         }
         if(drew)out.draw();
+    }
+    /** The glass's brightness where it faces (nx, ny, nz) from its middle: faint where you look through it, brighter at its rim. */
+    private static int shade(Ward w,double nx,double ny,double nz,double r,double ex,double ey,double ez,double a,double flash){
+        double dx=ex-nx*r,dy=ey-ny*r,dz=ez-nz*r;
+        double rim=1-Math.min(1,Math.abs(nx*dx+ny*dy+nz*dz)/Math.max(.001,Math.sqrt(dx*dx+dy*dy+dz*dz)));
+        return (int)(a*(4+(w.phaseTwo?28:20)*rim*rim+flash*18));
     }
     private static void vertex(IllusionerCaptainVisuals.Geometry g,Ward w,int k,double r,int c,int a){
         g.vertex(w.center.x+X[k]*r,w.center.y+Y[k]*r,w.center.z+Z[k]*r,c,a);

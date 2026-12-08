@@ -624,9 +624,11 @@ public final class IllusionerCaptainVisuals {
         private final Matrix4f m;
         private final Vec3d eye;
         private final boolean shaderPack;
+        /** Writing to a position-colour-texture-light layer ({@link #textured}). */
+        private boolean textured;
         private final Frustum frustum;
-        /** The camera's right and up, in the world, for pixels that face it. */
-        private final double rx, ry, rz, ux, uy, uz;
+        /** The camera's right, up and forward, in the world, for pixels that face it. */
+        private final double rx, ry, rz, ux, uy, uz, fx, fy, fz;
         private long lastPixel = Long.MIN_VALUE;
         /** The last pixel drawn: its centre, size and colour. */
         private double lastX = Double.NaN, lastY = Double.NaN, lastZ = Double.NaN, lastCell;
@@ -642,6 +644,17 @@ public final class IllusionerCaptainVisuals {
             if (u < 1e-6) u = 1;
             rx = m.m00()/r; ry = m.m10()/r; rz = m.m20()/r;
             ux = m.m01()/u; uy = m.m11()/u; uz = m.m21()/u;
+            fx = ry*uz - rz*uy; fy = rz*ux - rx*uz; fz = rx*uy - ry*ux;
+        }
+        /**
+         * Pixels for a position-colour-texture-light layer (Lodestone's, which the Duskbinder's ribbons use; its buffer
+         * takes those writes under a shader pack too): each pixel drawn from the middle of the layer's texture, which
+         * is solid.
+         */
+        static Geometry textured(VertexConsumer buffer, Matrix4f m, Vec3d eye) {
+            Geometry g = new Geometry(buffer, m, eye, false, null);
+            g.textured = true;
+            return g;
         }
         Vec3d eye() { return eye; }
         boolean visible(Vec3d p, double radius, double range) {
@@ -656,12 +669,92 @@ public final class IllusionerCaptainVisuals {
                     .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
             if (shaderPack) buffer.texture(0.5F, 0.5F).overlay(OverlayTexture.DEFAULT_UV)
                     .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(0, 1, 0);
+            else if (textured) buffer.texture(0.5F, 0.5F).light(LightmapTextureManager.MAX_LIGHT_COORDINATE);
             buffer.next();
         }
+        /** A flat shape from a through d in one colour, in pixels ({@link #sprite}). */
         void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, float alpha) {
             int v = (int)(alpha * 255);
-            vertex(a.x,a.y,a.z,rgb,v); vertex(b.x,b.y,b.z,rgb,v);
-            vertex(c.x,c.y,c.z,rgb,v); vertex(d.x,d.y,d.z,rgb,v);
+            if (v > 0) sprite(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,d.x,d.y,d.z,rgb,v,rgb,v,rgb,v,rgb,v);
+        }
+
+        /**
+         * A flat four-sided shape from a through d (a triangle with a corner given twice) in pixels, as an item's sprite
+         * is drawn (2026-12-08: "Yes, it should be pixelated"): squares laid in its own plane on a grid of its own, so
+         * neighbours never overlap, one pixel of a block across near and more far away, each in one flat colour taken
+         * from its corners' at its middle.
+         */
+        void sprite(double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,
+                    double dx,double dy,double dz,int rgbA,int alphaA,int rgbB,int alphaB,int rgbC,int alphaC,int rgbD,int alphaD) {
+            // The shape's plane: u along its first side, n across both diagonals, v the third.
+            double ex = bx - ax, ey = by - ay, ez = bz - az, el = Math.sqrt(ex*ex + ey*ey + ez*ez);
+            if (el < 1e-6) { ex = cx - ax; ey = cy - ay; ez = cz - az; el = Math.sqrt(ex*ex + ey*ey + ez*ez); }
+            if (el < 1e-6) return;
+            double px = cx - ax, py = cy - ay, pz = cz - az, qx = dx - bx, qy = dy - by, qz = dz - bz;
+            double nx = py*qz - pz*qy, ny = pz*qx - px*qz, nz = px*qy - py*qx, nl = Math.sqrt(nx*nx + ny*ny + nz*nz);
+            if (nl < 1e-9) return;
+            double ux = ex/el, uy = ey/el, uz = ez/el;
+            nx /= nl; ny /= nl; nz /= nl;
+            double vx = ny*uz - nz*uy, vy = nz*ux - nx*uz, vz = nx*uy - ny*ux;
+            // The corners on that plane, from a.
+            double u0 = 0, v0 = 0;
+            double u1 = (bx-ax)*ux + (by-ay)*uy + (bz-az)*uz, v1 = (bx-ax)*vx + (by-ay)*vy + (bz-az)*vz;
+            double u2 = (cx-ax)*ux + (cy-ay)*uy + (cz-az)*uz, v2 = (cx-ax)*vx + (cy-ay)*vy + (cz-az)*vz;
+            double u3 = (dx-ax)*ux + (dy-ay)*uy + (dz-az)*uz, v3 = (dx-ax)*vx + (dy-ay)*vy + (dz-az)*vz;
+            double minU = Math.min(Math.min(u0, u1), Math.min(u2, u3)), maxU = Math.max(Math.max(u0, u1), Math.max(u2, u3));
+            double minV = Math.min(Math.min(v0, v1), Math.min(v2, v3)), maxV = Math.max(Math.max(v0, v1), Math.max(v2, v3));
+            double mx = (ax + bx + cx + dx) * 0.25 - eye.x, my = (ay + by + cy + dy) * 0.25 - eye.y, mz = (az + bz + cz + dz) * 0.25 - eye.z;
+            double cell = Math.ceil(Math.max(PX, Math.sqrt(mx*mx + my*my + mz*mz) * 0.0045) / PX - 1e-6) * PX;
+            double area = (maxU - minU) * (maxV - minV);
+            if (area / (cell * cell) > MOST * 2) cell = Math.ceil(Math.sqrt(area / (MOST * 2)) / PX) * PX;
+            long i0 = (long)Math.floor(minU / cell), i1 = (long)Math.ceil(maxU / cell), j0 = (long)Math.floor(minV / cell), j1 = (long)Math.ceil(maxV / cell);
+            double half = cell * 0.5;
+            boolean any = false;
+            for (long i = i0; i < i1; i++) for (long j = j0; j < j1; j++) {
+                double su = (i + 0.5) * cell, sv = (j + 0.5) * cell;
+                // Which half (a, b, c or a, c, d) it is in, and where: its colour is its corners' there.
+                double[] w = SPRITE_WEIGHTS;
+                if (!weights(su, sv, u0, v0, u1, v1, u2, v2, w)) {
+                    if (!weights(su, sv, u0, v0, u2, v2, u3, v3, w)) continue;
+                    pixelIn(ax,ay,az,ux,uy,uz,vx,vy,vz,su,sv,half, w[0], 0, w[1], w[2], rgbA,alphaA,rgbB,alphaB,rgbC,alphaC,rgbD,alphaD);
+                } else pixelIn(ax,ay,az,ux,uy,uz,vx,vy,vz,su,sv,half, w[0], w[1], w[2], 0, rgbA,alphaA,rgbB,alphaB,rgbC,alphaC,rgbD,alphaD);
+                any = true;
+            }
+            if (!any) {
+                // Smaller than a pixel: one, where it is.
+                double su = (u0 + u1 + u2 + u3) * 0.25, sv = (v0 + v1 + v2 + v3) * 0.25;
+                pixelIn(ax,ay,az,ux,uy,uz,vx,vy,vz,su,sv,half,0.25,0.25,0.25,0.25, rgbA,alphaA,rgbB,alphaB,rgbC,alphaC,rgbD,alphaD);
+            }
+        }
+
+        private static final double[] SPRITE_WEIGHTS = new double[3];
+
+        /** Whether (su, sv) is in the triangle p, q, r, and with what weight of each corner. */
+        private static boolean weights(double su, double sv, double pu, double pv, double qu, double qv, double ru, double rv, double[] out) {
+            double d = (qv - rv) * (pu - ru) + (ru - qu) * (pv - rv);
+            if (Math.abs(d) < 1e-12) return false;
+            double l0 = ((qv - rv) * (su - ru) + (ru - qu) * (sv - rv)) / d;
+            double l1 = ((rv - pv) * (su - ru) + (pu - ru) * (sv - rv)) / d;
+            double l2 = 1 - l0 - l1;
+            if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) return false;
+            out[0] = l0; out[1] = l1; out[2] = l2;
+            return true;
+        }
+
+        private void pixelIn(double ax,double ay,double az,double ux,double uy,double uz,double vx,double vy,double vz,
+                             double su,double sv,double half,double wa,double wb,double wc,double wd,
+                             int rgbA,int alphaA,int rgbB,int alphaB,int rgbC,int alphaC,int rgbD,int alphaD) {
+            int r = (int)Math.round((rgbA>>16&255)*wa + (rgbB>>16&255)*wb + (rgbC>>16&255)*wc + (rgbD>>16&255)*wd);
+            int gr = (int)Math.round((rgbA>>8&255)*wa + (rgbB>>8&255)*wb + (rgbC>>8&255)*wc + (rgbD>>8&255)*wd);
+            int bl = (int)Math.round((rgbA&255)*wa + (rgbB&255)*wb + (rgbC&255)*wc + (rgbD&255)*wd);
+            int a = (int)Math.round(alphaA*wa + alphaB*wb + alphaC*wc + alphaD*wd);
+            if (a <= 0) return;
+            int rgb = Math.min(255, r) << 16 | Math.min(255, gr) << 8 | Math.min(255, bl);
+            double x = ax + ux*su + vx*sv, y = ay + uy*su + vy*sv, z = az + uz*su + vz*sv;
+            vertex(x - ux*half - vx*half, y - uy*half - vy*half, z - uz*half - vz*half, rgb, a);
+            vertex(x + ux*half - vx*half, y + uy*half - vy*half, z + uz*half - vz*half, rgb, a);
+            vertex(x + ux*half + vx*half, y + uy*half + vy*half, z + uz*half + vz*half, rgb, a);
+            vertex(x - ux*half + vx*half, y - uy*half + vy*half, z - uz*half + vz*half, rgb, a);
         }
         void strip(Vec3d a, Vec3d b, Vec3d n, int rgb, float alpha) {
             strip(a.x,a.y,a.z,b.x,b.y,b.z,n.x,n.y,n.z,rgb,alpha);
@@ -685,6 +778,10 @@ public final class IllusionerCaptainVisuals {
         /** A line {@code width} across in pixels of {@code rgb}. */
         void line(double ax,double ay,double az,double bx,double by,double bz,double width,int rgb,int a) {
             if (a > 0) pixels(ax,ay,az,bx,by,bz,width,rgb,a,0,0);
+        }
+        /** A line in pixels of {@code rgb}, with a dimmer one of {@code halo} twice as big in every other for a glow. */
+        void line(Vec3d a, Vec3d b, double width, int rgb, int alpha, int halo, int haloAlpha) {
+            if (alpha > 0) pixels(a.x,a.y,a.z,b.x,b.y,b.z,width,rgb,alpha,halo,haloAlpha);
         }
         private void ribbon(double ax,double ay,double az,double bx,double by,double bz,
                             double width,float alpha,boolean halo) {
@@ -731,7 +828,9 @@ public final class IllusionerCaptainVisuals {
 
         /**
          * One pixel of a line, in its cell of the grid. Where the line runs away from the camera a cell lands on the one
-         * drawn before it; it is left out, so the two don't shine twice as bright where they overlap.
+         * drawn before it; it is left out, so the two don't shine twice as bright where they overlap. Right in front of
+         * the eye a pixel would fill half the view (a crack of the ward's glass, stood against): within half a block it
+         * is not drawn, and it fades in by a block and a half.
          */
         private void plot(long ix, long iy, long iz, double cell, int rgb, int alpha, int halo, int haloAlpha) {
             long key = (ix * 73856093L) ^ (iy * 19349663L) ^ (iz * 83492791L) ^ ((long)(cell / PX) << 56) ^ rgb;
@@ -746,13 +845,33 @@ public final class IllusionerCaptainVisuals {
                 if (ox*ox + oy*oy + oz*oz < cell * cell * 0.25) return;
             }
             lastX = cx; lastY = cy; lastZ = cz; lastCell = cell; lastRgb = rgb;
+            double ex = cx - eye.x, ey = cy - eye.y, ez = cz - eye.z, near = ex*ex + ey*ey + ez*ez;
+            if (near < 2.25) {
+                double f = Math.sqrt(near) - 0.5;
+                if (f <= 0) return;
+                f = f * f * (3 - 2 * f);
+                alpha = (int)(alpha * f);
+                haloAlpha = (int)(haloAlpha * f);
+            }
             if (halo != 0 && haloAlpha > 0 && ((ix + iy + iz) & 1) == 0) square(cx, cy, cz, cell * 1.1, halo, haloAlpha);
-            square(cx, cy, cz, cell * 0.5, rgb, alpha);
+            if (alpha > 0) square(cx, cy, cz, cell * 0.5, rgb, alpha);
         }
 
+        /**
+         * A pixel upright on the screen, as wide and as tall as one facing the eye is seen where it is. Toward the edges
+         * of a wide view the world is drawn stretched; a pixel only parallel to the screen is not, comes out smaller than
+         * the step to the next cell, and a line there breaks into dots.
+         */
         private void square(double x, double y, double z, double half, int rgb, int a) {
-            double px = (rx + ux) * half, py = (ry + uy) * half, pz = (rz + uz) * half;
-            double qx = (rx - ux) * half, qy = (ry - uy) * half, qz = (rz - uz) * half;
+            double dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+            double across = dx*rx + dy*ry + dz*rz, up = dx*ux + dy*uy + dz*uz, depth = dx*fx + dy*fy + dz*fz;
+            double upright = up*up + depth*depth, w = half, h = half;
+            if (depth*depth > 1e-9) {
+                w = half * Math.min(3, Math.sqrt((upright + across*across) / upright));
+                h = half * Math.min(3, Math.sqrt(upright / (depth*depth)));
+            }
+            double px = rx*w + ux*h, py = ry*w + uy*h, pz = rz*w + uz*h;
+            double qx = rx*w - ux*h, qy = ry*w - uy*h, qz = rz*w - uz*h;
             vertex(x - px, y - py, z - pz, rgb, a); vertex(x + qx, y + qy, z + qz, rgb, a);
             vertex(x + px, y + py, z + pz, rgb, a); vertex(x - qx, y - qy, z - qz, rgb, a);
         }

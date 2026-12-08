@@ -14,7 +14,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import parzival.cataclysm.character.build.power.illagerrts.raid.WardFractureTiming;
 
-/** Surface fractures are drawn on the sphere. Loose facets keep their own short client-side flight. */
+/**
+ * Surface fractures are drawn on the sphere. Loose facets keep their own short client-side flight. In pixels
+ * (2026-12-08: "Yes make it pixilated too"): the cracks pixel lines and the shards pixel sprites, as the Starfall's are;
+ * the light through them, the burst and the flash in the ward's pixel glass ({@code DuskbinderWardVisuals}).
+ */
 final class WardGlass {
     private static final double TAU=2*Math.PI;
     private static final int CAP=80;
@@ -109,11 +113,8 @@ final class WardGlass {
                 if(k<=0)continue;
                 Vec3d start=center.add(seg.a.multiply(scale));
                 Vec3d tip=center.add((k==1?seg.end:seg.a.lerp(seg.end,k)).multiply(scale));
-                // Narrow luminous line with a finer hot core, tapered into a hairline at the advancing tip.
-                double fade=Math.min(1,(front-seg.start)*1.3);
-                Vec3d lip=seg.edge.multiply(seg.width*(.78+.22*fill)),endLip=lip.multiply(.22+.55*fade);
-                slit(g,start,tip,lip,endLip,0x33A889,(int)(opacity*(158+48*fill)));
-                slit(g,start,tip,lip.multiply(.42),endLip.multiply(.36),0xFFF3B5,(int)(opacity*(210+40*fill)));
+                // A hot line of pixels with a jade glow round it.
+                g.line(start,tip,seg.width*2*(.78+.22*fill),0xFFF3B5,(int)(opacity*(210+40*fill)),0x33A889,(int)(opacity*(158+48*fill)));
             }
             for(var ray:shafts){
                 double reveal=MathHelper.clamp((front-ray.from)*.76,0,1);
@@ -134,9 +135,6 @@ final class WardGlass {
         fan(g,root,axis,along,length,slitHalfLength,broad*1.35,0xFFDE75,0xFFD66C,opacity*(.44+.42*drive));
         fan(g,root,axis,across,length*.94,slitHalfWidth,broad*.58,0xB6FFCB,0x70DBA7,opacity*(.36+.38*drive));
         fan(g,root,axis,along,length*.88,slitHalfLength*.58,broad*.39,0xFFFFDC,0xFFEFAC,opacity*(.76+.22*drive));
-    }
-    private static void slit(IllusionerCaptainVisuals.Geometry g,Vec3d a,Vec3d b,Vec3d at,Vec3d end,int color,int alpha){
-        v(g,a.subtract(at),color,alpha);v(g,a.add(at),color,alpha);v(g,b.add(end),color,alpha);v(g,b.subtract(end),color,alpha);
     }
     /** A flare with three sections. Its slit, bright lower body and translucent end share one axis. */
     private static void fan(IllusionerCaptainVisuals.Geometry g,Vec3d at,Vec3d axis,Vec3d side,double length,double foot,
@@ -250,9 +248,9 @@ final class WardGlass {
             if(s.grounded){a=new Vec3d(a.x,.015,a.z);b=new Vec3d(b.x,.02,b.z);}
             int alpha=(int)(210*MathHelper.clamp((s.life-s.age-delta)/7,0,1));
             Vec3d left=p.subtract(a),tip=p.add(b),right=p.add(a.multiply(.6)),heel=p.subtract(b.multiply(.49));
-            v(g,left,0x3B8879,alpha);v(g,tip,0xEAFFDD,alpha);v(g,right,0xD6B66C,alpha);v(g,heel,0x398573,alpha);
+            sprite(g,left,tip,right,heel,0x3B8879,0xEAFFDD,0xD6B66C,0x398573,alpha);
             Vec3d edge=tip.subtract(left).multiply(.10);
-            v(g,left,0xFBFFD5,alpha);v(g,tip,0xFBFFD5,alpha);v(g,tip.subtract(a.multiply(.11)),0xD5F9D9,alpha);v(g,left.add(edge),0xD5F9D9,alpha);
+            sprite(g,left,tip,tip.subtract(a.multiply(.11)),left.add(edge),0xFBFFD5,0xFBFFD5,0xD5F9D9,0xD5F9D9,alpha);
         }
         drawExposure(g,eye,time);
     }
@@ -391,5 +389,9 @@ final class WardGlass {
     }
     private static Vec3d side(Vec3d n){return (Math.abs(n.y)<.8?new Vec3d(0,1,0):new Vec3d(1,0,0)).crossProduct(n).normalize();}
     private static void v(IllusionerCaptainVisuals.Geometry g,Vec3d p,int color,int alpha){g.vertex(p.x,p.y,p.z,color,alpha);}
+    /** A flat facet a, b, c, d in pixels, each corner its own colour. */
+    private static void sprite(IllusionerCaptainVisuals.Geometry g,Vec3d a,Vec3d b,Vec3d c,Vec3d d,int ca,int cb,int cc,int cd,int alpha){
+        if(alpha>0)g.sprite(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,d.x,d.y,d.z,ca,alpha,cb,alpha,cc,alpha,cd,alpha);
+    }
     private WardGlass(){}
 }

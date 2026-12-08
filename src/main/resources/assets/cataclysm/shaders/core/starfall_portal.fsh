@@ -2,14 +2,12 @@
 
 // The Starfall domain's floor as the End portal (2026-12-08: "for the starfall maybe its better to use the animated
 // end portal texture"): its sky and fifteen drifting layers of stars, as vanilla's rendertype_end_portal draws them,
-// cut to the domain's circle in steps of a quarter block so its edge is drawn in pixels ("pixelate it, also with the
-// floor").
+// cut exactly on the domain's outer line ("is it posible to have it cut out exactly on the outer line?").
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform float GameTime;
 uniform vec2 DomainCenter;
-uniform vec2 DomainGrid;
 uniform float DomainRadiusSquared;
 
 in vec2 localXZ;
@@ -56,9 +54,8 @@ mat4 portalLayer(float layer) {
 }
 
 void main() {
-    // The middle of this quarter-block cell of the world's grid decides whether it is inside.
-    vec2 cell = (floor((localXZ + DomainGrid) * 4.0) + 0.5) / 4.0 - DomainGrid - DomainCenter;
-    if (dot(cell, cell) > DomainRadiusSquared) discard;
+    vec2 at = localXZ - DomainCenter;
+    if (dot(at, at) > DomainRadiusSquared) discard;
     vec3 color = textureProj(Sampler0, texProj0).rgb * COLORS[0];
     for (int i = 0; i < 15; i++) {
         color += textureProj(Sampler1, texProj0 * portalLayer(float(i + 1))).rgb * COLORS[i];

@@ -28,12 +28,12 @@ it and leave the original standing.
 |---|---|
 | Character spell books and abilities | Built. **The registry is in its testing block — see Open** |
 | Hotbar powers (Shapeshift for Parzival and Kjenta, Kjenta's Chaos Morph, Grand's Scorched Earth) | Built |
-| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing read a build then. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet. 2026-12-07: power styles (`style/PowerStyle`): a domain gives a style in its own class, general traits (how things form, sigils, sounds) that every power reads and draws its own way, so a power catches its user's style with nothing written for it; the outermost domain with one, else plain; colours stay the character's; told to every client; Morphing's mischief and chaos looks and Kjenta's pixel bubble come from the Mischief God's and the Chaos God's styles. 2026-12-08: a character can have a style of their own in their build, on top of their domains' (`.style`) or in place of it (`.styleInstead`); nobody has one yet; compile-checked, not played. 2026-12-08: Rafiu9's Illager RTS moved in as one power (`power/illagerrts/`, `IllagerRtsPower`), the Illager's build a Human base (for now) and that power; compile-checked, deployed, not played |
+| Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing read a build then. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet. 2026-12-07: power styles (`style/PowerStyle`): a domain gives a style in its own class, general traits (how things form, sigils, sounds) that every power reads and draws its own way, so a power catches its user's style with nothing written for it; the outermost domain with one, else plain; colours stay the character's; told to every client; taken off the domains again on 2026-12-08 (fourth round, "Remove any domain styles for now"), all but the Mischief God's transformation (Parzival's `mischief` look), a transformation being a trait of its own since, a whole look by name, everybody else's the `default` look, to be tuned. 2026-12-08: a character can have a style of their own in their build, on top of their domains' (`.style`) or in place of it (`.styleInstead`); nobody has one yet; compile-checked, not played. 2026-12-08: Rafiu9's Illager RTS moved in as one power (`power/illagerrts/`, `IllagerRtsPower`), the Illager's build a Human base (for now) and that power; compile-checked, deployed, not played |
 | Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played; 2026-12-07 a clash let go of with the winner's beam dragged off you strikes past you; the beam needs someone living to strike, stays locked on them and pins whoever it is on (no knockback, a nudge back), goes out on any kill (in the pillar) or when they are gone or out of reach; Sorcery plain to build on, its sigils (hits, finishers, the clash's runes) a style's trait, off; 2026-12-08 the beam reaches 50 blocks (of 40), and every sound of a hit, a stun, a kill, a beam, a landing or a bolt's burst is in the style of whose power it is, wherever it is heard; compile-checked, not played; 2026-12-08 a beam charged at someone charging theirs at you is full when theirs is, so the two go out and clash at once, and one charged at someone whose beam is already on you goes out at once; the Illusioner Captain and the Duskbinder's ward answer the beam (the stun blast no longer); compile-checked, deployed, not played |
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
-| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section. 2026-12-08: moved into the build system as one power (`character/build/power/illagerrts`); the captains answer Sorcery's beam, not the stun blast; every sound custom; the effects in Sorcery's look; then beams only, every character by its book, the captains' big moments in Sorcery's strokes (looked at in a test client); compile-checked, deployed, not played |
+| Arch-Illager / Illager RTS (Rafiu9) | Local RTS, Seek raids and mounted ravager integrated with upstream 7df9b5f; see the Illager RTS section. 2026-12-08: moved into the build system as one power (`character/build/power/illagerrts`); the captains answer Sorcery's beam, not the stun blast; every sound custom; the effects in Sorcery's look; then beams only, every character by its book, the captains' big moments in Sorcery's strokes (looked at in a test client); third round: name, face and look follow the book too, the Illager's book works like the rest, the floor cut on the outer line, flat shapes, the Duskbinder's strokes and the roar's glass in pixels; built, deployed, not played |
 | Cataclysm Block · Loyalty return · Hurling · Egg Hunt | Built |
 | Bloodspark Rod (Mackenzie) | Built |
 | Scott — the Grand Vampire (Nyctophilia, Undead Aura, Threshold Curse, blood rework, Photoderm Capsules) | Built 2026-09-18. Threshold curse and asking out loud in English are played and working; the Dutch half of the speech pack (2026-09-20) has never been spoken to — see Open |
@@ -44,10 +44,6 @@ it and leave the original standing.
 | Dreamscapes (`dreamscape/`): the framework, and #2 Berlin street with its two moons | Built 2026-10-29 and verified headless on the dev server (the build, the stash round trip, the reset, death, leaving); the sky seen in a dev client, plain and under Complementary Reimagined, with and without Astrocraft; no random ticks or weather in dream worlds; **not yet played** |
 
 ### Open — needs a decision or work
-
-- **Every character by its book: two things to confirm** (2026-12-08, see "Beams only, every character by its book"):
-  wearing someone else's stamped book now gives its character's powers (whose it was stamped for is not checked); and
-  names, faces and looks still follow the selection, not the book.
 
 - **The twentieth round's choices to confirm** (2026-12-06, made while building; see the round): parrying a beam
   into a clash needs no levels (the parrier is only weaker in it for having fewer); a clash, once made, still costs
@@ -1098,9 +1094,8 @@ styles read the domains since 2026-12-07, below). On branch `build-system`. Four
     (`ActiveDomains`, 2026-12-07); it gives none yet.
   - **Chaos Morph** (Kjenta changing other people, `ChaosMorph`, its wave `client/ChaosWaveEffect`) sits in the chaos
     god's package: it is the chaos god's way of morphing, not a power of its own, and is in no build (Kjenta's has
-    Morphing and the Chaos God). Its look comes from the domain since 2026-12-07: the Chaos God's style forms
-    things pixel by pixel, which for a transformation is the `chaos` look (`ChaosGodDomain.style`; see Power
-    styles, below).
+    Morphing and the Chaos God). Its look is Kjenta's transformation, her style's (`MorphManager.lookOf`): the
+    `default` look since 2026-12-08, the Chaos God giving no style for now (see Power styles, below).
 - **Power** (`Power`): a shared system, seen through the character's domains unless it opts out (god strength is not
   tied to a domain). Its hotbar actions are the existing `CharacterPower`s; which slot each sits on is still
   `PowerSlots.assign`. Built: god strength, Sorcery, Telekinesis, Morphing, Scorched Earth (Grand's ultimate), Fire
@@ -1270,6 +1265,13 @@ determined in the character classes then". Built across both days, replacing two
 add-ons per character and per power), neither played; compile-checked, not played. Nothing looks different from
 before but Sorcery's sigils, now off.
 
+**Taken off the domains for now** (2026-12-08, fourth round: "Remove any domain styles for now. Except for parzival's
+morph transition. Ill look at a default look myself, and tweak it until its right. Then we can start with proper domain
+styles that the powers can easily mimic."). The Chaos God gives no style: Kjenta's bubble sweeps, and her
+transformations and those she causes are the `default` look. The Mischief God's gives only its transformation
+(`mischief`, Parzival's). Every other power, and every other character's changes, are in their default looks. The
+system and its traits stay, for the proper domain styles to come.
+
 **The idea.** A **style** is a few general traits about no power in particular: how what a power makes forms and goes,
 whether it leaves sigils, what it sounds like. A domain gives one in its class, for everyone with it; a character can
 give one of their own in their build, on top of their domains' or in place of it. Every power reads the traits where it
@@ -1308,17 +1310,17 @@ out with the same rule, every build and domain being known on both sides.
 
 | Trait | Plain | What it is | How each power reads it |
 |---|---|---|---|
-| `formation(Formation)` | `SWEEP` | How whatever a power makes comes and goes: `SWEEP`, front to back the way its maker faces; `PIXELS`, pixel by pixel, each at its own random moment. `Formation.order(facing, random)` gives each piece its turn, 0 first, 1 last | Sorcery: the bubble forming and going (`SorceryVisuals.bubble`). Morphing: the transformation's look (`MorphSwayConfig.lookFor`: `SWEEP` the `mischief` look, `PIXELS` the `chaos` look; the config's `characters` map, set by hand, comes first). Nothing else forms anything yet |
+| `formation(Formation)` | `SWEEP` | How whatever a power makes comes and goes: `SWEEP`, front to back the way its maker faces; `PIXELS`, pixel by pixel, each at its own random moment. `Formation.order(facing, random)` gives each piece its turn, 0 first, 1 last | Sorcery: the bubble forming and going (`SorceryVisuals.bubble`). Nothing else forms anything yet (until 2026-12-08 it also chose Morphing's look; that is `transformation` now) |
 | `sigils(boolean)` | off | A sigil (two rings of pixels and a six-pointed star turning between them) where a power strikes hard | Sorcery: hard hits of the chain, a combo's finisher, the runes at the heart of the clash's circles. Telekinesis: a detonation |
+| `transformation(look)` | `default` | How a body changing into another is drawn, its own or one its powers cause: a whole look by name, tuned in `morph_sway.json`. A trait of its own, not worked out from `formation`, since one domain's change may be nothing like another's (2026-12-08) | Morphing: every change of form (Shapeshift, `/morph`, a form running out) and Chaos Morph's changes of others, in the changer's look (`MorphManager.lookOf`; the config's `characters` map, set by hand, comes first). The name goes with the change, and each client draws it from its own `morph_sway.json` |
 | `voice(sound, instead)` | none | Any sound swapped for another, or silenced with null, whichever power plays it | Sorcery: its sounds, in the style of whose power they are, wherever heard (`Sorcery.play(whose, at, ...)`, `Sorcery.sound(whose, world, at, ...)`, a bolt's burst in `EnergyBoltEntity`); a clash's own sounds are nobody's. Telekinesis and the rest: not yet |
 
 **Every style now**
 
 | Whose | Style |
 |---|---|
-| Chaos God (Kjenta) | `formation(PIXELS)`: her bubble forms and breaks up pixel by pixel, and her transformations, and those she causes (Chaos Morph), are the chaos look |
-| Mischief God (Parzival) | `formation(SWEEP)`, the plain way, given outright so that it covers whatever a domain under it gives: transformations the mischief look |
-| Every other domain | none |
+| Mischief God (Parzival) | `transformation("mischief")` only: his changes are the line curling round the body. The rest of his powers in their default looks |
+| Every other domain | none. The Chaos God's `formation(PIXELS)` (her bubble pixel by pixel, her changes the `chaos` look) was taken off on 2026-12-08 |
 | Every character | none of their own |
 
 **How to give a domain a style.** Only the domain's class:
@@ -1328,6 +1330,7 @@ private static final PowerStyle STYLE = PowerStyle.builder()
         .formation(PowerStyle.Formation.PIXELS)
         .sigils(true)
         .voice(SorcerySounds.IMPACT, SoundEvents.ENTITY_EVOKER_CAST_SPELL)
+        .transformation(MorphSwayConfig.MISCHIEF)
         .build();
 
 @Override
@@ -1343,14 +1346,15 @@ theirs gives one, or their character's own overshadows it.
 
 ```java
 CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
-        .overlay(ChaosGodDomain.INSTANCE)
-        // On top of the Chaos God's: still pixel by pixel, and sigils besides.
+        .overlay(MischiefGodDomain.INSTANCE)
+        // On top of the Mischief God's: still its transformation, and sigils besides.
         .style(PowerStyle.builder().sigils(true).build())
         .build());
 ```
 
 or `.styleInstead(PowerStyle.builder().formation(PowerStyle.Formation.SWEEP).build())` for a style that is theirs
-alone, their domains' not counting (here: things sweep, no sigils, every sound as it is). One per character; a second
+alone, their domains' not counting (here: things sweep, no sigils, every sound as it is, changes the `default` look).
+One per character; a second
 throws.
 
 **How to make a power catch the style** (a new power, or a stub when it is built). Nothing to register or list: where
@@ -1366,7 +1370,9 @@ hitter; for one of Sorcery's events that is `id` or `other`, as the event says):
 3. Where it strikes hard: `if (style.sigils()) SorceryVisuals.sigil(at, normal, colour, colour2, size)`.
 4. Every sound it plays: `style.voiced(sound)` of its user's style, nothing for null, wherever it is played, even at
    the one it hits. As `Sorcery.play(whose, at, ...)` does.
-5. All of it in the colours it is handed (its user's), never colours of its own.
+5. A change of body it causes: in the look of whoever causes it,
+   `MorphManager.beginTransition(target, form, 0, MorphManager.lookOf(whose))`, as Chaos Morph does.
+6. All of it in the colours it is handed (its user's), never colours of its own.
 
 Then its row in the traits table. (Sorcery's visuals have `SorceryVisuals.style(id)` for short.)
 
@@ -1375,9 +1381,25 @@ Then its row in the traits table. (Sorcery's visuals have `SorceryVisuals.style(
 1. A field, null for unset; a setter on its `Builder`; a getter that gives the plain value when it is unset; and its
    line in `over` (this one's if set, else the one under's) and in the constructor.
 2. When it chooses between ways of doing something, an enum (as `Formation`), so the next way is one more constant,
-   with a helper on it any power can use (as `Formation.order`). A switch over it with no default (as
-   `MorphSwayConfig.lookFor`) stops compiling when a constant is added, so nothing is forgotten.
+   with a helper on it any power can use (as `Formation.order`, a switch with no default, which stops compiling when
+   a constant is added, so nothing is forgotten). When it is a whole look of its own (as `transformation`), it names
+   the look, and the look's values live in its power's config.
 3. Each power with something it fits reads it, and the traits table gets its row.
+
+**A transformation, a whole look per domain.** Asked 2026-12-08: "for the morph power, it gets a bit difficult because
+the transition might have a completely different style, like here we had the rim transition, and maybe a different
+domain has the style of like their body contorting into a different morph, so think about that too. So like insane
+level of customisation per domain." Where it stands: a domain names its transformation outright (`transformation`),
+not worked out from its other traits, so two domains' changes need share nothing. The name goes with every change and
+every client draws that look. The server's half (when the form changes, the pace, the kit changing hands a quarter of
+the way in, the camera, the box) is the same whatever the look. A look is one kind only today, the rim: a line moving
+over the body with the old form on one side and the new on the other, its shape, light, pixels and pace all tunable;
+every look in `morph_sway.json` is one of these. A change that is no rim at all, a body contorting into the next, is a
+second kind, drawn its own way: its look gets a `kind`, and where a changing body is drawn
+(`EntityRenderDispatcherMorphMixin` to `MorphTransitionRenderer.renderCrossfade`, and the first-person arm in
+`PlayerEntityRendererMorphMixin`) each kind has a renderer of its own, the rim's being what is there now
+(`MorphTransitionRenderer`, `MorphSway`, `MorphSeamLight`, the dynamic light). Not built: there is no second kind to
+build it against yet.
 
 **Kept in mind.**
 
@@ -1397,7 +1419,7 @@ Each real-world player has a hardcoded UUID mapped to one or more named "charact
 
 A UUID can be registered to **several** characters — `CharacterSpellBookRegistry` maps `UUID → ordered list of book keys`, and registration order matters: the **first** one is that player's default (e.g. the shared Grand/Katya UUID defaults to `grand`). A player with just one character always plays it; a player with several switches with **`/character <type>`**.
 
-- `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book and its locks follow the active character. **Since 2026-12-08 the powers follow the book, not the selection** ("All characters should follow the book. The commands just apply the book."): `CharacterSpellBookAssigner.characterOf` is the character whose book is worn, and every power, perk, domain, style and colour reads it; the selection puts that book on, and is still who a player is shown as (see the Illager RTS section, "Beams only, every character by its book").
+- `CharacterSelectionManager` holds the active choice per UUID and resolves `getActiveBookKey` = *saved choice if still valid, else the default*. Every `CharacterSpellBookAssigner` lookup goes through this, so the assigned book and its locks follow the active character. **Since 2026-12-08 the powers follow the book, not the selection** ("All characters should follow the book. The commands just apply the book."): `CharacterSpellBookAssigner.characterOf` is the character whose book is worn, and every power, perk, domain, style and colour reads it; the selection puts that book on. Since the third round that day, who a player is shown as (name, face, saved look) follows the worn book too (see the Illager RTS section, "Beams only, every character by its book").
 - **Persistence:** the choice is saved to `<world>/cataclysm/character_selection.dat` (NBT, same pattern as the egg hunt) on every switch and on server stop, loaded on server start — so it survives logout and restarts. The file is a **sparse override map**: only non-default choices are stored, so a player who never switches always resolves to their default.
 - **`/character`** (no arg) prints the active character and, for multi-character players, the roster. **`/character <type>`** switches; suggestions and validation are scoped to the running player's own list, so no one can select a character that isn't theirs, operators excepted (below). Switching (`switchActiveCharacter`) purges the old bound book, commits the selection, and assigns the new book; the old character's hidden buffs lapse within a few seconds as the ability tick now routes to the new character.
 - **Operators play anyone** (2026-12-07, user's request): an operator (permission level 4, a full operator's: what `/op` gives by default, and the host's in singleplayer with cheats on; raised from 2 the same day, "do level 4 instead") is offered every character by `/character` and can switch into any of them, with or without characters of their own (`CharacterSelectionManager.canPlay(player, …)`, `isOperator`). Such a choice is *borrowed* (`isBorrowed`): it is saved like any other, but kept only while they are an operator. Every second the assigner checks, and a player who is not one any more is put back on their own default, or, with no character of their own, taken off it entirely, and told so (`returnBorrowedCharacter`). A borrowed character never sets its saved look (`CharacterAppearances.capture` skips it): that stays its own account's, so an operator's skin and kit never end up on somebody else's character. Switching into the Illager puts the portable Illager book on, for an operator as for Rafiu9 (see the Illager RTS section), and they keep it after switching away, as Rafiu9's book does.
@@ -1428,7 +1450,7 @@ Each book is one of Spell Engine's trinket spell books (`SpellBookTrinketItem`),
 | Rafiu | `rafiu` | Pillager Aura (villager/golem/mob pacification), Pillager Plus member registry, trade surcharge, Bad Omen immunity. **Pillager King** (below): raid horns and royal raids, immune to raider damage, raiders within 32 blocks pacified |
 | Ace | `ace` | Fire/lava immunity, Wither immunity, Piglin Aura (pacifies piglins, brutes, hoglins, blazes, magma cubes, ghasts and every undead short of the Wither), Nether-only hidden Strength II + Resistance II + Regeneration II |
 | Katya | `katya` | Tanker: permanent hidden Resistance I + Slowness I. Shares a UUID with Grand |
-| Kjenta | `kjenta` | The god set (`GodAbility`); Sorcery, Telekinesis and Shapeshift on the first, second and last hotbar slots, as Parzival has them; her changes are drawn as **chaos**, his as **mischief** (see *Two transformations*). **Chaos Morph** beside it: she changes other players (see *Chaos Morph*) |
+| Kjenta | `kjenta` | The god set (`GodAbility`); Sorcery, Telekinesis and Shapeshift on the first, second and last hotbar slots, as Parzival has them; her changes are drawn in the **default** look since 2026-12-08 (**chaos** before), his as **mischief** (see *The transformations' looks*). **Chaos Morph** beside it: she changes other players (see *Chaos Morph*) |
 | Valtr | `valtr` | Full magic damage immunity; **spider dread** — Weakness + Slowness near spiders, scaling with a proximity weight (normal spider = 1, cave spider = 2, capped at level III within 8 blocks; `SpiderWeakness`) |
 | Axel | `axel` | Full freeze/cold immunity. Fire damage **reduced**, not increased: ×0.1 on top of the global ×0.4 (`FireDamageQuirk`), so 4% overall — see the open item about these constants |
 | Mackenzie | `mackenzie` | The **Bloodspark Rod** (its own chapter below) |
@@ -1517,19 +1539,21 @@ All Minecraft-facing text remains English.
 
 The active code lives under `character/build/power/illagerrts` (`character/type/illager` until
 2026-12-08), especially `rts`, `raid`, and `ability`. The roster grants Rafiu9 an initial Illager book, but **all Illager permissions
-follow the actual equipped item, never Rafiu9's UUID or the book's former owner tag**.
+follow the worn, stamped book, never Rafiu9's UUID** (since 2026-12-08 the Illager's book works exactly like every
+other character's; see below and "Beams only, every character by its book").
 Spell Engine 1.10 uses the `spell/book` trinket slot; the old `charm/spell_book` slot is
 also recognised. Carrying the book in the inventory or hand does not activate it.
 
-The book is removable and transferable. Existing books migrate in place: Curse of Binding
-and `CataclysmBoundOwner` are removed while other data and enchantments stay. Automatic
-assignment grants the initial item only once (`cataclysm_illager_book_issued`, saved on the
-player and copied on respawn); it does not re-equip, delete or replace a removed/stored book.
-An explicit `/character` switch away stores the portable book in the player's inventory.
-An explicit switch *to* the Illager puts a book on (2026-12-07, user's request: switching to Rafiu9 gave no book
-once one had ever been issued): one carried in the inventory, or a new one if they carry none
-(`CharacterSpellBookAssigner.putOnIllagerBook`). The automatic assignment above still issues only once.
-Other characters retain their existing binding rules.
+The book works exactly like every other character's (2026-12-08, user's request: "The pillager book should work
+exactly like the rest"): stamped for whoever plays the Illager (`CataclysmBoundOwner`) and bound (Curse of Binding),
+put on and kept on while they play the Illager (the slot locked), and taken away when they switch to someone else.
+Gone: the issued-once tag (`cataclysm_illager_book_issued`), the unlocked slot, the switch putting the book away or on
+(`putAwayIllagerBook`, `putOnIllagerBook`), and the Illager book coming before the stamped one. The portable books
+from before (their owner tag stripped, unbound) are made like the rest when found on a player (`IllagerBook.update`,
+`migrate`): owned by the holder if they play the Illager, else by the account the Illager is registered to (the user
+confirmed it, 2026-12-08), and bound,
+their other data and enchantments kept. Whoever wears a stamped Illager book is the Illager, whoever it was stamped
+for. This is the character's book only; the Pillager Plus book of names is a separate thing.
 
 The current wearer receives RTS controls and snapshots, Seek horn and raid-stop access,
 ravager control, raid protection, eligible kill credit and victory notifications. Removing
@@ -1629,14 +1653,13 @@ GameTests]. Make it beams only."
   (`IllusionerCounterClash.answer(EnergyBoltEntity, …)`, `respond`, `meet`), `EnergyBoltEntity`'s aimed-captain
   fields, `DuskWardClash.start(EnergyBoltEntity)`, and their calls in `Sorcery.collide` and `intoClash`.
   `stunBlastsClash` now only brings back stun blasts clashing with each other and joining clashes.
-- **Every character by its book.** `CharacterSpellBookAssigner.characterOf(entity)` is who someone is: the Illager's
-  portable book if worn, else the character whose stamped book is in their spell-book slot (its own book item); nobody
-  in a dream; empty with none on. The ability tick and use-entity, `hasEquippedAssignedBook`, `PowerSlots` (powers,
+- **Every character by its book.** `CharacterSpellBookAssigner.characterOf(entity)` is who someone is: the character
+  whose stamped book is in their spell-book slot (its own book item; the Illager's like any other, since the third
+  round below), whoever it was stamped for; nobody in a dream; empty with none on. The ability tick and use-entity, `hasEquippedAssignedBook`, `PowerSlots` (powers,
   colours, hotbar), `ActiveDomains`, `PowerStyles`, Sorcery's palette and the morph sway and look read it, not the
   selection. `/character` still chooses and puts the book on (`switchActiveCharacter`, kept on by
-  `ensureAssignedBook`); names, faces, saved looks, the `/character` display and operator borrowing stay on the
-  selection. `CharacterBuilds.get` takes either spelling of a key. Rafiu (the Illager): base Human, as it was. Two
-  things to confirm are under Open.
+  `ensureAssignedBook`). `CharacterBuilds.get` takes either spelling of a key. Rafiu (the Illager): base Human, as it
+  was. Names, faces and looks followed in the third round (below).
 - **The sound generator kept**: `tools/sounds/illager_sounds.py` (numpy and soundfile; scipy is blocked on this
   machine) writes the 32 OGGs into `assets/cataclysm/sounds/illager/`; give names to make only some. What it writes
   differs from the committed files only in each Ogg stream's serial number.
@@ -1665,7 +1688,7 @@ GameTests]. Make it beams only."
   - The Duskbinder (`DuskbinderMoments`, on her effect packet): the corruption (green waves to 14 blocks, her sigil,
     rings, lightning to its edge, motes rising, a shake); the fang's warning (a sigil and rings where the jaws will
     close); the bite (flashes, rings, a wave, the jaws in lightning, bursts); a victim dragged under; a golem taken
-    over (struck by a bolt in her three colours, her sigil under it). Her ribbons stay Lodestone's.
+    over (struck by a bolt in her three colours, her sigil under it). Her ribbons became pixels in the third round.
   - The Beast Tamer (`BeastMoments`): a roar throws rings off ahead of the mouth with a flash and a spray and rolls
     waves out to its reach; the rider's roar, the waves; a stagger wears Sorcery's stun rings for as long. In the
     stagger's pale sand (0xDBCFA6) and bone white.
@@ -1676,22 +1699,112 @@ GameTests]. Make it beams only."
   it, also with the floor, for the starfall maybe its better to use the animated end portal texture for that"):
   - Every line the Starfall draws (`IllusionerCaptainVisuals.Geometry`: its rings, bows, arrows' glow, the recall's
     currents, the last stand's rays, the inscriptions' rails, the seals, the arrows' trails) is drawn in pixels:
-    squares of light facing the camera, one in every cell of the world's grid of sixteenths of a block the line passes
+    squares of light upright on the screen (since the third round as wide and tall as one facing the eye is seen there),
+    one in every cell of the world's grid of sixteenths of a block the line passes
     through (so a slanting line is a staircase, not a row of dots; a cell landing on the one before it, where the
     line runs away from the camera, is left out so the overlap doesn't shine twice as bright), two pixels
     across at least, more for a wide line or a far one, a dimmer one twice the size in every other cell for its glow,
     as Sorcery's waves are. A strip lying flat on the ground (the domain's circles, the last stand's footprint and
     rims, the fissures' cracks and their dark beds) is tiles on the ground instead, each drawn once however many
     strips cover it. The fissures' curtains are stepped in flat bands four pixels high, not blended. Flat shapes
-    (arrowheads, the bow's crystals, the curtains' shards, the cracks' end caps) are as they were.
+    (arrowheads, the bow's crystals, the curtains' shards, the cracks' end caps) followed in the third round.
   - The floor of the domain and of the last stand is the End portal: vanilla's sky and fifteen drifting layers of
     stars, projected on the screen as the portal is, in a program of its own (`shaders/core/starfall_portal`, in
-    place of `starfall_galaxy`), cut to the circle in quarter-block steps of the world's grid so its edge is drawn
-    in pixels. Under a shader pack it is still the old still galaxy (`textures/vfx/starfall_galaxy.png`).
+    place of `starfall_galaxy`), cut exactly on the domain's outer line (third round). Under a shader pack it is
+    still the old still galaxy (`textures/vfx/starfall_galaxy.png`).
 - Compile-checked (with the GameTests), built and deployed 2026-12-08; looked at in the test client, not played.
   The third look found the End portal floor and the pixels drawing and the program compiling, but the
   inscriptions' rails broken into dots and bright overlaps up close; fixed by the cell-by-cell walk above, built
   and deployed, a fourth look started.
+
+### The book is the character, and the rest in pixels (2026-12-08, third round)
+
+User's answers: "1. Everything about that character should be connected to its book. 2. Yes [the Beast Tamer's sand and
+bone]. 3. Yes, it should be pixelated [the Duskbinder's ribbons, the roar's glass shell, the flat shapes]. 4. The
+pixel sizes are right, just for the end textured floor, is it posible to have it cut out exactly on the outer line?"
+Then: "The pillager book should work exactly like the rest", and "this is about the illager charcater book, not they
+pillager plus book".
+
+- **Who someone is shown as follows the book.** `CharacterSpellBookAssigner.shownAs(player)`: the character whose book
+  they wear (`characterOf`); in a dream, where the book is in the dream's stash, the one they wore going in (the
+  user confirmed it, fourth round; `WORN`,
+  kept through a dream and a logout; `lastShownAs(account)` for one not online). It decides the name everybody sees
+  and the face (`CharacterFaces.activeFace(player)`, `MorphDisguise.of`), whose live skin and kit a character shows
+  (`CharacterFaces.isBeingPlayed(server, key)`: its own account wearing its book; anyone else in it shows its saved
+  look), the look saved (`CharacterAppearances.capture`: the worn book's character, still only by the account it
+  belongs to), the characters packet (now also each online player and who they are shown as, for the name wipe),
+  `/character`'s "Playing as", and the threshold's names and its name lookup (whoever wears a character's book
+  first). A book put on or taken off by hand is noticed on the next tick (`noticeWorn`): the old character's look is
+  saved and everyone sees the new name and face. The selection still chooses which book `/character` puts on and
+  keeps on, and operator borrowing is still about the selection.
+- **The Illager's book like the rest**: see the Illager RTS section's book paragraph above. `IllagerBook.isWearing` is
+  `characterOf` on the server and the stamped book in the slot on the client. `IllagerBookGameTest` rewritten for it
+  (a stamped book worn by another account gives the Illager and its face; an unstamped one gives nothing; the book is
+  bound, owned, locked and put back; an old portable book migrates and stays on; a switch away takes it). Compiled
+  on its own with javac: the GameTest source set does not compile as a whole, because `IllagerRtsGameTest` still calls
+  `SeekRaidCommand.stopRaid`, commented out in cf026ad ("Temporaril disabled methods").
+- **The End floor cut exactly on the outer line**: per fragment, at the radius of the domain's outer cyan ring
+  (`StarfallDomainSurface.rim`: 0.8 inside the spreading edge), no longer the edge itself in quarter-block steps; the
+  last stand's floor likewise. `DomainGrid` gone from `starfall_portal`.
+- **Flat shapes in pixels** (`Geometry.sprite`, and `quad` through it): laid in the shape's own plane on a grid of its
+  own, as an item's sprite is, so neighbours never overlap; one pixel of a block near, more far away; each pixel one
+  flat colour from its corners' (the shards' and caps' gradients become stepped). Every flat shape of the Starfall's
+  armory (`StarfallArmory`: arrowheads and fins, the bows' crystals, the charge's points, the falling shards, the
+  glints) and the curtains' shards and the cracks' end caps (`StarfallFissureVisuals`).
+  The last stand's beam columns are surfaces, not flat shapes, and stay as they were.
+- **The Duskbinder's strokes in pixels**: her `Brush` (corruption skirt, fang ring, bite annulus, takeover coils,
+  caster strands, and the ward's strokes through it) draws squares of the world's grid along each stroke with the
+  Starfall's pixel lines (`Geometry.textured`, from the middle of each layer's solid texture), a wide stroke in up to
+  four rows; Lodestone's trail builder is no longer used there. The ward's glass is in pixels since the fourth round
+  (below).
+- **Pixel lines no longer break into dots toward the screen's edges.** The test client (field of view 110) showed her
+  strokes near the camera as separate squares a square apart: toward the edges of a wide view the world is drawn
+  stretched, and a pixel only parallel to the screen stayed smaller than the step to the next cell. Each pixel of a line
+  (`Geometry.square`, so the Starfall's lines too) is now upright on the screen and as wide and as tall as one facing
+  the eye is seen there (at most three times), so neighbouring cells meet, without overlapping more than before.
+  Found by running `Geometry` itself outside the game and drawing what it gives.
+- **The roar's glass shell in pixels**: `roar_glass.fsh` draws each block of the screen (a 240th of its height, two
+  pixels at least) as one, from the glass at the block's middle, so what is seen through it is a mosaic; its rim in
+  five steps and its shine in four. Without the glass (a shader pack, minimal particles) each of its facets is one
+  flat colour.
+- Built and deployed 2026-12-08 and looked at in the test client (`run/claude-visual`): the floor ends on the outer
+  ring, her strokes are unbroken staircases, the roar's glass is a mosaic with its rim and shine in steps; no shader
+  errors. The book half (names, faces, the Illager's book) is not seen there and is not played yet. Her corruption's
+  lightning is Sorcery's own strike (`SorceryStrokes.strike`), thin lines, and stays so: the fourth round's answer
+  was to take the domain styles off (see Power styles).
+
+### The ward's glass in pixels, and the domain styles off (2026-12-08, fourth round)
+
+User's answers: "1. Yeah thats fine [the name kept in a dream], 2. Yes that js right [old Illager books on someone else
+owned by Rafiu9's account]. 3. Yes make it pixilated too [the Duskbinder's ward glass]. 4. Remove any domain styles for
+now. Except for parzival's morph transition. Ill look at a default look myself, and tweak it until its right. Then we
+can start with proper domain styles that the powers can easily mimic." With a word on the morph power's transitions
+being entirely different per domain (Power styles, "A transformation, a whole look per domain").
+
+- **The ward's glass in pixels** (`DuskbinderWardVisuals`, `WardGlass`). Its layer draws through a new core shader,
+  `ward_glass`: each block of the screen (a 240th of its height, two pixels at least, as the roar's glass) is one
+  colour, taken at the block's middle; its brightness in steps of half a stop (each about four tenths above the one
+  below, so faint glass and a bright flare both show them), its colour in sixteenths; fog faded as vanilla's lightning
+  layer does it. Everything in that layer goes through it: the shell, the light out of its cracks, the burst (the
+  palms' balls, the glare, the waves, the rays) and the flash. The shell is shaded point by point (each point its own
+  rim brightness) so the steps run round it in bands, no longer one flat shade per facet. The cracks themselves are
+  pixel lines, hot ivory with a jade glow in every other pixel (`Geometry.line` with a halo, as the Starfall's
+  lines); the shards are pixel sprites, each corner its own colour (`Geometry.sprite`). Under a shader pack the shell
+  is in flat facets as before, its cracks and shards still pixels. The totem's own crack light (`WardTotemModel`,
+  its crown) is not the dome and is unchanged.
+- **A pixel right at the eye is not drawn** (`Geometry.plot`, so every pixel line: the Starfall's, the Duskbinder's
+  strokes, the ward's cracks): within half a block of the camera it is left out, and it fades in by a block and a half.
+  Stood against the shell, a crack across the camera came out in pixels filling a quarter of the view.
+- **The domain styles off**, all but the Mischief God's transformation, and the transformation a trait of its own
+  (`PowerStyle.transformation`), with a `default` look in `morph_sway.json` (version 19) for the user to tune: see
+  Power styles and *The transformations' looks*.
+- Built and deployed 2026-12-08 and looked at in the test client (`run/claude-visual`): the dome in blocks of the
+  screen with its rim in bands, from 34 and 18 blocks; its cracks pixel lines with their glow, the light out of them
+  ending in stepped blocks; Parzival's change the green rim (`mischief`), Kjenta's the `default` look, the same rim in
+  her purple and red (both through `MorphManager.beginTransition`, as Shapeshift makes them; `/morph` changes at once,
+  with no transition); `morph_sway.json` replaced with version 19; no shader errors. The fade at the eye came after
+  the first look and was not seen again (the second look's ward stood elsewhere); the shell going (the burst) was not
+  caught. Not played.
 
 ### Sorcery integration with Illager RTS (2026-12-07)
 
@@ -2121,7 +2234,7 @@ Character Book is required. Put an eligible target, such as a villager, in sight
 blocks to see the attack. The captain first charges for 1.8 seconds inside a rising seal. The
 open domain then spreads across a 27-block radius. The End portal's sky and drifting stars
 (since 2026-12-08; a midnight-blue starfield with violet nebulae before, still so under a shader pack) coat visible
-floor and wall faces, including steps and doorways, its edge stepped in quarter blocks. Three circular rings trace the perimeter and eight rotating
+floor and wall faces, including steps and doorways, cut exactly on the outer ring. Three circular rings trace the perimeter and eight rotating
 seals mark its edge. Players and mobs can cross
 freely. The terrain keeps its original blocks and collision. Blue vanilla soul particles
 rise from exposed ground across the open domain, including the outer edge. Open space above
@@ -2923,9 +3036,9 @@ scratchpad checked the cube, the bent tube and the bubble faces offline).
   where you look straight through and bright at the rim, the far side fainter; from inside, in your own
   view, all of it fainter. Pixels flash on it and a slow band of light climbs it. **Forms over 6 ticks and
   goes over 8: as the caster's style forms things: a sweep from its front (the caster's look) to
-  its back plainly, pixel by pixel at random for a style that forms things in pixels** (`PowerStyle.formation`,
-  `PIXELS` the Chaos God's, so Kjenta's; until 2026-12-07 the server sent it, from the transformations' character
-  map). Each pixel fades and drifts in from, or out to, a little way off
+  its back plainly, pixel by pixel at random for a style that forms things in pixels** (`PowerStyle.formation`;
+  `PIXELS` nobody's since 2026-12-08, Kjenta's through the Chaos God before; until 2026-12-07 the server sent it, from
+  the transformations' character map). Each pixel fades and drifts in from, or out to, a little way off
   the ball, flashing as it comes or goes, so the edge of the sweep glows. A hit sends a **ripple** over it
   from where it struck. **What it has taken shows:** holes first, then cracks flickering, more of both the
   closer it is to breaking, and under a third left the whole of it unsteady. **Broken:** it flies apart
@@ -4561,8 +4674,8 @@ character/build/power/morphing/
 ├── block/BlockFormRedstone  TNT, note block, bell, dispenser, dropper, observer, target
 ├── block/BlockFormEnchanting  The enchanting table's shared slots
 ├── command/MorphCommand     /morph mob|player|block … · /morph off · /morph resync
-├── config/MorphSwayConfig   config/cataclysm/morph_sway.json — the transformation's looks (mischief,
-│                            chaos) and which character's changes use which
+├── config/MorphSwayConfig   config/cataclysm/morph_sway.json — the transformation's looks (default,
+│                            mischief, chaos) and which character's changes use which by hand
 └── client/
     ├── ClientMorphs         Receivers, proxy entities, per-frame pose copy
     ├── MorphSkins           Borrowed skin resolution, Essential skins, preload
@@ -5550,16 +5663,22 @@ Settled third-person cost is now typically 1.5–5 ms a frame, reaching 8–9 ms
 costs more cells than pixelated; and the two forms of a change are rarely equally expensive, so one
 measurement of "a transformation" depends on whose face is at each end.
 
-## Two transformations: mischief and chaos (2026-10-17, user's request)
+## The transformations' looks: default, mischief, chaos (2026-10-17 and 2026-12-08, user's requests)
 
 Shapeshift is Parzival's and Kjenta's (`KjentaCharacter.register` assigns `ShapeshiftAbility.INSTANCE`
-to her last hotbar slot, as `ParzivalCharacter` does), and each one's changes are drawn as their own
-transformation, named like title cards:
+to her last hotbar slot, as `ParzivalCharacter` does), and a change is drawn as its changer's
+transformation, a look named like a title card:
 
-- **mischief**, Parzival's: the look as it was tuned before it had a name. A line curling round the
+- **default**, everybody's whose style names no other, and any change with no character behind it
+  (2026-12-08, fourth round), Kjenta's since: there for the user to tune ("Ill look at a default look
+  myself, and tweak it until its right"). It starts as mischief's line and light, in white where a change
+  has no colours of its own; every character has colours, so in practice it is in theirs.
+- **mischief**, the Mischief God's, Parzival's: the look as it was tuned before it had a name. A line curling round the
   body in smooth waves (amplitude 0.2, three crests), soft rays: lime and yellow until 2026-10-19, now
-  Parzival's green (`#62EB69`, rays `#C6FFC0`; see Sorcery's fourth round).
-- **chaos**, Kjenta's, at twice the speed (`pace` 2): no clean edge. Around a purple (`#C878FF`) line
+  Parzival's green (`#62EB69`, rays `#C6FFC0`; see Sorcery's fourth round). Kept his when the domain styles
+  were taken off ("Except for parzival's morph transition").
+- **chaos**, Kjenta's until 2026-12-08 (the Chaos God's), nobody's now, kept in the file to be picked; at
+  twice the speed (`pace` 2): no clean edge. Around a purple (`#C878FF`) line
   torn into spikes (`jagged` 0.85), every pixel of the skin flips from the old form to the new at its
   own moment, anywhere within 0.45 of a block of the line (`scatter`), lit as it flips. Re-rolled every
   two ticks (`rerollTicks`), so the pixels near the line flip back and forth like static while it
@@ -5567,14 +5686,14 @@ transformation, named like title cards:
   First version (same day) was the torn, re-rolling edge alone; the user asked for pixels changing on
   the skin and for it to be faster.
 
-**Who decides.** The server, once per change, in `MorphManager.beginTransition` (`MorphManager.lookOf`): the
-changer's style since 2026-12-07 (their domains', their character's own over it), by how it forms things (`MorphSwayConfig.lookFor`: a sweep, the Mischief
-God's and the plain way, is `mischief`; pixel by pixel, the Chaos God's, is `chaos`; see Power styles), unless the
-config's `characters` map names their character by hand; `mischief` for everybody else and any
-change with no character behind it (an operator's `/morph`). Until then it was the `characters` map alone.
+**Who decides.** The server, once per change, in `MorphManager.beginTransition` (`MorphManager.lookOf`): the look
+the changer's style names (`PowerStyle.transformation`: their domains', their character's own over it; since
+2026-12-08, before which it was worked out from how their style formed things), unless the config's `characters` map
+names their character by hand; `default` for everybody else and any change with no character behind it (an
+operator's `/morph`). Until 2026-12-07 it was the `characters` map alone.
 The name travels with the change (`MorphTransition.style`, written after the seed in the transition
 packet), so every viewer draws the same look; each client draws it from **its own** `styles` entry of
-that name, and a name it has no entry for is drawn as `mischief`.
+that name, and a name it has no entry for is drawn as `default`.
 
 **The pixels** (`MorphSway.scatterAt`): each pixel cell's cut gets its own random height within the
 scatter, from which pixel it is (the cell's centre in the body's space, on the rim's pixel grid) and the
@@ -5600,13 +5719,9 @@ crests, chaos as an irregular edge with about twenty turns round the body, withi
 every roll. The look is carried in the `MorphSway` record (`style`), which is where the band reads its
 colour; the seam light sets its colour before it draws (`MorphTransitionRenderTypes.seamColour`).
 
-**Files.** A version 14 file's chaos still on what 14 shipped moves to the pixel version (version 15); a
-version 15 file's mischief still on the old lime and yellow moves to the green (version 16).
-A file from before (version 13, one flat look) becomes `mischief` exactly as it was, with
-`chaos` added beside it; so a pack whose file was white stays white for Parzival until it is edited (the
-Reality Libratum profile's is white; dev and Test are lime). A version 17 file loses the `characters`
-map's old defaults (`parzival: mischief`, `kjenta: chaos`) in version 18, so the domains decide; anything else in it
-stays. A dedicated server writes its own copy on the first change, and only its `characters` map matters there.
+**Files.** A file older than version 19 is replaced with the defaults (2026-12-08: new config versions are fine
+while the mod is not in use), so the old step-by-step migrations are gone. A dedicated server writes its own copy on
+the first change, and only its `characters` map matters there.
 
 ## Chaos Morph: Kjenta changes other players (2026-10-17, user's request)
 
@@ -5630,7 +5745,7 @@ Players only; never a god (`GodAbility.isGod`, added for this).
   block form broken): checked once a second. A form survives death, so a hold does too. Holds and her
   choices are saved with the world (`cataclysm/chaos_morph.dat`).
 - **Her victims change in her look:** `MorphManager.beginTransition` takes an optional look, and she
-  passes her own (chaos).
+  passes her own (`default` since 2026-12-08; `chaos` before).
 - **Secondary: the picker in its choosing mode** (`FormPickerScreen.Chosen`, opened by
   `chaosFromPayload`): a click toggles a form in or out, any mix of mobs, blocks and players. A mob's cell is its default form; each variant is chosen on its own in the popup, or every
   variant at once with Ctrl+click (out again if all are in). Select all takes everything the tab shows
@@ -5644,15 +5759,14 @@ Players only; never a god (`GodAbility.isGod`, added for this).
   `textures/spell/chaos_morph.png`, generated: Shapeshift's frame, a figure breaking into pixels.
   "Chaos Morph" is a placeholder name.
 
-## Configuration — `config/cataclysm/morph_sway.json` (version 18)
+## Configuration — `config/cataclysm/morph_sway.json` (version 19)
 
-Per profile. At the top, `characters` (book key → look name, by hand over what the domains give; empty by default
-since version 18, read by the server) and `styles` (look name → the fields below, read by every client).
-Both built-in looks are always present; more can be added under any name and given to a character in
-`characters`, or to a new way of forming things (a constant on `PowerStyle.Formation` and its line in
-`MorphSwayConfig.lookFor`).
-Within a look, a value still on an old shipped default is migrated when its file was older, and a hand-set
-one is left alone. Defaults below are mischief's; chaos's are in *Two transformations*.
+Per profile. At the top, `characters` (book key → look name, by hand over what their style names; empty by default,
+read by the server) and `styles` (look name → the fields below, read by every client). The three built-in looks
+(`default`, `mischief`, `chaos`) are always present; more can be added under any name and given to a character in
+`characters`, or to a domain's or a character's style (`PowerStyle.Builder.transformation`). A file older than version
+19 is replaced with the defaults. Defaults below are mischief's, and `default`'s too but for its colours (white);
+chaos's are in *The transformations' looks*.
 
 | Field | Default | Meaning |
 |---|---|---|

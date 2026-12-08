@@ -185,7 +185,7 @@ public final class MorphNetworking {
 
     private static PacketByteBuf characters(net.minecraft.server.MinecraftServer server) {
         java.util.List<parzival.cataclysm.character.CharacterFaces.Listing> listing =
-                parzival.cataclysm.character.CharacterFaces.listing();
+                parzival.cataclysm.character.CharacterFaces.listing(server);
 
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(listing.size());
@@ -203,6 +203,22 @@ public final class MorphNetworking {
                 buf.writeString(textures.getValue(), 32767);
                 buf.writeString(textures.getSignature() == null ? "" : textures.getSignature(), 32767);
             }
+        }
+
+        // Who everybody online is shown as: whoever wears a character's book is that character, whoever it was
+        // stamped for (2026-12-08), so this is per player and not per character's account.
+        java.util.List<ServerPlayerEntity> shown = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            parzival.cataclysm.character.CharacterSpellBookAssigner.shownAs(player).ifPresent(key -> {
+                shown.add(player);
+                names.add(parzival.cataclysm.character.CharacterSpellBookRegistry.displayName(key));
+            });
+        }
+        buf.writeVarInt(shown.size());
+        for (int i = 0; i < shown.size(); i++) {
+            buf.writeUuid(shown.get(i).getUuid());
+            buf.writeString(names.get(i), 32);
         }
 
         return buf;

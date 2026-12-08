@@ -20,31 +20,37 @@ import parzival.cataclysm.character.build.style.PowerStyle;
  * How a transformation looks, as named looks (title cards), and which character's changes use which.
  *
  * <ul>
+ *   <li><b>{@value #DEFAULT}</b>, everybody's whose style names no other, and every change nobody chose: to be
+ *       tuned (2026-12-08: "Ill look at a default look myself, and tweak it until its right"). It starts as
+ *       mischief's line and light, in white where a change has no colours of its own.</li>
  *   <li><b>{@value #MISCHIEF}</b>, the Mischief God's (Parzival's): a lime line that curls round the body in
  *       smooth waves, with soft yellow rays standing off it.</li>
- *   <li><b>{@value #CHAOS}</b>, the Chaos God's (Kjenta's), twice as fast: no clean edge, the skin changing
- *       pixel by pixel around a torn purple line, the pixels flipping back and forth like static ten times a
- *       second, the glow stuttering, magenta rays thrown about with it.</li>
+ *   <li><b>{@value #CHAOS}</b>, twice as fast: no clean edge, the skin changing pixel by pixel around a torn
+ *       purple line, the pixels flipping back and forth like static ten times a second, the glow stuttering,
+ *       magenta rays thrown about with it. The Chaos God's (Kjenta's) until 2026-12-08; nobody's now, kept to
+ *       be picked.</li>
  * </ul>
  *
  * <p>Which look a change has is the <b>server</b>'s to decide, once per change, from who is changing, and it
- * sends the name with the change ({@code MorphManager.lookOf}): the one their style forms things in
- * ({@link #lookFor}, 2026-12-07), unless {@link #characters} names them by hand. {@link #styles} is read by every
- * <b>client</b> from its own file: a name it has no look for is drawn as {@value #MISCHIEF}. More looks can be
- * added under any name and given to a character here.</p>
+ * sends the name with the change ({@code MorphManager.lookOf}): the one their style names
+ * ({@code PowerStyle#transformation}), unless {@link #characters} names them by hand. {@link #styles} is read by
+ * every <b>client</b> from its own file: a name it has no look for is drawn as {@value #DEFAULT}. More looks can
+ * be added under any name and given to a domain's style or a character.</p>
  *
  * <p>A JSON file under {@code config/cataclysm}, written back with its defaults on first run and re-read
  * a couple of seconds after it is edited, so a look can be tuned with the game open: the right values are
- * not a thing anybody can work out on paper, they are a thing you turn until it looks right. A file from
- * before the looks had names (version 13 and older) becomes {@value #MISCHIEF} as it was, with
- * {@value #CHAOS} added beside it.</p>
+ * not a thing anybody can work out on paper, they are a thing you turn until it looks right. A file older
+ * than version {@value #VERSION} is replaced with the defaults.</p>
  */
 public final class MorphSwayConfig {
 
-    /** Parzival's transformation. Also everybody's who has no other, and every change nobody chose. */
+    /** Everybody's transformation whose style names no other, and every change nobody chose. */
+    public static final String DEFAULT = PowerStyle.DEFAULT_TRANSFORMATION;
+
+    /** The Mischief God's transformation: Parzival's. */
     public static final String MISCHIEF = "mischief";
 
-    /** Kjenta's transformation. */
+    /** Kjenta's transformation until 2026-12-08; nobody's now. */
     public static final String CHAOS = "chaos";
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -54,7 +60,7 @@ public final class MorphSwayConfig {
 
     private static final long FILE_CHECK_INTERVAL_MILLIS = 2000L;
 
-    private static final int VERSION = 18;
+    private static final int VERSION = 19;
 
     private static MorphSwayConfig INSTANCE;
     private static long lastKnownModifiedMillis = -1L;
@@ -63,10 +69,9 @@ public final class MorphSwayConfig {
     public int configVersion = VERSION;
 
     /**
-     * By hand, which look a character's transformations use, over their style ({@link #lookFor}):
-     * by the character's book key, a name from {@link #styles}. Empty unless set (since version 18; Parzival's and
-     * Kjenta's, which it used to hold, are their domains' now): the Mischief God's changes are {@value #MISCHIEF},
-     * the Chaos God's {@value #CHAOS}, everybody else's and a change with no character behind it {@value #MISCHIEF}.
+     * By hand, which look a character's transformations use, over their style ({@code PowerStyle#transformation}):
+     * by the character's book key, a name from {@link #styles}. Empty unless set: the Mischief God's changes are
+     * {@value #MISCHIEF}, everybody else's and a change with no character behind it {@value #DEFAULT}.
      */
     public Map<String, String> characters = defaultCharacters();
 
@@ -318,12 +323,24 @@ public final class MorphSwayConfig {
         public Style() {
         }
 
+        /**
+         * Everybody's whose style names no other, until it is tuned: mischief's line and light, in white where a
+         * change has no colours of its own (the plain effect, the one the band's texture was authored against).
+         */
+        public static Style plain() {
+            Style plain = new Style();
+            plain.rimColor = "#FFFFFF";
+            plain.rimEdgeColor = "#FFFFFF";
+            plain.lightRayColor = "#FFFFFF";
+            return plain;
+        }
+
         /** Parzival's: what the transformation was tuned to before it had a name. */
         public static Style mischief() {
             return new Style();
         }
 
-        /** Kjenta's. */
+        /** Kjenta's until 2026-12-08 (the Chaos God's); nobody's now. */
         public static Style chaos() {
             Style chaos = new Style();
             chaos.amplitude = 0.25F;
@@ -403,7 +420,7 @@ public final class MorphSwayConfig {
          * looking exactly as it did before somebody tried to tint it, not make it disappear.</p>
          */
 
-        void sanitize(int fromVersion) {
+        void sanitize() {
             amplitude = Math.max(0.0F, Math.abs(amplitude));
             waves = Math.max(1, Math.min(12, waves));
             detail = Math.max(0.0F, Math.min(1.0F, detail));
@@ -419,25 +436,6 @@ public final class MorphSwayConfig {
             lightRayCount = Math.max(0, Math.min(64, lightRayCount));
             lightRayLength = Math.max(0.0F, Math.min(8.0F, lightRayLength));
             lightRayOpacity = Math.max(0.0F, Math.min(1.0F, lightRayOpacity));
-
-            // Carried to files already on disk, since the first value was simply too bright and nobody
-            // chose it on purpose. Anything set by hand after this is left alone.
-            if (fromVersion < 4 && lightLuminance == 12) {
-                lightLuminance = 8;
-            }
-            // The first slant only ever leaned one way, and at its first value it was not visibly there.
-            // The setting now means the ends of a sweep, so a file still on the value that shipped moves.
-            if (fromVersion < 11 && plateSlant == 0.15F) {
-                plateSlant = 0.25F;
-            }
-            // Rays asked to be fainter and shorter. Files still on the values that shipped move with them;
-            // anything set by hand stays.
-            if (fromVersion < 12 && lightRayLength == 0.8F) {
-                lightRayLength = 0.6F;
-            }
-            if (fromVersion < 12 && lightRayOpacity == 0.14F) {
-                lightRayOpacity = 0.1F;
-            }
 
             jagged = Math.max(0.0F, Math.min(1.0F, jagged));
             rerollTicks = Math.max(0, Math.min(200, rerollTicks));
@@ -460,31 +458,20 @@ public final class MorphSwayConfig {
 
     private static Map<String, Style> defaultStyles() {
         Map<String, Style> styles = new LinkedHashMap<>();
+        styles.put(DEFAULT, Style.plain());
         styles.put(MISCHIEF, Style.mischief());
         styles.put(CHAOS, Style.chaos());
         return styles;
     }
 
-    /** The look called {@code name}, or {@value #MISCHIEF}'s when there is none by that name. */
+    /** The look called {@code name}, or {@value #DEFAULT}'s when there is none by that name. */
     public static Style style(@Nullable String name) {
         MorphSwayConfig config = get();
         Style style = name == null ? null : config.styles.get(name.toLowerCase(Locale.ROOT));
-        return style != null ? style : config.styles.get(MISCHIEF);
+        return style != null ? style : config.styles.get(DEFAULT);
     }
 
-    /**
-     * The look a transformation is drawn in for a style's way of forming things
-     * ({@link PowerStyle#formation}): a sweep is {@value #MISCHIEF}, the line curling round the body;
-     * pixel by pixel is {@value #CHAOS}.
-     */
-    public static String lookFor(PowerStyle.Formation formation) {
-        return switch (formation) {
-            case SWEEP -> MISCHIEF;
-            case PIXELS -> CHAOS;
-        };
-    }
-
-    /** The look {@link #characters} gives a character's changes by hand, or null: their domains decide. */
+    /** The look {@link #characters} gives a character's changes by hand, or null: their style decides. */
     @Nullable
     public static String overrideFor(@Nullable String bookKey) {
         if (bookKey == null) return null;
@@ -568,61 +555,15 @@ public final class MorphSwayConfig {
     }
 
     /**
-     * The file as it stands. One from before the looks had names holds a single look's values at the
-     * top; that look was Parzival's, so it becomes {@value #MISCHIEF}, unchanged, with its old version's
-     * steps applied, and {@value #CHAOS} is added beside it.
+     * The file as it stands, or null to start again from the defaults: one older than version {@value #VERSION}
+     * is replaced, not carried over (2026-12-07: "u can do new config versions, the mod isnt being used anyway,
+     * and its better for testing").
      */
     @Nullable
     private static MorphSwayConfig read(JsonElement root) {
-        if (!(root instanceof JsonObject object)) return null;
-        if (object.has("styles")) {
-            MorphSwayConfig config = GSON.fromJson(object, MorphSwayConfig.class);
-            if (config != null && config.styles != null) {
-                for (Style style : config.styles.values()) {
-                    if (style != null) style.sanitize(config.configVersion);
-                }
-                // Chaos became pixels flipping and twice as fast in version 15. A chaos still on what
-                // version 14 shipped moves with it; a value set by hand is left alone.
-                Style chaos = config.styles.get(CHAOS);
-                if (chaos != null && config.configVersion < 15) {
-                    if (chaos.amplitude == 0.35F) chaos.amplitude = 0.25F;
-                    if (chaos.lineThickness == 2.0F) chaos.lineThickness = 3.0F;
-                    if (chaos.smoothness == 8) chaos.smoothness = 16;
-                    chaos.seamPlate = false;
-                    if (chaos.scatter == 0.0F) chaos.scatter = 0.45F;
-                    if (chaos.pace == 1.0F) chaos.pace = 2.0F;
-                }
-                // Mischief went from lime to Parzival's green in version 16, with the rest of his powers. A
-                // colour still on the old default moves with it; one set by hand is left alone.
-                Style mischief = config.styles.get(MISCHIEF);
-                if (mischief != null && config.configVersion < 16) {
-                    if ("#BFFF00".equalsIgnoreCase(mischief.rimColor)) mischief.rimColor = "#62EB69";
-                    if ("#FFFF00".equalsIgnoreCase(mischief.lightRayColor)) mischief.lightRayColor = "#C6FFC0";
-                }
-                // And in version 17 to his green and lime, nothing of it white: the rays lime and stronger,
-                // the line shading into lime. Chaos keeps its white-edged line (a file from before has no edge
-                // colour, and would take mischief's lime).
-                if (mischief != null && config.configVersion < 17) {
-                    if ("#C6FFC0".equalsIgnoreCase(mischief.lightRayColor)) mischief.lightRayColor = "#C4EE3A";
-                    if (mischief.lightRayColorStrength == 0.2F) mischief.lightRayColorStrength = 0.6F;
-                }
-                if (chaos != null && config.configVersion < 17) chaos.rimEdgeColor = "#FFFFFF";
-            }
-            // Version 18 handed the looks to the domains: the character map's old defaults, if still there, go, so
-            // the domains decide; anything else in it was set by hand and stays.
-            if (config != null && config.characters != null && config.configVersion < 18) {
-                config.characters.remove("parzival", MISCHIEF);
-                config.characters.remove("kjenta", CHAOS);
-            }
-            return config;
-        }
-
-        Style old = GSON.fromJson(object, Style.class);
-        int oldVersion = object.has("configVersion") ? object.get("configVersion").getAsInt() : 0;
-        old.sanitize(oldVersion);
-        MorphSwayConfig config = new MorphSwayConfig();
-        config.styles.put(MISCHIEF, old);
-        return config;
+        if (!(root instanceof JsonObject object) || !object.has("styles") || !object.has("configVersion")) return null;
+        if (object.get("configVersion").getAsInt() < VERSION) return null;
+        return GSON.fromJson(object, MorphSwayConfig.class);
     }
 
     private static void save(MorphSwayConfig config) {
@@ -645,7 +586,7 @@ public final class MorphSwayConfig {
         }
     }
 
-    /** Names lower-cased, both built-in looks always present, every look within its bounds. */
+    /** Names lower-cased, the built-in looks always present, every look within its bounds. */
     private void sanitize() {
         Map<String, Style> named = new LinkedHashMap<>();
         if (styles != null) {
@@ -655,10 +596,11 @@ public final class MorphSwayConfig {
                 }
             });
         }
+        named.putIfAbsent(DEFAULT, Style.plain());
         named.putIfAbsent(MISCHIEF, Style.mischief());
         named.putIfAbsent(CHAOS, Style.chaos());
         for (Style style : named.values()) {
-            style.sanitize(VERSION);
+            style.sanitize();
         }
         styles = named;
 

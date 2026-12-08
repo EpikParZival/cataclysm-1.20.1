@@ -3342,7 +3342,7 @@ public final class SorceryVisuals {
      * you look straight through it and bright at its rim. Pixels flash on it, a slow band of light
      * climbs it, and hits ripple out over it from where they struck. It forms, and goes when let go of,
      * as its caster's style forms things ({@code formation}): a sweep from its front to its back, or
-     * pixel by pixel at random (the Chaos God's), each pixel fading and
+     * pixel by pixel at random (a style's {@code PIXELS}; nobody's for now), each pixel fading and
      * drifting in or out with a flash. What it has taken shows: holes first, then cracks flickering, more
      * of both the closer it is to breaking, and near the end the whole of it unsteady. From inside, in
      * your own view, all of it fainter.

@@ -20,8 +20,8 @@ import parzival.cataclysm.character.build.power.telekinesis.TelekinesisPower;
  *
  * <p>Kjenta, the goddess of chaos: the full {@link GodAbility} set (permanent hidden
  * Resistance I + Strength I, half magic damage, kinetic death protection), and shapeshifting, as
- * Parzival has it, with a transformation of her own: chaos, where his is mischief (the Chaos God's
- * style, {@link ChaosGodDomain#style}: pixel by pixel, which also forms her bubble). Beside it,
+ * Parzival has it, drawn in the default look for now (the Chaos God, {@link ChaosGodDomain}, gives no
+ * style since 2026-12-08), where his is the Mischief God's. Beside it,
  * {@link ChaosMorph}: she changes other people.</p>
  */
 public final class KjentaCharacter {
@@ -37,7 +37,7 @@ public final class KjentaCharacter {
     public static void register() {
         GodAbility.register(KjentaCharacter::isOwner);
         // Shapeshifting, on the last hotbar slot as Parzival has it: the two power keys there pick a
-        // form and wear it. Her changes are drawn as chaos: the Chaos God's style.
+        // form and wear it. Her changes are drawn in her style's look: the default, for now.
         PowerSlots.assign(BOOK_KEY, PowerSlots.LAST_SLOT, ShapeshiftAbility.INSTANCE);
         // Sorcery on the first slot: bolts, the beam, the parry and the bubble. See Sorcery.
         PowerSlots.assign(BOOK_KEY, 0, parzival.cataclysm.character.build.power.sorcery.Sorcery.INSTANCE);

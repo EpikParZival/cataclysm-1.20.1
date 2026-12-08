@@ -13,7 +13,7 @@ import parzival.cataclysm.compat.IrisCompat;
 
 /**
  * The Starfall domain's floor: the End portal (2026-12-08: "for the starfall maybe its better to use the animated end
- * portal texture"), vanilla's sky and stars in its own program, cut to the domain's circle in pixel steps
+ * portal texture"), vanilla's sky and stars in its own program, cut exactly on the domain's outer line
  * ({@code starfall_portal}). Under a shader pack, the still galaxy it had before.
  */
 final class StarfallDomainMaterial {
@@ -22,7 +22,7 @@ final class StarfallDomainMaterial {
     private static final Identifier END_SKY = new Identifier("minecraft", "textures/environment/end_sky.png");
     private static final Identifier END_PORTAL = new Identifier("minecraft", "textures/entity/end_portal.png");
     private static ShaderProgram portal, active;
-    private static GlUniform radiusSquared, clipCenter, grid;
+    private static GlUniform radiusSquared, clipCenter;
     private static int previousSecond;
 
     private StarfallDomainMaterial() {}
@@ -30,13 +30,12 @@ final class StarfallDomainMaterial {
     static void register() {
         CoreShaderRegistrationCallback.EVENT.register(context -> {
             portal = active = null;
-            radiusSquared = clipCenter = grid = null;
+            radiusSquared = clipCenter = null;
             try {
                 context.register(PROGRAM, VertexFormats.POSITION_TEXTURE, program -> {
                     portal = program;
                     radiusSquared = program.getUniform("DomainRadiusSquared");
                     clipCenter = program.getUniform("DomainCenter");
-                    grid = program.getUniform("DomainGrid");
                 });
             } catch (IOException failed) {
                 Cataclysm.LOGGER.warn("Could not load the Starfall's End portal floor. Using its still texture.", failed);
@@ -61,11 +60,9 @@ final class StarfallDomainMaterial {
 
     static ShaderProgram shader() { return active; }
 
-    /** The circle it is cut to, {@code blocks} round the domain's origin moved by dx, dz; the grid is the world's. */
-    static void radius(float blocks, float dx, float dz, double originX, double originZ) {
+    /** The circle it is cut to, {@code blocks} round the domain's origin moved by dx, dz. */
+    static void radius(float blocks, float dx, float dz) {
         if (active == portal && clipCenter != null) clipCenter.set(dx,dz);
         if (active == portal && radiusSquared != null) radiusSquared.set(blocks * blocks);
-        if (active == portal && grid != null)
-            grid.set((float) (originX - Math.floor(originX)), (float) (originZ - Math.floor(originZ)));
     }
 }

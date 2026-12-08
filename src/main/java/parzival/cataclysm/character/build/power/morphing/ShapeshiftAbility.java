@@ -207,12 +207,12 @@ public final class ShapeshiftAbility implements CharacterPower {
         // All but the one this player is: that is the face they already wear, and wearing your own is the
         // disguise that fools nobody. Their *other* characters stay — somebody who holds two is two
         // people here, and turning into the other one is the whole point of keeping a look for each.
-        java.util.UUID own = parzival.cataclysm.character.CharacterFaces.activeFace(player.getUuid())
+        java.util.UUID own = parzival.cataclysm.character.CharacterFaces.activeFace(player)
                 .map(com.mojang.authlib.GameProfile::getId)
                 .orElse(null);
 
         List<parzival.cataclysm.character.CharacterFaces.Listing> characters =
-                parzival.cataclysm.character.CharacterFaces.listing().stream()
+                parzival.cataclysm.character.CharacterFaces.listing(player.getServer()).stream()
                         .filter(character -> !character.face().equals(own))
                         .toList();
 

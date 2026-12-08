@@ -80,7 +80,7 @@ public final class MorphDisguise {
 
         // Not wearing anybody else's face — wearing their own name, which is their character's if they
         // have one. Nothing for everyone else, who are shown as their account.
-        return parzival.cataclysm.character.CharacterFaces.activeFace(player.getUuid()).orElse(null);
+        return parzival.cataclysm.character.CharacterFaces.activeFace((ServerPlayerEntity) player).orElse(null);
     }
 
     /** The borrowed name alone, or null. For mods that print a bare name string. */

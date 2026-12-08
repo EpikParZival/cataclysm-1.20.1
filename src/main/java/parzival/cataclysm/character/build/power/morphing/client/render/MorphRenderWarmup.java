@@ -70,7 +70,7 @@ public final class MorphRenderWarmup {
         MorphSway sway = new MorphSway(0.2F, 3, 0.5F, pixel, 0.2F, 0.25F,
                 1.0F / 16.0F, 1.0F / 8.0F, true, 8, 0.0F, 0.0F,
                 parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig.style(
-                        parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig.MISCHIEF),
+                        parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig.DEFAULT),
                 new float[] {1.0F, 1.0F, 1.0F}, new float[] {1.0F, 1.0F, 1.0F});
 
         MorphSway.Rim lowerShape = sway.lower(0.4F, 0x5EED);

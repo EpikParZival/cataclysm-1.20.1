@@ -101,10 +101,24 @@ public final class BeastTamerVisuals {
                 for(int j=0;j<BANDS;j++)for(int i=0;i<SIDES;i++){
                     double nx=(X[j][i]+X[j+1][i+1])*.5,ny=(Y[j][i]+Y[j+1][i+1])*.5,nz=(Z[j][i]+Z[j+1][i+1])*.5;
                     if(!inside && nx*(eye.x-w.at.x)+ny*(eye.y-w.at.y)+nz*(eye.z-w.at.z)<radius*.93)continue;
+                    int flat=0,flatAlpha=0;
+                    if(!glass){
+                        // In flat facets (2026-12-08: "Yes, it should be pixelated"): each one colour, its middle's.
+                        double l=Math.sqrt(nx*nx+ny*ny+nz*nz),cx=nx/l,cy=ny/l,cz=nz/l;
+                        double vx=eye.x-(w.at.x+cx*radius),vy=eye.y-(w.at.y+cy*radius),vz=eye.z-(w.at.z+cz*radius);
+                        double inv=1/Math.max(.0001,Math.sqrt(vx*vx+vy*vy+vz*vz));vx*=inv;vy*=inv;vz*=inv;
+                        double nv=cx*vx+cy*vy+cz*vz,edge=1-Math.min(1,Math.abs(nv)),rx=2*nv*cx-vx,ry=2*nv*cy-vy;
+                        double horizon=MathHelper.clamp(1-Math.abs(ry)*4,0,1);
+                        double bright=Math.min(1,Math.pow(Math.max(0,rx*sunx+ry*suny),15)*.8+.54*horizon*horizon);
+                        double sky=MathHelper.clamp(.5+.70*ry,0,1);
+                        flat=((int)(128+66*sky+55*bright)<<16)|((int)(135+72*sky+45*bright)<<8)|(int)(145+76*sky+32*bright);
+                        flatAlpha=(int)(fade*(4+52*edge*edge+56*bright));
+                    }
                     for(int corner=0;corner<4;corner++){
                         int jj=j+(corner>=2?1:0),ii=i+(corner==1||corner==2?1:0);
                         nx=X[jj][ii];ny=Y[jj][ii];nz=Z[jj][ii];
                         double x=w.at.x+nx*radius,y=w.at.y+ny*radius,z=w.at.z+nz*radius;
+                        if(!glass){cheap.vertex(x,y,z,flat,flatAlpha);continue;}
                         double vx=eye.x-x,vy=eye.y-y,vz=eye.z-z,inv=1/Math.max(.0001,Math.sqrt(vx*vx+vy*vy+vz*vz));
                         vx*=inv;vy*=inv;vz*=inv;
                         double nv=nx*vx+ny*vy+nz*vz,edge=1-Math.min(1,Math.abs(nv));
@@ -113,16 +127,10 @@ public final class BeastTamerVisuals {
                         double horizon=MathHelper.clamp(1-Math.abs(ry)*4,0,1);
                         bright=Math.min(1,bright+.54*horizon*horizon);
                         double sky=MathHelper.clamp(.5+.70*ry,0,1);
-                        if(glass){
-                            double sx=nx*right.x+ny*right.y+nz*right.z,sy=nx*up.x+ny*up.y+nz*up.z;
-                            out.vertex(matrix,(float)(x-eye.x),(float)(y-eye.y),(float)(z-eye.z))
-                                    .color((int)(edge*255),(int)(bright*255),(int)(sky*255),(int)(fade*255))
-                                    .texture((float)sx,(float)sy).next();
-                        }else{
-                            int r=(int)(128+66*sky+55*bright),g=(int)(135+72*sky+45*bright),b=(int)(145+76*sky+32*bright);
-                            int a=(int)(fade*(4+52*edge*edge+56*bright));
-                            cheap.vertex(x,y,z,(r<<16)|(g<<8)|b,a);
-                        }
+                        double sx=nx*right.x+ny*right.y+nz*right.z,sy=nx*up.x+ny*up.y+nz*up.z;
+                        out.vertex(matrix,(float)(x-eye.x),(float)(y-eye.y),(float)(z-eye.z))
+                                .color((int)(edge*255),(int)(bright*255),(int)(sky*255),(int)(fade*255))
+                                .texture((float)sx,(float)sy).next();
                     }
                 }
             }

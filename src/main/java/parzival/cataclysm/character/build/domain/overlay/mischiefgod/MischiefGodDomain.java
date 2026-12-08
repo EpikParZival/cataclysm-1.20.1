@@ -5,6 +5,7 @@ import net.minecraft.util.Identifier;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.build.domain.Domain;
 import parzival.cataclysm.character.build.domain.Perk;
+import parzival.cataclysm.character.build.power.morphing.config.MorphSwayConfig;
 import parzival.cataclysm.character.build.style.PowerStyle;
 
 import java.util.List;
@@ -12,8 +13,9 @@ import java.util.List;
 /**
  * The god of mischief, an overlay domain.
  *
- * <p>Its style ({@link #style}): whatever its powers make sweeps into being and away, front to back. So transformations
- * are the mischief look. The plain way, given outright so that it covers a style from the domains under it.</p>
+ * <p>Its style ({@link #style}): only its transformation, the mischief look, a line curling round the body (Parzival's).
+ * The rest of its powers are drawn in their default looks (2026-12-08: "Remove any domain styles for now. Except for
+ * parzival's morph transition").</p>
  */
 public final class MischiefGodDomain extends Domain {
 
@@ -38,7 +40,7 @@ public final class MischiefGodDomain extends Domain {
     private static final List<Perk> PERKS = List.of(WIT, INTELLECT, LANGUAGES);
 
     private static final PowerStyle STYLE = PowerStyle.builder()
-            .formation(PowerStyle.Formation.SWEEP)
+            .transformation(MorphSwayConfig.MISCHIEF)
             .build();
 
     public static final MischiefGodDomain INSTANCE = new MischiefGodDomain();

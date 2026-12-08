@@ -154,11 +154,11 @@ public final class MorphTransition {
     private final int seed;
 
     /**
-     * Which look this change is drawn as: a name from {@code MorphSwayConfig}'s styles, mischief
-     * (Parzival's) or chaos (Kjenta's). Chosen once, on the server, from who is changing, and sent with
-     * the rest, so every viewer draws the same one.
+     * Which look this change is drawn as: a name from {@code MorphSwayConfig}'s styles, the default or
+     * the Mischief God's mischief (Parzival's). Chosen once, on the server, from who is changing, and sent
+     * with the rest, so every viewer draws the same one.
      */
-    private String style = MorphSwayConfig.MISCHIEF;
+    private String style = MorphSwayConfig.DEFAULT;
 
     /**
      * The changer's two colours, {@code 0xRRGGBB}, from their character's theme (2026-10-22: the line in the

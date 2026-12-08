@@ -44,9 +44,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class CharacterSpellBookAssigner {
-    private static final String ASSIGNED_TAG = "CataclysmAssignedSpellBook";
-    private static final String BOOK_KEY_TAG = "CataclysmSpellBookKey";
-    private static final String OWNER_UUID_TAG = "CataclysmBoundOwner";
+    public static final String ASSIGNED_TAG = "CataclysmAssignedSpellBook";
+    public static final String BOOK_KEY_TAG = "CataclysmSpellBookKey";
+    public static final String OWNER_UUID_TAG = "CataclysmBoundOwner";
 
     /** Spell Engine 1.10's spell book slot; and 0.15's, still looked for in case a pack keeps it. */
     private static final String SPELL_ENGINE_BOOK_GROUP = "spell";
@@ -86,10 +86,7 @@ public final class CharacterSpellBookAssigner {
         ScottCharacter.register();
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> queueAssignment(handler.player));
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-            if (oldPlayer.getCommandTags().contains(IllagerBook.ISSUED)) newPlayer.addCommandTag(IllagerBook.ISSUED);
-            queueAssignment(newPlayer);
-        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> queueAssignment(newPlayer));
         UseEntityCallback.EVENT.register(CharacterSpellBookAssigner::handleCharacterInteraction);
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -123,7 +120,6 @@ public final class CharacterSpellBookAssigner {
      */
     @org.jetbrains.annotations.Nullable
     public static String bookKeyOf(ItemStack stack) {
-        if (stack != null && IllagerBook.isBook(stack)) return "Illager";
         if (stack == null || stack.isEmpty() || !stack.hasNbt()) return null;
 
         NbtCompound nbt = stack.getNbt();
@@ -169,8 +165,7 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        return !IllagerBook.unlocks(trinketInventory, player)
-                && CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
+        return CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
     public static boolean shouldLockCharacterSpellBookScreenSlot(Slot slot, PlayerEntity player) {
@@ -180,7 +175,6 @@ public final class CharacterSpellBookAssigner {
 
         return isCharacterSpellBookSlot(trinketInventory)
                 && player != null
-                && !IllagerBook.unlocks(trinketInventory, player)
                 && CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
@@ -194,8 +188,7 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
-        return !IllagerBook.unlocks(inventory, player)
-                && CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
+        return CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent();
     }
 
     public static void purgeAssignedBooks(ServerPlayerEntity player) {
@@ -227,30 +220,17 @@ public final class CharacterSpellBookAssigner {
         if (!CharacterSelectionManager.canPlay(player, newBookKey)) {
             return false;
         }
-        // Asked for by either spelling, the username or the key: which character it is.
-        String newKey = CharacterSpellBookRegistry.resolveKey(player.getUuid(), newBookKey)
-                .or(() -> CharacterSpellBookRegistry.resolveAnyKey(newBookKey))
-                .orElse(newBookKey);
-        boolean toIllager = IllagerCharacter.BOOK_KEY.equalsIgnoreCase(newKey);
-
         // Copy the character being left while it is still the active one. From the next line on, this
         // account's player file belongs to the new character, so this is the last moment the old one's
         // look can be read for anybody who wears its face later. See CharacterAppearances.
         CharacterAppearances.capture(player);
         CharacterAppearances.save(player.getServer());
 
-        // An explicit character switch may put the portable book away, but must not destroy it.
-        // Passive assignment, by contrast, must never take an intentionally worn Illager book off.
-        if (!toIllager) {
-            putAwayIllagerBook(player);
-        }
-
         // Purge while the OLD character is still the active one, then commit the
         // selection and place the new book.
         purgeAssignedBooks(player);
         CharacterSelectionManager.select(player.getServer(), player.getUuid(), newBookKey);
         ensureAssignedBook(player);
-        if (toIllager) putOnIllagerBook(player);
 
         // The character just switched to is now the live one, and the one just left is now a saved copy;
         // both faces changed meaning for every client at once.
@@ -259,59 +239,6 @@ public final class CharacterSpellBookAssigner {
         // And this player is now shown under the new character's name, in chat and in the tab list.
         parzival.cataclysm.character.build.power.morphing.MorphDisguise.refresh(player);
         return true;
-    }
-
-    /** A worn portable Illager book into the inventory (or dropped, if full): put away, never destroyed. */
-    private static void putAwayIllagerBook(ServerPlayerEntity player) {
-        findSpellBookSlot(player).ifPresent(slot -> {
-            ItemStack book = slot.getStack();
-            if (!IllagerBook.isBook(book)) return;
-            runInternalBookMutation(() -> {
-                slot.setStack(ItemStack.EMPTY);
-                slot.markDirty();
-            });
-            if (!player.getInventory().insertStack(book)) player.dropItem(book, false);
-        });
-    }
-
-    /**
-     * Switched to the Illager on purpose (2026-12-07: "when switching rafiu I dont get a book"): the portable book goes
-     * on, whatever became of the first one. One they carry is put on; with none on them, a new one. Only an explicit
-     * switch does this: the passive assignment still hands out the first book once and never again
-     * ({@link IllagerBook#ISSUED}), so a book taken off afterwards stays off until the next switch.
-     */
-    private static void putOnIllagerBook(ServerPlayerEntity player) {
-        findSpellBookSlot(player).ifPresent(slot -> {
-            ItemStack worn = slot.getStack();
-            if (IllagerBook.isBook(worn)) return;
-            ItemStack book = takeIllagerBook(player);
-            if (book.isEmpty()) {
-                Optional<Item> item = resolveSpellBookItem(IllagerCharacter.BOOK_KEY);
-                if (item.isEmpty()) return;
-                book = createAssignedBook(item.get(), IllagerCharacter.BOOK_KEY, player);
-            }
-            ItemStack wearing = book;
-            ItemStack displaced = worn.copy();
-            runInternalBookMutation(() -> {
-                slot.setStack(wearing);
-                slot.markDirty();
-            });
-            if (!displaced.isEmpty() && !player.getInventory().insertStack(displaced)) player.dropItem(displaced, false);
-            player.addCommandTag(IllagerBook.ISSUED);
-            syncPlayer(player);
-        });
-    }
-
-    /** The first Illager book in {@code player}'s inventory, taken out of it; empty if they carry none. */
-    private static ItemStack takeIllagerBook(ServerPlayerEntity player) {
-        for (int i = 0; i < player.getInventory().size(); i++) {
-            ItemStack stack = player.getInventory().getStack(i);
-            if (!IllagerBook.isBook(stack)) continue;
-            player.getInventory().setStack(i, ItemStack.EMPTY);
-            player.getInventory().markDirty();
-            return stack;
-        }
-        return ItemStack.EMPTY;
     }
 
     /**
@@ -326,7 +253,6 @@ public final class CharacterSpellBookAssigner {
         if (own.isPresent()) {
             switchActiveCharacter(player, own.get());
         } else {
-            putAwayIllagerBook(player);
             purgeAssignedBooks(player);
             CharacterSelectionManager.clear(player.getServer(), player.getUuid());
             parzival.cataclysm.character.build.power.morphing.MorphNetworking.broadcastCharacters(player.getServer());
@@ -346,18 +272,49 @@ public final class CharacterSpellBookAssigner {
      * book. The commands just apply the book."). The Illager's portable book, or a character's stamped book, whoever it
      * was stamped for; empty with none on, for anything that is not a player, and in a dream (nobody is their character
      * there: no powers, abilities or disabilities). {@code /character} only puts a book on ({@link #switchActiveCharacter},
-     * kept on by {@link #ensureAssignedBook}); every power, perk, domain, style and colour reads this. Server side.
-     * The selection ({@link CharacterSelectionManager}) is who a player is shown as: their name, face and look.
+     * kept on by {@link #ensureAssignedBook}); every power, perk, domain, style and colour reads this, and so does who
+     * they are shown as ({@link #shownAs}: name, face and look). Server side.
      */
     public static Optional<String> characterOf(@org.jetbrains.annotations.Nullable Entity entity) {
         if (!(entity instanceof ServerPlayerEntity player) || Dreamscape.isDreaming(player)) return Optional.empty();
-        if (IllagerBook.isWearing(player)) return Optional.of(canonical(IllagerCharacter.BOOK_KEY));
         return findSpellBookSlot(player).flatMap(slot -> stampedCharacter(slot.getStack()));
+    }
+
+    /** The character each player was last seen wearing the book of, outside a dream; kept through a dream and a logout. */
+    private static final Map<UUID, String> WORN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Who {@code player} is shown as, their name, face and look (2026-12-08: "Everything about that character should be
+     * connected to its book"): the character whose book they wear ({@link #characterOf}). In a dream, where the book is
+     * in the dream's stash, the one they wore going in.
+     */
+    public static Optional<String> shownAs(ServerPlayerEntity player) {
+        if (Dreamscape.isDreaming(player)) return Optional.ofNullable(WORN.get(player.getUuid()));
+        return characterOf(player);
+    }
+
+    /** Who the player with this account was last shown as, online or not; empty if nobody, or not seen since a restart. */
+    public static Optional<String> lastShownAs(UUID account) {
+        return Optional.ofNullable(WORN.get(account));
+    }
+
+    /**
+     * A book put on or taken off, by {@code /character} or by hand: the look of the character left is kept
+     * ({@link CharacterAppearances}), and everybody sees the player under the new name and face.
+     */
+    private static void noticeWorn(ServerPlayerEntity player, Optional<String> now) {
+        if (Dreamscape.isDreaming(player)) return;
+        String key = now.orElse(null);
+        String before = key == null ? WORN.remove(player.getUuid()) : WORN.put(player.getUuid(), key);
+        if (key == null ? before == null : key.equalsIgnoreCase(before)) return;
+        if (before != null) CharacterAppearances.capture(player, before);
+        parzival.cataclysm.character.build.power.morphing.MorphNetworking.broadcastCharacters(player.getServer());
+        parzival.cataclysm.character.build.power.morphing.MorphDisguise.refresh(player);
     }
 
     /** The character a stamped book is, if it is that character's own book item; in the registry's spelling. */
     private static Optional<String> stampedCharacter(ItemStack stack) {
-        if (stack.isEmpty() || IllagerBook.isBook(stack)) return Optional.empty();
+        if (stack.isEmpty()) return Optional.empty();
         NbtCompound nbt = stack.getNbt();
         if (nbt == null || !nbt.getBoolean(ASSIGNED_TAG)) return Optional.empty();
         String key = nbt.getString(BOOK_KEY_TAG);
@@ -440,6 +397,7 @@ public final class CharacterSpellBookAssigner {
         // The book they wear decides who they are (2026-12-08); a selection only keeps its book on.
         if (CharacterSelectionManager.getActiveBookKey(player.getUuid()).isPresent()) ensureAssignedBook(player);
         Optional<String> maybeBookKey = characterOf(player);
+        noticeWorn(player, maybeBookKey);
         if (maybeBookKey.isEmpty()) {
             return;
         }
@@ -485,25 +443,6 @@ public final class CharacterSpellBookAssigner {
         Item bookItem = maybeBookItem.get();
         SpellBookSlotTarget slot = maybeSlot.get();
         ItemStack equipped = slot.getStack();
-
-        if (IllagerCharacter.BOOK_KEY.equalsIgnoreCase(bookKey)) {
-            // Grant the initial item once. An empty slot after that is an intentional unequip,
-            // including when the book is stored in a chest or handed to another player.
-            if (!player.getCommandTags().contains(IllagerBook.ISSUED)) IllagerBook.update(player);
-            if (IllagerBook.normalize(equipped)) slot.markDirty();
-            if (player.getCommandTags().contains(IllagerBook.ISSUED)) return true;
-            ItemStack initialBook = createAssignedBook(bookItem, bookKey, player);
-            if (equipped.isEmpty()) runInternalBookMutation(() -> {
-                slot.setStack(initialBook);
-                slot.markDirty();
-            });
-            else if (!player.getInventory().insertStack(initialBook)) player.dropItem(initialBook, false);
-            player.addCommandTag(IllagerBook.ISSUED);
-            syncPlayer(player);
-            return true;
-        }
-        // Wearing the portable Illager character takes precedence over an account's default.
-        if (IllagerBook.isBook(equipped)) return true;
 
         if (isAssignedBookStack(player, equipped, bookItem, bookKey)) {
             removeOwnedAssignedBooksFromInventory(player, bookKey);
@@ -693,7 +632,7 @@ public final class CharacterSpellBookAssigner {
     private static ItemStack createAssignedBook(Item bookItem, String bookKey, ServerPlayerEntity player) {
         ItemStack stack = new ItemStack(bookItem);
         stampAssignedBook(stack, bookKey, player);
-        if (!IllagerBook.isBook(stack)) stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
+        stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
         return stack;
     }
 
@@ -703,7 +642,6 @@ public final class CharacterSpellBookAssigner {
         nbt.putString(BOOK_KEY_TAG, bookKey);
         nbt.putUuid(OWNER_UUID_TAG, player.getUuid());
         nbt.putBoolean("Unbreakable", true);
-        IllagerBook.normalize(stack);
     }
 
     private static void removeOwnedAssignedBooksFromInventory(ServerPlayerEntity player, String bookKey) {
@@ -733,13 +671,13 @@ public final class CharacterSpellBookAssigner {
             return false;
         }
 
+        // A stamped book without an owner is one of the Illager's old portable books (they had it taken off them).
         NbtCompound nbt = stack.getNbt();
-        return nbt == null || !nbt.getBoolean(ASSIGNED_TAG);
+        return nbt == null || !nbt.getBoolean(ASSIGNED_TAG) || !nbt.containsUuid(OWNER_UUID_TAG);
     }
 
     private static boolean isOwnedAssignedBook(PlayerEntity player, ItemStack stack, String expectedBookKey) {
-        // Portable Illager books are never account-owned inventory that may be purged or locked.
-        if (stack.isEmpty() || IllagerBook.isBook(stack)) {
+        if (stack.isEmpty()) {
             return false;
         }
 

@@ -235,19 +235,16 @@ final class StarfallFissureVisuals {
         }
     }
 
+    /** A leaping shard, in pixels in its own plane (2026-12-08: "Yes, it should be pixelated"). */
     private static void shard(Geometry g,Segment s,double ay,double by,double ha,double hb,
                               double from,double to,double lo,double hi,double width,int tail,int tip) {
         double middle=(from+to)*0.5,mid=(lo+hi)*0.5;
-        shardVertex(g,s,ay,by,ha,hb,from,lo,tail,28);
-        shardVertex(g,s,ay,by,ha,hb,middle-width,mid,tip,195);
-        shardVertex(g,s,ay,by,ha,hb,to,hi,tip,235);
-        shardVertex(g,s,ay,by,ha,hb,middle+width,mid,tip,195);
-    }
-
-    private static void shardVertex(Geometry g,Segment s,double ay,double by,double ha,double hb,
-                                    double t,double h,int color,int alpha) {
-        g.vertex(s.a.x+(s.b.x-s.a.x)*t,ay+(by-ay)*t+(ha+(hb-ha)*t)*h,
-                 s.a.z+(s.b.z-s.a.z)*t,color,alpha);
+        double t0=from,t1=middle-width,t2=to,t3=middle+width;
+        g.sprite(s.a.x+(s.b.x-s.a.x)*t0,ay+(by-ay)*t0+(ha+(hb-ha)*t0)*lo,s.a.z+(s.b.z-s.a.z)*t0,
+                 s.a.x+(s.b.x-s.a.x)*t1,ay+(by-ay)*t1+(ha+(hb-ha)*t1)*mid,s.a.z+(s.b.z-s.a.z)*t1,
+                 s.a.x+(s.b.x-s.a.x)*t2,ay+(by-ay)*t2+(ha+(hb-ha)*t2)*hi,s.a.z+(s.b.z-s.a.z)*t2,
+                 s.a.x+(s.b.x-s.a.x)*t3,ay+(by-ay)*t3+(ha+(hb-ha)*t3)*mid,s.a.z+(s.b.z-s.a.z)*t3,
+                 tail,28,tip,195,tip,235,tip,195);
     }
 
     /**
@@ -280,23 +277,22 @@ final class StarfallFissureVisuals {
         int stride=detail?1:2;
         for (int i=0;i<c.sides;i+=stride) {
             int j=i+stride;
+            // In pixels, each piece in its own plane (2026-12-08: "Yes, it should be pixelated").
             if (dark) {
-                // QUADS with a duplicated corner emit the sector as one triangle.
-                g.vertex(f.x,y,f.z,0x091030,alpha);
-                g.vertex(f.x+c.x(i,r,RADIUS),y,f.z+c.z(i,r,RADIUS),0x091030,alpha);
-                g.vertex(f.x+c.x(j,r,RADIUS),y,f.z+c.z(j,r,RADIUS),0x091030,alpha);
-                g.vertex(f.x,y,f.z,0x091030,alpha);
+                // A sector: a triangle, its centre given twice.
+                g.sprite(f.x,y,f.z, f.x+c.x(i,r,RADIUS),y,f.z+c.z(i,r,RADIUS), f.x+c.x(j,r,RADIUS),y,f.z+c.z(j,r,RADIUS),
+                        f.x,y,f.z, 0x091030,alpha,0x091030,alpha,0x091030,alpha,0x091030,alpha);
             } else {
                 double inner=Math.max(0,r-0.075), by=y+0.02;
-                g.vertex(f.x+c.x(i,r,RADIUS),by,f.z+c.z(i,r,RADIUS),0x59B6FF,alpha);
-                g.vertex(f.x+c.x(j,r,RADIUS),by,f.z+c.z(j,r,RADIUS),0x59B6FF,alpha);
-                g.vertex(f.x+c.x(j,inner,RADIUS-0.075),by,f.z+c.z(j,inner,RADIUS-0.075),0xACF7FF,alpha);
-                g.vertex(f.x+c.x(i,inner,RADIUS-0.075),by,f.z+c.z(i,inner,RADIUS-0.075),0xACF7FF,alpha);
+                g.sprite(f.x+c.x(i,r,RADIUS),by,f.z+c.z(i,r,RADIUS), f.x+c.x(j,r,RADIUS),by,f.z+c.z(j,r,RADIUS),
+                        f.x+c.x(j,inner,RADIUS-0.075),by,f.z+c.z(j,inner,RADIUS-0.075),
+                        f.x+c.x(i,inner,RADIUS-0.075),by,f.z+c.z(i,inner,RADIUS-0.075),
+                        0x59B6FF,alpha,0x59B6FF,alpha,0xACF7FF,alpha,0xACF7FF,alpha);
                 if (h>0) {
-                    g.vertex(f.x+c.dx[i]*RADIUS,y,f.z+c.dz[i]*RADIUS,0x71DEFF,196);
-                    g.vertex(f.x+c.dx[j]*RADIUS,y,f.z+c.dz[j]*RADIUS,0x71DEFF,196);
-                    g.vertex(f.x+c.x(j,RADIUS*0.12,RADIUS),top,f.z+c.z(j,RADIUS*0.12,RADIUS),0xB8F8FF,154);
-                    g.vertex(f.x+c.x(i,RADIUS*0.12,RADIUS),top,f.z+c.z(i,RADIUS*0.12,RADIUS),0xB8F8FF,154);
+                    g.sprite(f.x+c.dx[i]*RADIUS,y,f.z+c.dz[i]*RADIUS, f.x+c.dx[j]*RADIUS,y,f.z+c.dz[j]*RADIUS,
+                            f.x+c.x(j,RADIUS*0.12,RADIUS),top,f.z+c.z(j,RADIUS*0.12,RADIUS),
+                            f.x+c.x(i,RADIUS*0.12,RADIUS),top,f.z+c.z(i,RADIUS*0.12,RADIUS),
+                            0x71DEFF,196,0x71DEFF,196,0xB8F8FF,154,0xB8F8FF,154);
                 }
             }
         }

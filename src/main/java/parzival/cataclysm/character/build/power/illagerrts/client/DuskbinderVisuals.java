@@ -14,8 +14,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import parzival.cataclysm.client.fx.BloodsparkRenderTypes;
 import parzival.cataclysm.client.render.LateWorldDraw;
 import parzival.cataclysm.hurling.client.render.HurlingTrailRenderTypes;
-import team.lodestar.lodestone.systems.rendering.VFXBuilders;
-import team.lodestar.lodestone.systems.rendering.trail.TrailPoint;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
@@ -96,7 +94,7 @@ public final class DuskbinderVisuals {
             getContextModel().render(m,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(MASK[stage])),light,OverlayTexture.DEFAULT_UV,1,1,1,1);
         }
     }
-    /** Both passes feed Cataclysm's existing Lodestone ribbons. No particle instances or emitters are created. */
+    /** Both passes draw her strokes in pixels in Cataclysm's ribbon layers ({@link Brush}). No particle instances or emitters are created. */
     private static void render(WorldRenderContext ctx){
         if(world==null || (events.isEmpty()&&!DuskbinderWardVisuals.active()) || ctx.world()!=world || ctx.matrixStack()==null
                 || parzival.cataclysm.compat.IrisCompat.renderingShadowPass())return;
@@ -132,20 +130,42 @@ public final class DuskbinderVisuals {
             if(DuskbinderWardVisuals.active())DuskbinderWardVisuals.totems(ctx);
         }finally{RenderSystem.setShaderColor(tint[0],tint[1],tint[2],tint[3]);}
     }
+    /**
+     * Her strokes, in pixels (2026-12-08: "Yes, it should be pixelated"): squares of the world's grid facing the camera
+     * along each stroke, as the Starfall's lines are ({@link IllusionerCaptainVisuals.Geometry}), in the same layers as
+     * the ribbons they were, a wide stroke in rows of smaller ones.
+     */
     static final class Brush{
+        /** The widest a row of pixels is; a wider stroke is several rows side by side. */
+        private static final double ROW=.2;
         final MatrixStack stack;final Vec3d eye;final boolean glow;
-        final VFXBuilders.WorldVFXBuilder builder;
-        final ArrayList<TrailPoint> pts=new ArrayList<>(54);int left,spent;
+        final IllusionerCaptainVisuals.Geometry pixels;
+        final ArrayList<Vec3d> pts=new ArrayList<>(54);int left,spent;
         Brush(MatrixStack s,Vec3d eye,RenderLayer layer,VertexConsumerProvider out,boolean glow,int budget){
             stack=s;this.eye=eye;this.glow=glow;left=budget;
-            builder=VFXBuilders.createWorld().setVertexConsumer(glow?BloodsparkRenderTypes.buffer(out,layer):HurlingTrailRenderTypes.buffer(out,layer))
-                    .setFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            pixels=IllusionerCaptainVisuals.Geometry.textured(glow?BloodsparkRenderTypes.buffer(out,layer):HurlingTrailRenderTypes.buffer(out,layer),
+                    s.peek().getPositionMatrix(),eye);
         }
-        void at(Vec3d o,double x,double y,double z){pts.add(new TrailPoint(new Vec3d(o.x+x-eye.x,o.y+y-eye.y,o.z+z-eye.z)));}
+        void at(Vec3d o,double x,double y,double z){pts.add(new Vec3d(o.x+x,o.y+y,o.z+z));}
         void stroke(int rgb,double opacity,double width){
             int n=pts.size();if(n>=2&&n<=left&&opacity>.014&&width>.001){
-                builder.setColorRaw(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f)
-                        .setAlpha((float)Math.min(1,opacity)).renderTrail(stack,pts,(float)width);
+                int alpha=(int)(255*Math.min(1,opacity)),rows=Math.min(4,(int)Math.ceil(width/ROW));
+                double each=width/rows;
+                for(int k=0;k<rows;k++){
+                    double offset=(k-(rows-1)*.5)*each;
+                    for(int i=1;i<n;i++){
+                        Vec3d a=pts.get(i-1),b=pts.get(i);
+                        double sx=0,sy=0,sz=0;
+                        if(rows>1){
+                            // Across the stroke, as the camera sees it.
+                            double dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,vx=(a.x+b.x)*.5-eye.x,vy=(a.y+b.y)*.5-eye.y,vz=(a.z+b.z)*.5-eye.z;
+                            sx=dy*vz-dz*vy;sy=dz*vx-dx*vz;sz=dx*vy-dy*vx;
+                            double l=Math.sqrt(sx*sx+sy*sy+sz*sz);if(l<1e-9)continue;
+                            sx*=offset/l;sy*=offset/l;sz*=offset/l;
+                        }
+                        pixels.line(a.x+sx,a.y+sy,a.z+sz,b.x+sx,b.y+sy,b.z+sz,each,rgb,alpha);
+                    }
+                }
                 left-=n;spent+=n;
             }pts.clear();
         }

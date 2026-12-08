@@ -57,15 +57,14 @@ public final class CharacterCommand {
     private static int showCurrent(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {
         ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
         List<String> available = CharacterSelectionManager.getSelectableNames(player);
+        // Who they are is the book they wear, whoever it was stamped for (2026-12-08).
+        Optional<String> active = CharacterSpellBookAssigner.shownAs(player).map(CharacterSpellBookRegistry::displayName);
 
-        if (available.isEmpty()) {
+        if (available.isEmpty() && active.isEmpty()) {
             context.getSource().sendError(Text.literal("You have no assigned character."));
             return 0;
         }
 
-        // An operator with no character of their own may not be playing anyone yet.
-        Optional<String> active = CharacterSelectionManager.getActiveBookKey(player.getUuid())
-                .map(CharacterSpellBookRegistry::displayName);
         if (active.isPresent()) {
             context.getSource().sendFeedback(() -> Text.literal("Playing as ")
                     .append(Text.literal(active.get()).formatted(Formatting.AQUA)), false);
@@ -73,7 +72,7 @@ public final class CharacterCommand {
             context.getSource().sendFeedback(() -> Text.literal("Not playing a character"), false);
         }
 
-        if (available.size() > 1 || active.isEmpty()) {
+        if (!available.isEmpty() && (available.size() > 1 || active.isEmpty())) {
             context.getSource().sendFeedback(() -> Text.literal("Available: ")
                     .append(Text.literal(String.join(", ", available)).formatted(Formatting.GRAY))
                     .append(Text.literal(" (/character <type>)").formatted(Formatting.DARK_GRAY)), false);

@@ -236,12 +236,13 @@ public final class MorphManager {
 
     /**
      * The look {@code entity}'s transformations are drawn in, and those they cause in others: the look config's
-     * character map's, if it names them by hand; else the one their style forms things in (their domains', and their
-     * character's own over it: {@link MorphSwayConfig#lookFor}, a sweep the mischief look, pixel by pixel the chaos one).
+     * character map's, if it names them by hand; else the one their style names (their domains', and their
+     * character's own over it: {@code PowerStyle#transformation}; the Mischief God's the mischief look, everybody
+     * else's the default one).
      */
     public static String lookOf(LivingEntity entity) {
         String set = MorphSwayConfig.overrideFor(parzival.cataclysm.character.CharacterSpellBookAssigner.characterOf(entity).orElse(null));
-        return set != null ? set : MorphSwayConfig.lookFor(PowerStyles.of(MorphingPower.INSTANCE, entity).formation());
+        return set != null ? set : PowerStyles.of(MorphingPower.INSTANCE, entity).transformation();
     }
 
     public static MorphState get(UUID uuid) {
@@ -412,7 +413,7 @@ public final class MorphManager {
 
     /**
      * As {@link #beginTransition(ServerPlayerEntity, MorphState, int)}, drawn as the look called
-     * {@code look} rather than the changer's own: somebody Kjenta changes is changed in her chaos.
+     * {@code look} rather than the changer's own: somebody Kjenta changes is changed in her look.
      */
     public static boolean beginTransition(ServerPlayerEntity player, MorphState target, int heldTicks,
                                           @org.jetbrains.annotations.Nullable String look) {

@@ -37,7 +37,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.WorldChunk;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
-import parzival.cataclysm.character.CharacterSelectionManager;
+import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.Dwelling;
 import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.DwellingScanner;
 import parzival.cataclysm.character.build.domain.overlay.vampire.threshold.ThresholdBarriers;
@@ -1322,9 +1322,12 @@ public final class ThresholdCurse {
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal(hover))));
     }
 
-    /** The character this player is playing, as the others know them — or, with no character, their name. */
+    /**
+     * The character this player is, as the others know them: the one whose book they wear, or wore when last seen
+     * ({@link CharacterSpellBookAssigner#lastShownAs}); with no character, their name.
+     */
     public static String characterOrName(UUID uuid, String name) {
-        return CharacterSelectionManager.getActiveBookKey(uuid).orElse(name);
+        return CharacterSpellBookAssigner.lastShownAs(uuid).orElse(name);
     }
 
     /** How a player is named in threshold messages: by their character when they play one. */

@@ -53,8 +53,7 @@ public final class CharacterFaces {
     /**
      * One character, as the form picker and the clients need it.
      *
-     * @param active whether this is the character its account is playing — which makes it that player's
-     *               name on every client, worn or not
+     * @param active whether its own account is wearing its book, so the live skin is the character's
      */
     public record Listing(UUID face, String name, UUID account, boolean active) {
 
@@ -129,7 +128,7 @@ public final class CharacterFaces {
     }
 
     /** Every character, with the account behind each, in registration order. */
-    public static List<Listing> listing() {
+    public static List<Listing> listing(net.minecraft.server.MinecraftServer server) {
         List<Listing> listing = new ArrayList<>();
 
         for (String key : CharacterSpellBookRegistry.allCharacterNames()) {
@@ -137,26 +136,32 @@ public final class CharacterFaces {
                     faceUuid(key),
                     CharacterSpellBookRegistry.displayName(key),
                     account,
-                    isBeingPlayed(key))));
+                    isBeingPlayed(server, key))));
         }
 
         return List.copyOf(listing);
     }
 
     /**
-     * The face of the character {@code account} is playing, or empty when that account plays none.
+     * The face of the character {@code player} is, the one whose book they wear
+     * ({@link CharacterSpellBookAssigner#shownAs}), or empty when they wear none.
      *
      * <p>What makes a character's name the name everybody sees: a player with a character is shown as that
      * character whether or not they are morphed into anything. See {@code MorphDisguise}.</p>
      */
-    public static Optional<GameProfile> activeFace(UUID account) {
-        return CharacterSelectionManager.getActiveBookKey(account).map(CharacterFaces::profile);
+    public static Optional<GameProfile> activeFace(net.minecraft.server.network.ServerPlayerEntity player) {
+        return CharacterSpellBookAssigner.shownAs(player).map(CharacterFaces::profile);
     }
 
-    /** Whether {@code characterKey} is the one its account is playing right now. */
-    public static boolean isBeingPlayed(String characterKey) {
+    /**
+     * Whether {@code characterKey}'s own account is wearing its book right now, so its live skin and kit are the
+     * character's. Anyone else in its book is shown with its saved look.
+     */
+    public static boolean isBeingPlayed(@Nullable net.minecraft.server.MinecraftServer server, String characterKey) {
+        if (server == null) return false;
         return accountOf(characterKey)
-                .flatMap(CharacterSelectionManager::getActiveBookKey)
+                .map(account -> server.getPlayerManager().getPlayer(account))
+                .flatMap(CharacterSpellBookAssigner::shownAs)
                 .filter(active -> active.equalsIgnoreCase(characterKey))
                 .isPresent();
     }
@@ -176,7 +181,7 @@ public final class CharacterFaces {
         Optional<UUID> account = accountOf(key);
         if (account.isEmpty()) return MorphLoadout.NONE;
 
-        if (isBeingPlayed(key)) return MorphLoadouts.of(server, account.get());
+        if (isBeingPlayed(server, key)) return MorphLoadouts.of(server, account.get());
 
         MorphLoadout saved = CharacterAppearances.loadoutOf(key);
         return saved.isEmpty() ? MorphLoadouts.of(server, account.get()) : saved;

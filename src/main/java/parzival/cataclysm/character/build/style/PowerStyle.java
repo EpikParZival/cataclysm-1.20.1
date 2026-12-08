@@ -15,9 +15,9 @@ import org.jetbrains.annotations.Nullable;
  * or combines the domain style with the character style, so we can have variation per character").
  *
  * <p>A style says nothing about any one power. It is a few general traits ({@link Formation}, {@link #sigils},
- * {@link #voiced}), and every power reads them and draws them its own way: the Chaos God's {@link Formation#PIXELS}
- * forms Sorcery's bubble pixel by pixel and makes a transformation the chaos one, and a power made tomorrow that forms
- * anything forms it pixel by pixel through the Chaos God too, with no change to the domain. A domain gives its style in
+ * {@link #voiced}, {@link #transformation}), and every power reads them and draws them its own way: a style with
+ * {@link Formation#PIXELS} forms Sorcery's bubble pixel by pixel, and a power made tomorrow that forms anything forms it
+ * pixel by pixel in that style too, with no change to the domain. A domain gives its style in
  * its own class ({@code Domain.style}), a character in their build in their character class
  * ({@code CharacterBuild.Builder.style}, {@code styleInstead}); who has which is {@link PowerStyles}'s to say.</p>
  *
@@ -29,8 +29,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PowerStyle {
 
-    /** Everybody's who has no style: things sweep into being, no sigils, every sound as it is. */
+    /** Everybody's who has no style: things sweep into being, no sigils, every sound as it is, changes the default look. */
     public static final PowerStyle PLAIN = builder().build();
+
+    /** The look of every change of body whose style names none: {@code morph_sway.json}'s look of this name. */
+    public static final String DEFAULT_TRANSFORMATION = "default";
 
     /** How whatever a power makes (a shell, a transformation, anything that forms or goes) comes and goes. */
     public enum Formation {
@@ -60,11 +63,16 @@ public final class PowerStyle {
     private final Boolean sigils;
     /** Only the sounds it changes; empty is none changed. */
     private final Map<SoundEvent, Optional<SoundEvent>> voices;
+    /** Null: unset. */
+    @Nullable
+    private final String transformation;
 
-    private PowerStyle(@Nullable Formation formation, @Nullable Boolean sigils, Map<SoundEvent, Optional<SoundEvent>> voices) {
+    private PowerStyle(@Nullable Formation formation, @Nullable Boolean sigils, Map<SoundEvent, Optional<SoundEvent>> voices,
+                       @Nullable String transformation) {
         this.formation = formation;
         this.sigils = sigils;
         this.voices = Map.copyOf(voices);
+        this.transformation = transformation;
     }
 
     public static Builder builder() {
@@ -84,6 +92,17 @@ public final class PowerStyle {
         return sigils != null && sigils;
     }
 
+    /**
+     * How a body changing into another is drawn, its own or one its powers cause: the name of a whole look, tuned in
+     * {@code morph_sway.json} ({@code MorphSwayConfig}); {@value #DEFAULT_TRANSFORMATION} plainly. A look of its own and
+     * not worked out from the other traits, since one domain's change may be nothing like another's (2026-12-08: "like
+     * here we had the rim transition, and maybe a different domain has the style of like their body contorting into a
+     * different morph").
+     */
+    public String transformation() {
+        return transformation != null ? transformation : DEFAULT_TRANSFORMATION;
+    }
+
     /** What its powers play for {@code sound}: the same, unless the style gives another; null for nothing. */
     @Nullable
     public SoundEvent voiced(SoundEvent sound) {
@@ -98,7 +117,8 @@ public final class PowerStyle {
     public PowerStyle over(PowerStyle under) {
         Map<SoundEvent, Optional<SoundEvent>> both = new HashMap<>(under.voices);
         both.putAll(voices);
-        return new PowerStyle(formation != null ? formation : under.formation, sigils != null ? sigils : under.sigils, both);
+        return new PowerStyle(formation != null ? formation : under.formation, sigils != null ? sigils : under.sigils, both,
+                transformation != null ? transformation : under.transformation);
     }
 
     public static final class Builder {
@@ -108,6 +128,8 @@ public final class PowerStyle {
         @Nullable
         private Boolean sigils;
         private final Map<SoundEvent, Optional<SoundEvent>> voices = new HashMap<>();
+        @Nullable
+        private String transformation;
 
         private Builder() {
         }
@@ -128,8 +150,14 @@ public final class PowerStyle {
             return this;
         }
 
+        /** The look called {@code look} in {@code morph_sway.json} for every change of body its powers make. */
+        public Builder transformation(String look) {
+            this.transformation = Objects.requireNonNull(look, "look");
+            return this;
+        }
+
         public PowerStyle build() {
-            return new PowerStyle(formation, sigils, voices);
+            return new PowerStyle(formation, sigils, voices, transformation);
         }
     }
 }

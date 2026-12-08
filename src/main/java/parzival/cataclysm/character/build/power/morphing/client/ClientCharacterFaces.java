@@ -29,7 +29,7 @@ public final class ClientCharacterFaces {
     /** Character face to the account registered to play it, for a character with no skin of its own yet. */
     private static final Map<UUID, UUID> ACCOUNTS = new HashMap<>();
 
-    /** Account to the name of the character it is playing — that account's name on every client. */
+    /** Account to the name of the character whose book that player wears — their name on every client. */
     private static final Map<UUID, String> PLAYING = new HashMap<>();
 
     private ClientCharacterFaces() {
@@ -48,7 +48,6 @@ public final class ClientCharacterFaces {
                                 parzival.cataclysm.character.CharacterFaces.Listing.read(buf);
 
                         accounts.put(listing.face(), listing.account());
-                        if (listing.active()) playing.put(listing.account(), listing.name());
 
                         GameProfile profile = new GameProfile(listing.face(), listing.name());
                         if (buf.readBoolean()) {
@@ -60,6 +59,9 @@ public final class ClientCharacterFaces {
 
                         received.put(listing.face(), profile);
                     }
+
+                    // Who each player online is shown as: the character whose book they wear.
+                    for (int i = 0, shown = buf.readVarInt(); i < shown; i++) playing.put(buf.readUuid(), buf.readString(32));
 
                     client.execute(() -> {
                         // Replaced wholesale: the server sends the whole set, so anything missing from it

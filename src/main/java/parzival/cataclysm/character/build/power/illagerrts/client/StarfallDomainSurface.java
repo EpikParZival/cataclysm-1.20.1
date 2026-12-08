@@ -243,10 +243,20 @@ final class StarfallDomainSurface {
         return (RADIUS + 0.3) * MathHelper.clamp((age - OPEN) / 30.0, 0, 1);
     }
 
+    /**
+     * The radius of the domain's outer line ({@link #drawCircles}) while its edge has spread {@code wave} blocks out,
+     * or 0 before it is drawn. The floor is cut exactly on it (2026-12-08: "is it posible to have it cut out exactly on
+     * the outer line?").
+     */
+    static double rim(double wave) {
+        return wave < 0.8 ? 0 : Math.max(0.35, wave - 0.8);
+    }
+
     void drawPortal(Matrix4f view, Matrix4f projection, Vec3d eye, float radius, double dx, double dz) {
-        if (radius < .05) return;
+        float edge = (float) rim(radius);
+        if (edge < .05) return;
         translated.set(view).translate((float) (origin.x - eye.x), (float) (origin.y - eye.y), (float) (origin.z - eye.z));
-        StarfallDomainMaterial.radius(radius, (float)dx, (float)dz, origin.x, origin.z);
+        StarfallDomainMaterial.radius(edge, (float)dx, (float)dz);
         double far = radius + Math.hypot(dx,dz);
         for (int i = 0; i < bands.length && i * BAND_WIDTH <= far; i++) {
             Band band = bands[i];
@@ -305,9 +315,9 @@ final class StarfallDomainSurface {
     }
 
     void drawCircles(Geometry g, double age, double wave, double dx, double dz, float opacity) {
-        if (wave < 0.8) return;
+        double radius = rim(wave);
+        if (radius <= 0) return;
         float alpha = opacity * (float) MathHelper.clamp((age - OPEN) / 12, 0, 1);
-        double radius = Math.max(0.35, wave - 0.8);
         boolean distant = g.eye().squaredDistanceTo(origin) > 48 * 48;
         int stride = distant ? 2 : 1;
         // Full cyan rim, fine inner orbit and a raised violet orbit. Keep each closed band at
