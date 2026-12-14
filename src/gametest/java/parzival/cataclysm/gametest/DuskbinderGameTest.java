@@ -145,26 +145,32 @@ public final class DuskbinderGameTest implements FabricGameTest {
                 p.changeGameMode(net.minecraft.world.GameMode.CREATIVE);
                 var from=Vec3d.ofBottomCenter(starts.get(i));p.refreshPositionAndAngles(from.x,from.y,from.z,yaw[i],0);p.setHeadYaw(yaw[i]);
                 test.assertTrue(w.spawnEntity(p),"Could not place a Sorcery player");all.add(p);
+                // Held input is advanced by the Sorcery tick for online players.
+                w.getServer().getPlayerManager().getPlayerList().add(p);
             }
             var sorcery=parzival.cataclysm.character.build.power.sorcery.Sorcery.INSTANCE;
             boolean[] done={false},turnedAway={false},reset={false};int[] history={0},restart={0};long started=test.getTick();
-            Runnable cleanup=()->{done[0]=true;for(Entity e:all)e.discard();};
+            Runnable cleanup=()->{
+                done[0]=true;
+                w.getServer().getPlayerManager().getPlayerList().removeAll(List.of(ps));
+                for(Entity e:all)e.discard();
+            };
             test.runAtEveryTick(()->{
                 if(done[0])return;
                 try{
                     int age=(int)(test.getTick()-started);int count=parzival.cataclysm.character.build.power.sorcery.DuskWardClash.attackingBeams(boss);
                     if(age==27){test.assertTrue(Duskbinder.activeWard(boss)!=null&&pillager.getArmor()>=4,"A real ward must be available");sorcery.onSecondary(ps[0]);}
-                    if(age==29)sorcery.onSecondaryUp(ps[0],2);
-                    if(age==72){
+                    if(age==81)sorcery.onSecondaryUp(ps[0],54);
+                    if(age==84){
                         test.assertTrue(count==1&&Duskbinder.wardCrackStage(boss)==0,"One player can only ripple the glass");
                         sorcery.onSecondary(ps[1]);sorcery.onSecondary(ps[2]);
                     }
-                    if(age==74){sorcery.onSecondaryUp(ps[1],2);sorcery.onSecondaryUp(ps[2],2);}
-                    if(age==128){
+                    if(age==138){sorcery.onSecondaryUp(ps[1],54);sorcery.onSecondaryUp(ps[2],54);}
+                    if(age==141){
                         test.assertTrue(count==3&&Duskbinder.wardCrackStage(boss)==0,"Three players still cannot damage the ward");
                         sorcery.onSecondary(ps[3]);
                     }
-                    if(age==130||age==197)sorcery.onSecondaryUp(ps[3],2);
+                    if(age==195||age==289)sorcery.onSecondaryUp(ps[3],54);
                     if(!turnedAway[0]&&Duskbinder.wardCrackStage(boss)==1){
                         test.assertTrue(count==4,"Only four simultaneous real player channels can crack the shell");
                         var roots=Duskbinder.wardCrackPoints(boss);var ward=Duskbinder.activeWard(boss);
@@ -178,11 +184,11 @@ public final class DuskbinderGameTest implements FabricGameTest {
                         test.assertTrue(Duskbinder.wardCrackPoints(boss).isEmpty(),"Reset must retire every fracture root");
                         reset[0]=true;
                     }
-                    if(age==195){
+                    if(age==235){
                         test.assertTrue(reset[0]&&!Duskbinder.wardShattered(boss),"Losing the fourth channel must reset cracks and pressure");
                         ps[3].setYaw(180);ps[3].setHeadYaw(180);sorcery.onSecondary(ps[3]);
                     }
-                    if(age>195&&count==4){
+                    if(age>235&&count==4){
                         if(restart[0]==0)restart[0]=age;
                         int stage=Duskbinder.wardCrackStage(boss);
                         int elapsed=parzival.cataclysm.character.build.power.sorcery.DuskWardClash.pressureTicks(boss,Duskbinder.activeWard(boss).opening());
@@ -199,7 +205,7 @@ public final class DuskbinderGameTest implements FabricGameTest {
                         test.assertTrue(Duskbinder.wardShattered(copy),"Saving and reloading must not repair a shattered ward");
                         cleanup.run();test.complete();return;
                     }
-                    test.assertTrue(age<465,"Four-player beam failed to shatter; age="+age+" count="+count+" stages="+history[0]+" reset="+reset[0]);
+                    test.assertTrue(age<545,"Four-player beam failed to shatter; age="+age+" count="+count+" stages="+history[0]+" reset="+reset[0]);
                 }catch(Throwable failure){cleanup.run();throw failure;}
             });
         });

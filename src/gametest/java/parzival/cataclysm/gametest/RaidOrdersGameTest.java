@@ -435,10 +435,10 @@ public final class RaidOrdersGameTest implements FabricGameTest {
 
         BlockPos destination = center.east(15);
         owner.setPosition(Vec3d.ofBottomCenter(destination));
-        var villager = EntityType.VILLAGER.create(world);
-        villager.setPosition(Vec3d.ofBottomCenter(destination.south(2)));
-        villager.setAiDisabled(true);
-        world.spawnEntity(villager);
+        var cow = EntityType.COW.create(world);
+        cow.setPosition(Vec3d.ofBottomCenter(destination.south(2)));
+        cow.setAiDisabled(true);
+        world.spawnEntity(cow);
         var zombie = EntityType.ZOMBIE.create(world);
         zombie.setPosition(Vec3d.ofBottomCenter(destination.east(7)));
         zombie.setAiDisabled(true);
@@ -449,8 +449,8 @@ public final class RaidOrdersGameTest implements FabricGameTest {
             context.assertTrue(guards.stream().allMatch(mob -> mob.squaredDistanceTo(owner) < 9 * 9),
                     "The escort should follow the owner across open ground at "+owner.getPos()+": " + guards.stream()
                             .map(mob -> mob.getBlockPos() + " target=" + mob.getTarget()).toList());
-            context.assertTrue(guards.stream().noneMatch(mob -> mob.getTarget() == villager),
-                    "Escorting guards must leave peaceful villagers alone");
+            context.assertTrue(guards.stream().noneMatch(mob -> mob.getTarget() == cow),
+                    "Escorting guards must leave grazing cattle alone");
             world.spawnEntity(zombie);
         });
 
@@ -468,7 +468,7 @@ public final class RaidOrdersGameTest implements FabricGameTest {
                 done[0] = true;
                 guards.forEach(Entity::discard);
                 zombie.discard();
-                villager.discard();
+                cow.discard();
                 owner.discard();
                 context.complete();
             }
@@ -477,7 +477,7 @@ public final class RaidOrdersGameTest implements FabricGameTest {
             if (done[0]) return;
             guards.forEach(Entity::discard);
             zombie.discard();
-            villager.discard();
+            cow.discard();
             owner.discard();
             context.throwGameTestException("Escort combat incomplete: fire=" + fire[0] + " normal=" + normal[0] + " axe=" + melee[0]);
         });

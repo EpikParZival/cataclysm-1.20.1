@@ -214,7 +214,7 @@ public final class StarfallLastStand {
     private static void syncGravity(ServerWorld world, Set<IllusionerEntity> set) {
         for (var player : world.getPlayers()) {
             boolean inside = false;
-            if (set != null && player.isAlive() && !player.isRemoved() && !player.isSpectator() && !player.isCreative()) {
+            if (set != null && RtsFaction.enemy(player)) {
                 for (var caster : set) {
                     var state = ((Holder)caster).cataclysm$getLastStand();
                     if (state != null && caster.isAlive() && !caster.isRemoved() && StarfallGravity.contains(state.center, groundRadius(state.age), player)) {
@@ -439,8 +439,7 @@ public final class StarfallLastStand {
     }
 
     private static boolean eligible(IllusionerEntity c, LivingEntity e) {
-        return e != c && e.isAlive() && !e.isRemoved() && !e.isSpectator() && !e.isInvulnerable()
-            && !(e instanceof PlayerEntity p && p.isCreative());
+        return e != c && !e.isInvulnerable() && RtsFaction.enemy(e);
     }
 
     private static boolean inDomain(IllusionerEntity c, State s, LivingEntity e) {

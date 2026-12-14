@@ -76,11 +76,15 @@ public final class RtsEngine {
     }
 
     public static boolean selectArea(ServerPlayerEntity player,BlockPos first,BlockPos second) {
+        return selectArea(player, first, second, false);
+    }
+
+    public static boolean selectArea(ServerPlayerEntity player, BlockPos first, BlockPos second, boolean defense) {
         if(!authorized(player)) return false;
         var state=RtsState.get(player.getServer()); var world=player.getServerWorld();
         BlockPos min=new BlockPos(Math.min(first.getX(),second.getX()),Math.min(first.getY(),second.getY()),Math.min(first.getZ(),second.getZ()));
         BlockPos max=new BlockPos(Math.max(first.getX(),second.getX()),Math.max(first.getY(),second.getY()),Math.max(first.getZ(),second.getZ()));
-        var area=new RtsState.Settlement(); area.dimension=dimension(world); area.min=min; area.max=max;
+        var area=new RtsState.Settlement(); area.dimension=dimension(world); area.min=min; area.max=max; area.defense=defense;
         if(area.size()<16||max.getX()-min.getX()>127||max.getZ()-min.getZ()>127||max.getY()-min.getY()>16
                 ||player.squaredDistanceTo(first.toCenterPos())>128*128||player.squaredDistanceTo(second.toCenterPos())>128*128
                 ||!world.getWorldBorder().contains(min)||!world.getWorldBorder().contains(max)) {
@@ -90,11 +94,19 @@ public final class RtsEngine {
         do {changed=false;for(var existing:state.areas)if(!merged.contains(existing)&&area.overlaps(existing)){
             area.merge(existing);merged.add(existing);changed=true;
         }}while(changed);
-        if(merged.isEmpty()&&state.areas.size()>=8){message(player,"Settlement limit reached. Expand an existing settlement by overlapping it.");return false;}
+        if (merged.isEmpty() && state.areas.stream().filter(a -> a.defense == defense).count() >= 8) {
+            message(player, (defense ? "Defense area" : "Settlement") + " limit reached. Overlap an existing area to expand it.");
+            return false;
+        }
         if(!merged.isEmpty()){area.id=merged.get(0).id;area.mergedIds.remove(area.id);}
         state.areas.removeAll(merged);state.areas.add(area);state.markDirty();
         RtsSounds.emit(world,player.getPos(),RtsSounds.Cue.CLAIM);
-        message(player,merged.isEmpty()?"Settlement area created. Citizens and guards will arrive shortly.":"Overlapping areas merged into one settlement.");return true;
+        if (defense) {
+            message(player, merged.isEmpty() ? "Defense area created. Sentries will arrive shortly." : "Overlapping defense areas merged.");
+        } else {
+            message(player, merged.isEmpty() ? "Settlement area created. Citizens and guards will arrive shortly." : "Overlapping areas merged into one settlement.");
+        }
+        return true;
     }
 
     public static void removeArea(ServerPlayerEntity player,String id) {
@@ -102,7 +114,7 @@ public final class RtsEngine {
         var area=state.areas.stream().filter(a->a.id.equals(id)).findFirst().orElse(null); if(area==null) return;
         ServerWorld world=world(player.getServer(),area.dimension);
         if(world!=null) {List<Entity> remove=new ArrayList<>();for(Entity e:world.iterateEntities())if(area.matches(RtsActors.group(e)))remove.add(e);remove.forEach(Entity::discard);}
-        state.areas.remove(area); state.markDirty(); message(player,"Settlement area removed.");
+        state.areas.remove(area); state.markDirty(); message(player,area.defense ? "Defense area removed." : "Settlement area removed.");
     }
     public static void cancelBuild(ServerPlayerEntity player,String id) {
         if(!authorized(player)) return; var state=RtsState.get(player.getServer());
@@ -140,7 +152,7 @@ public final class RtsEngine {
         state.markDirty();
     }
     public static void advancePopulation(RtsState state,long elapsedTicks) {
-        if(elapsedTicks<=0||state.areas.isEmpty()&&state.buildings.stream().noneMatch(b->b.complete)
+        if(elapsedTicks<=0||state.areas.stream().noneMatch(a -> !a.defense)&&state.buildings.stream().noneMatch(b->b.complete)
                 ||state.passivePopulation>=RtsConfig.INSTANCE.maxPassivePopulation)return;
         long elapsed=state.growthTicks+elapsedTicks;
         long gained=Math.min(elapsed/RtsConfig.INSTANCE.populationGrowthTicks,

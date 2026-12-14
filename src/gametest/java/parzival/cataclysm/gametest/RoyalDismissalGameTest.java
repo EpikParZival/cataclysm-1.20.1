@@ -171,23 +171,23 @@ public final class RoyalDismissalGameTest implements FabricGameTest {
                 var guard=mob(world,EntityType.PILLAGER,home.east(1),clean);
                 guard.addCommandTag(RoyalGuards.TAG);guard.addCommandTag("cataclysm_royal_owner_"+owner.getUuid());guard.addCommandTag(SeekHornRaid.RAIDER_TAG);
                 var ai=new SeekRaidTargetGoal(guard);
-                for(var type:List.of(EntityType.SPIDER,EntityType.ENDERMAN,EntityType.PIGLIN,EntityType.SLIME,EntityType.WOLF)){
+                for(var type:List.of(EntityType.SPIDER,EntityType.ENDERMAN,EntityType.PIGLIN,EntityType.SLIME,EntityType.VILLAGER,EntityType.IRON_GOLEM)){
                     var monster=mob(world,type,home.west(3),clean);ai.start();
                     ctx.assertTrue(guard.getTarget()==monster && SeekHornRaid.validTarget(guard,monster),
                             "A neutral or hostile "+type+" must be acquired before it damages anybody");
                     monster.discard();guard.setTarget(null);
                 }
                 var wolf=mob(world,EntityType.WOLF,home.east(3),clean);wolf.setOwner(owner);
-                var cow=mob(world,EntityType.COW,home.west(3),clean);var villager=mob(world,EntityType.VILLAGER,home.south(3),clean);
+                var cow=mob(world,EntityType.COW,home.west(3),clean);var wildWolf=mob(world,EntityType.WOLF,home.south(3),clean);
                 var friendly=mob(world,EntityType.PILLAGER,home.north(4),clean);
                 var teamMob=mob(world,EntityType.HUSK,home.north(3),clean);
                 var board=world.getScoreboard();var team=board.addTeam("royal_test_ally");
                 try{
                     board.addPlayerToTeam(owner.getEntityName(),team);board.addPlayerToTeam(teamMob.getEntityName(),team);
-                    for(var friend:List.of(owner,ally,wolf,cow,villager,friendly,teamMob)){
+                    for(var friend:List.of(owner,ally,wolf,cow,wildWolf,friendly,teamMob)){
                         guard.setAttacker(friend);ai.start();
                         ctx.assertTrue(!SeekHornRaid.validTarget(guard,friend)&&guard.getTarget()==null,
-                                "A friendly player, teammate, companion, villager or passive animal must be protected even on retaliation: "+friend);
+                                "A friendly player, teammate, companion or passive animal must be protected even on retaliation: "+friend);
                     }
                 }finally{board.removeTeam(team);}
                 ctx.complete();

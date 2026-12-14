@@ -43,7 +43,7 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "starfall_last_stand", tickLimit = StarfallLastStand.DEATH + 180)
-    public void lethalHitBeginsOneIndiscriminateLastStandAndRetainsKillCredit(TestContext test) {
+    public void lethalHitBeginsOneLastStandAndRetainsKillCredit(TestContext test) {
         var world = test.getWorld();
         var center = test.getAbsolutePos(new BlockPos(4, 95, 8140));
         // Elevated, separate platforms keep other GameTest entities out of the spell and allow the
@@ -65,7 +65,7 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             var boss = mob(world, EntityType.ILLUSIONER, center, actors);
             boss.setAiDisabled(false);
             boss.addCommandTag(IllusionerCaptain.TAG);
-            var victim = mob(world, EntityType.COW, center.east(3), actors);
+            var victim = mob(world, EntityType.VILLAGER, center.east(3), actors);
             var source = world.getServer().getCommandSource().withWorld(world)
                     .withLevel(2).withPosition(Vec3d.ofBottomCenter(center));
             var dispatcher = world.getServer().getCommandManager().getDispatcher();
@@ -259,13 +259,13 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             test.assertTrue(!unmarked.isAlive() && !StarfallLastStand.active(unmarked),
                     "An ordinary Illusioner must still die to the first lethal hit");
 
-            var core = mob(world, EntityType.COW, center.east(2), actors);
+            var core = mob(world, EntityType.VILLAGER, center.east(2), actors);
             var pillager = mob(world, EntityType.PILLAGER, center.west(10), actors);
-            var outer = mob(world, EntityType.SHEEP, center.east(34), actors);
-            var beyond = mob(world, EntityType.COW, center.east(45), actors);
+            var outer = mob(world, EntityType.VILLAGER, center.east(34), actors);
+            var beyond = mob(world, EntityType.VILLAGER, center.east(45), actors);
             // Both levitate far above the small rays. Only the first is inside the 27-block-radius final column.
-            var highInner = mob(world, EntityType.COW, center.east(26).up(86), actors);
-            var highOuter = mob(world, EntityType.COW, center.east(28).up(86), actors);
+            var highInner = mob(world, EntityType.VILLAGER, center.east(26).up(86), actors);
+            var highOuter = mob(world, EntityType.VILLAGER, center.east(28).up(86), actors);
             var player = player(world, "LastStandTarget", center.north(9), GameMode.SURVIVAL, actors);
             var spectator = player(world, "LastStandWatch", center.west(2), GameMode.SPECTATOR, actors);
             float playerHp = player.getHealth(), directorHp = director.getHealth(), spectatorHp = spectator.getHealth();
@@ -287,9 +287,9 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
                 coreAfterBarrage[0] = core.getHealth();
                 outerAfterBarrage[0] = outer.getHealth();
                 test.assertTrue(core.getHealth() < 100 && core.getHealth() >= 100 - (StarfallLastStand.STACK - StarfallLastStand.BARRAGE + 9) / 10
-                                && pillager.getHealth() < 100 && outer.getHealth() < 100
+                                && pillager.getHealth() == 100 && outer.getHealth() < 100
                                 && player.getHealth() < playerHp && player.isAlive(),
-                        "The rapid, low-damage rays must reach the core, a pillager ally, a survival player and a sheep beyond the original domain");
+                        "The barrage must hit enemies throughout the domain and spare allied pillagers");
                 test.assertTrue(beyond.getHealth() == 100 && highInner.getHealth() == 100 && highOuter.getHealth() == 100
                                 && director.getHealth() == directorHp
                                 && spectator.getHealth() == spectatorHp && record.count == 0,
@@ -305,7 +305,7 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             });
             test.runAtEveryTick(() -> outwardSpeed[0] = Math.max(outwardSpeed[0], outer.getVelocity().x));
             later(test, StarfallLastStand.IMPACT + 6, cleanup, () -> {
-                test.assertTrue(coreAfterBarrage[0] - core.getHealth() >= 75 && outer.getHealth() == outerAfterBarrage[0],
+                test.assertTrue(pillager.getHealth() == 100 && coreAfterBarrage[0] - core.getHealth() >= 75 && outer.getHealth() == outerAfterBarrage[0],
                         "The descending beam must hit the central column much harder and leave the outer ring alone");
                 test.assertTrue(highInner.getHealth() <= 20 && highOuter.getHealth() == 100,
                         "At 86 blocks up, the final column must hit a target 26 blocks from the axis and spare one 28 blocks out");
@@ -322,7 +322,7 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             });
             later(test, StarfallLastStand.IMPACT + 28, cleanup, () -> {
                 test.assertTrue(outwardSpeed[0] > .7 && outer.getHealth()==outerAfterBarrage[0],
-                        "The pressure wave must push the sheep outward beyond the damaging column: speed=" + outwardSpeed[0] + ", hp=" + outer.getHealth() + ", position=" + outer.getPos());
+                        "The pressure wave must push the villager outward beyond the damaging column: speed=" + outwardSpeed[0] + ", hp=" + outer.getHealth() + ", position=" + outer.getPos());
             });
 
             later(test, StarfallLastStand.SACRIFICE + 26, cleanup, () -> {
@@ -336,10 +336,10 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             // New entrants test the visible slivers and blackouts after the old beam would have ended.
             var probes=new MobEntity[5];
             later(test, StarfallLastStand.IMPACT + 106, cleanup, () -> {
-                probes[0]=mob(world,EntityType.COW,center.up(20),actors); // lower section
-                probes[1]=mob(world,EntityType.COW,center.up(55),actors); // middle section
-                probes[2]=mob(world,EntityType.COW,center.up(41),actors); // lower fracture
-                probes[3]=mob(world,EntityType.COW,center.east(2).up(55),actors); // outside the thin shaft
+                probes[0]=mob(world,EntityType.VILLAGER,center.up(20),actors); // lower section
+                probes[1]=mob(world,EntityType.VILLAGER,center.up(55),actors); // middle section
+                probes[2]=mob(world,EntityType.VILLAGER,center.up(41),actors); // lower fracture
+                probes[3]=mob(world,EntityType.VILLAGER,center.east(2).up(55),actors); // outside the thin shaft
             });
             later(test, StarfallLastStand.IMPACT + 114, cleanup, () ->
                     test.assertTrue(probes[0].getHealth()==100 && probes[1].getHealth()==60
@@ -348,7 +348,7 @@ public final class StarfallLastStandGameTest implements FabricGameTest {
             later(test, StarfallLastStand.IMPACT + 124, cleanup, () -> {
                 test.assertTrue(probes[0].getHealth()==60 && probes[1].getHealth()==60 && probes[2].getHealth()==100,
                         "The lower section relights while the middle blackens and the fracture stays harmless");
-                probes[4]=mob(world,EntityType.COW,center.up(96),actors);
+                probes[4]=mob(world,EntityType.VILLAGER,center.up(96),actors);
             });
             later(test, StarfallLastStand.IMPACT + 134, cleanup, () ->
                     test.assertTrue(probes[4].getHealth()==100,

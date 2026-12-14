@@ -1,6 +1,7 @@
 package parzival.cataclysm.mixin.character.build.power.illagerrts.raid;
 
 import net.minecraft.entity.LivingEntity;
+import parzival.cataclysm.character.build.power.illagerrts.ability.PillagerAura;
 import net.minecraft.entity.mob.MobEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
@@ -11,6 +12,7 @@ import parzival.cataclysm.character.build.power.illagerrts.raid.Duskbinder;
 public abstract class DuskbinderTargetMixin {
     @Inject(method="setTarget",at=@At("HEAD"),cancellable=true)
     private void cataclysm$boundTarget(LivingEntity target,CallbackInfo ci){
-        if(Duskbinder.denyTarget((MobEntity)(Object)this,target))ci.cancel();
+        MobEntity mob = (MobEntity) (Object) this;
+        if (target != null && (PillagerAura.blocksTargeting(mob, target) || Duskbinder.denyTarget(mob, target))) ci.cancel();
     }
 }

@@ -17,7 +17,7 @@ public final class RaidOrders {
     private RaidOrders(){}
     public static boolean defensive(RaiderEntity mob){return mob.getCommandTags().contains(DEFENSIVE)||mob.getRaid() instanceof CommandedRaid raid&&raid.cataclysm$isDefensive();}
     public static boolean defensiveTarget(RaiderEntity mob,LivingEntity target){
-        if(target instanceof RaiderEntity||RtsActors.isActor(target)||RaidAftermath.active(target))return false;
+        if (!RtsFaction.enemy(target)) return false;
         if(target instanceof ServerPlayerEntity player){if(player.isCreative()||SeekHornRaid.isProtected(player))return false;if(mob.squaredDistanceTo(player)<=144)return true;}
         if(mob.squaredDistanceTo(target)>48*48)return false;
         if(mob.getAttacker()==target&&mob.age-mob.getLastAttackedTime()<400)return true;

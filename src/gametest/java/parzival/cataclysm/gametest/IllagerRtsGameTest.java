@@ -469,6 +469,92 @@ public final class IllagerRtsGameTest implements FabricGameTest {
         }finally{owned.discard();unrelated.discard();SeekRaidCommand.stopRaid(world,raid);set(world,old);}
         context.complete();
     }
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rts_sentry", tickLimit = 200)
+    public void defenseAreaHoldsPostsAndFiresOnlyAtThreats(TestContext context) {
+        var world = context.getWorld();
+        var ground = context.getAbsolutePos(new BlockPos(0, 170, 9350));
+        SeekRaidGameTest.floor(world, ground, 32);
+        SeekRaidGameTest.whenArenaReady(context, ground, 32, () -> {
+            var previous = RtsState.get(world.getServer());
+            var state = new RtsState();
+            set(world, state);
+            var owner = SeekRaidGameTest.player(world, UUID.randomUUID(), "PostOwner", ground.up());
+            var outsider = SeekRaidGameTest.player(world, UUID.randomUUID(), "PostIntruder", ground.up());
+            var actors = new ArrayList<Entity>(List.of(owner, outsider));
+            Runnable finish = () -> {
+                actors.forEach(Entity::discard);
+                cleanup(world, RtsState.get(world.getServer()));
+                set(world, previous);
+            };
+            try {
+                SeekRaidGameTest.equipBook(owner);
+                var corner = ground.add(7, 0, 7);
+                context.assertTrue(!RtsEngine.selectArea(outsider, ground, corner, true), "A stranger cannot create a post");
+                context.assertTrue(RtsEngine.selectArea(owner, ground, corner), "Civilian area must be valid");
+                state.areas.get(0).nextSpawn = Long.MAX_VALUE;
+                context.assertTrue(RtsEngine.selectArea(owner, ground, corner, true), "Defense may overlay civilian land");
+                for (int i = 0; i < 4; i++) {
+                    state.areas.get(1).nextSpawn = 0;
+                    RtsActors.tickSettlements(world.getServer(), state);
+                }
+                context.assertTrue(RtsEngine.selectArea(owner, ground.east(4), corner.east(4), true), "Defense can expand");
+                var loaded = RtsState.load(state.writeNbt(new NbtCompound()));
+                set(world, loaded);
+                var zone = loaded.areas.get(1);
+                var guards = RtsActors.residents(world, zone);
+                context.assertTrue(loaded.areas.size() == 2 && zone.defense && zone.posts.size() == 2 && guards.size() == 2
+                        && zone.size() == 96 && guards.stream().allMatch(g -> RtsActors.role(g, RtsActors.SENTRY)),
+                        "Merging and saving must keep both posts separate from the civilian settlement");
+                var guard = guards.stream().filter(g -> g.getType() == EntityType.PILLAGER).findFirst().orElseThrow();
+                var archer = guards.stream().filter(g -> g.getType() == EntityType.ILLUSIONER).findFirst().orElseThrow();
+                var post = zone.posts.get(guard.getUuid());
+                var enemy = villager(world, post.east(17));
+                actors.add(enemy);
+                var cow = EntityType.COW.create(world);
+                cow.setPosition(Vec3d.ofBottomCenter(post.west(2)));
+                cow.setAiDisabled(true);
+                world.spawnEntity(cow);
+                actors.add(cow);
+                var target = new RtsActors.Target(guard);
+                target.start();
+                context.assertTrue(guard.getTarget() == null && !guard.canTarget(owner) && !guard.canTarget(archer)
+                        && !guard.canTarget(cow), "Sentries ignore allies, livestock and distant passersby");
+                guard.setAttacker(enemy);
+                target.start();
+                context.assertTrue(guard.getTarget() == enemy && zone.threat == null, "A sentry returns distant fire without a bell");
+                enemy.setPosition(Vec3d.ofBottomCenter(post.east(26)));
+                target.tick();
+                context.assertTrue(guard.getTarget() == null, "A distant attacker must be dropped");
+                guard.setAttacker(null);
+                enemy.setPosition(Vec3d.ofBottomCenter(post.east(6)));
+                target.start();
+                context.assertTrue(guard.getTarget() == enemy, "A nearby enemy must be acquired on sight");
+                float health = archer.getHealth();
+                archer.damage(world.getDamageSources().mobAttack(guard), 6);
+                context.assertTrue(archer.getHealth() == health, "Allied fire cannot damage another guard");
+                context.waitAndRun(60, () -> {
+                    try {
+                        context.assertTrue(enemy.getHealth() < enemy.getMaxHealth(), "Live sentry AI must fire at the intruder");
+                        for (var sentry : guards) {
+                            var home = Vec3d.ofBottomCenter(zone.posts.get(sentry.getUuid()));
+                            context.assertTrue(sentry.getNavigation().isIdle() && sentry.squaredDistanceTo(home) < 1,
+                                    "Combat must never lead a sentry away from its post");
+                        }
+                        RtsEngine.removeArea(owner, zone.id);
+                        context.assertTrue(guards.stream().allMatch(Entity::isRemoved) && loaded.areas.size() == 1
+                                && !loaded.areas.get(0).defense, "Removing posts must preserve the civilian area");
+                        context.complete();
+                    } finally {
+                        finish.run();
+                    }
+                });
+            } catch (Throwable failure) {
+                finish.run();
+                throw failure;
+            }
+        });
+    }
+
     // Direct pacing tests use workers already standing within reach. Walking is tested with live AI separately.
     private static void finishNearbyFixture(ServerWorld world,RtsState state,RtsState.Construction job){
         var workers=world.getEntitiesByClass(RaiderEntity.class,job.box().expand(16),e->RtsActors.belongs(e,job.id)&&RtsActors.role(e,RtsActors.BUILDER));

@@ -33,10 +33,9 @@ final class WardOverload {
         if (crowned) {
             Duskbinder.spendCrownOnOverload(world,caster);
         } else {
-            // Damage with an unattributed explosion. A caster's own faction protections must not turn it into friendly fire immunity.
             var damage = world.getDamageSources().explosion(null,null);
             for (var living : occupants) {
-                if (living == caster || !living.isAlive()) continue;
+                if (!RtsFaction.enemy(living)) continue;
                 double distance = Math.sqrt(living.getBoundingBox().getCenter().squaredDistanceTo(center));
                 living.damage(damage, (float)(8 + 10 * MathHelper.clamp(1 - distance/radius,0,1)));
             }

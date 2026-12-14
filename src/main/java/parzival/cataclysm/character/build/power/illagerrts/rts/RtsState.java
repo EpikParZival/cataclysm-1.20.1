@@ -23,7 +23,7 @@ public final class RtsState extends PersistentState {
     }
     public int population() {
         RtsConfig c = RtsConfig.INSTANCE;
-        long area = areas.stream().mapToLong(Settlement::size).sum();
+        long area = areas.stream().filter(a -> !a.defense).mapToLong(Settlement::size).sum();
         return (int)Math.min(c.maxPopulation, (long)passivePopulation + grantedPopulation + area / c.areaBlocksPerPopulation
                 + materials / c.materialsPerPopulation + villagerKills / c.villagerKillsPerPopulation);
     }
@@ -69,9 +69,11 @@ public final class RtsState extends PersistentState {
         public String id = UUID.randomUUID().toString(), dimension;
         public BlockPos min, max, bell;
         public UUID threat, messenger;
-        public boolean bellRung;
+        public boolean bellRung, defense;
         public long alarmUntil, nextSpawn;
         public final Set<UUID> militia = new HashSet<>();
+        // Count sentries even when only part of the selected area is loaded.
+        public final Map<UUID, BlockPos> posts = new HashMap<>();
         // Keep the selected rectangles: an L-shaped settlement must not claim its empty corner.
         public final List<GroundRegion> regions = new ArrayList<>();
         public final Set<String> mergedIds = new HashSet<>();
@@ -82,7 +84,7 @@ public final class RtsState extends PersistentState {
         }
         public List<GroundRegion> footprint() { return regions.isEmpty()?List.of(new GroundRegion(min,max)):regions; }
         public boolean matches(String group) { return id.equals(group)||mergedIds.contains(group); }
-        public boolean overlaps(Settlement other) { return dimension.equals(other.dimension)
+        public boolean overlaps(Settlement other) { return defense == other.defense && dimension.equals(other.dimension)
                 &&footprint().stream().anyMatch(a->other.footprint().stream().anyMatch(a::overlaps)); }
         public boolean contains(net.minecraft.util.math.Vec3d pos) { return footprint().stream().anyMatch(r->r.box().contains(pos)); }
         public BlockPos randomGround(net.minecraft.util.math.random.Random random) {
@@ -106,6 +108,7 @@ public final class RtsState extends PersistentState {
             min=new BlockPos(Math.min(min.getX(),other.min.getX()),Math.min(min.getY(),other.min.getY()),Math.min(min.getZ(),other.min.getZ()));
             max=new BlockPos(Math.max(max.getX(),other.max.getX()),Math.max(max.getY(),other.max.getY()),Math.max(max.getZ(),other.max.getZ()));
             mergedIds.add(other.id);mergedIds.addAll(other.mergedIds);militia.addAll(other.militia);
+            posts.putAll(other.posts);
             if(other.alarmUntil>alarmUntil){alarmUntil=other.alarmUntil;threat=other.threat;messenger=other.messenger;bell=other.bell;bellRung=other.bellRung;}
             nextSpawn=Math.max(nextSpawn,other.nextSpawn);
         }
@@ -114,6 +117,15 @@ public final class RtsState extends PersistentState {
         public NbtCompound save() {
             NbtCompound n = new NbtCompound(); n.putString("Id", id); n.putString("Dimension", dimension);
             n.putLong("Min", min.asLong()); n.putLong("Max", max.asLong()); n.putLong("Alarm", alarmUntil); n.putLong("NextSpawn", nextSpawn); n.putBoolean("BellRung", bellRung);
+            n.putBoolean("Defense", defense);
+            NbtList sentries = new NbtList();
+            posts.forEach((id, post) -> {
+                NbtCompound entry = new NbtCompound();
+                entry.putUuid("Guard", id);
+                entry.putLong("Post", post.asLong());
+                sentries.add(entry);
+            });
+            n.put("Sentries", sentries);
             if (bell != null) n.putLong("Bell", bell.asLong()); if (threat != null) n.putUuid("Threat", threat);
             if (messenger != null) n.putUuid("Messenger", messenger); n.put("Militia", uuids(militia));
             NbtList parts=new NbtList();for(var r:footprint()){NbtCompound part=new NbtCompound();part.putLong("Min",r.min.asLong());part.putLong("Max",r.max.asLong());parts.add(part);}n.put("Regions",parts);
@@ -123,6 +135,11 @@ public final class RtsState extends PersistentState {
             Settlement a = new Settlement(); a.id = n.getString("Id"); a.dimension = n.getString("Dimension");
             a.min = BlockPos.fromLong(n.getLong("Min")); a.max = BlockPos.fromLong(n.getLong("Max"));
             a.alarmUntil = n.getLong("Alarm"); a.nextSpawn = n.getLong("NextSpawn"); a.bellRung=n.getBoolean("BellRung");
+            a.defense = n.getBoolean("Defense");
+            for (var element : n.getList("Sentries", NbtElement.COMPOUND_TYPE)) {
+                var entry = (NbtCompound) element;
+                if (entry.containsUuid("Guard")) a.posts.put(entry.getUuid("Guard"), BlockPos.fromLong(entry.getLong("Post")));
+            }
             if (n.contains("Bell")) a.bell = BlockPos.fromLong(n.getLong("Bell"));
             if (n.containsUuid("Threat")) a.threat = n.getUuid("Threat"); if (n.containsUuid("Messenger")) a.messenger = n.getUuid("Messenger");
             readUuids(n.getList("Militia", NbtElement.INT_ARRAY_TYPE), a.militia);

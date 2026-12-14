@@ -375,7 +375,7 @@ public final class SeekRaidGameTest implements FabricGameTest {
                 bomb = new TntEntity(world, center.getX() + 0.5, center.getY(), center.getZ() + 0.5, bomber);
             }
             bomber.discard();
-            var victim = EntityType.COW.create(world);
+            var victim = EntityType.VILLAGER.create(world);
             victim.setPosition(Vec3d.ofBottomCenter(center.east(3)));
             victim.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(100);
             victim.setHealth(100); victim.setAiDisabled(true); victim.setPersistent(); world.spawnEntity(victim);

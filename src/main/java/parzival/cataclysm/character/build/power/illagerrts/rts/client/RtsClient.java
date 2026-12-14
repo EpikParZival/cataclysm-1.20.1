@@ -32,7 +32,7 @@ import parzival.cataclysm.character.build.power.illagerrts.rts.*;
 
 public final class RtsClient {
     public static NbtCompound snapshot=new NbtCompound();
-    private static int mode; // 0 none, 1 construction, 2 area.
+    private static int mode; // 0 none, 1 construction, area modes use their network action.
     private static BuildingKind selected;
     private static BlockPos first;
     private static boolean waitForRelease;
@@ -66,14 +66,16 @@ public final class RtsClient {
         });
         HudRenderCallback.EVENT.register((context,tickDelta)->{
             if(mode==0)return;var client=MinecraftClient.getInstance();
-            String hint=mode==1?"Place "+selected.title+" | Left click: confirm | Right click: cancel":first==null?"Settlement area | Left click: first corner | Right click: cancel":"Settlement area | Left click: second corner | Right click: cancel";
+            String area = mode == RtsNetwork.SELECT_DEFENSE ? "Defense area" : "Settlement area";
+            String hint = mode == 1 ? "Place " + selected.title + " | Left click: confirm | Right click: cancel"
+                    : area + " | Left click: " + (first == null ? "first" : "second") + " corner | Right click: cancel";
             context.drawCenteredTextWithShadow(client.textRenderer,hint,context.getScaledWindowWidth()/2,context.getScaledWindowHeight()-65,0xA6FFD2);
         });
     }
     public static void request(){send(0,null,null,null,0);}
     public static void send(int action,BlockPos a,BlockPos b,String id,int value){
         if(!ClientPlayNetworking.canSend(RtsNetwork.ACTION))return;var packet=PacketByteBufs.create();packet.writeByte(action);
-        if(action==1){packet.writeVarInt(value);packet.writeBlockPos(a);}else if(action==2){packet.writeBlockPos(a);packet.writeBlockPos(b);}
+        if(action==1){packet.writeVarInt(value);packet.writeBlockPos(a);}else if(action==RtsNetwork.SELECT_SETTLEMENT || action==RtsNetwork.SELECT_DEFENSE){packet.writeBlockPos(a);packet.writeBlockPos(b);}
         else if(action==3||action==4)packet.writeString(id,64);else if(action==5||action==6||action==RtsNetwork.SUMMON_ROYAL_GUARDS)packet.writeVarInt(value);
         ClientPlayNetworking.send(RtsNetwork.ACTION,packet);
     }
@@ -82,7 +84,7 @@ public final class RtsClient {
         MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(event,pitch,gain));
     }
     public static void build(BuildingKind kind){uiSound(SoundEvents.BLOCK_WOOD_PLACE,.78F,.36F);selected=kind;mode=1;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
-    public static void area(){uiSound(SoundEvents.ITEM_SPYGLASS_USE,1.12F,.32F);mode=2;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
+    public static void area(boolean defense){uiSound(SoundEvents.ITEM_SPYGLASS_USE,1.12F,.32F);mode=defense ? RtsNetwork.SELECT_DEFENSE : RtsNetwork.SELECT_SETTLEMENT;first=null;waitForRelease=true;MinecraftClient.getInstance().setScreen(null);}
     public static void cancel(){mode=0;first=null;}
     public static boolean selecting(){return mode!=0||waitForRelease;}
     public static boolean click(boolean left){
@@ -92,7 +94,7 @@ public final class RtsClient {
         if(!left){uiSound(SoundEvents.ITEM_BOOK_PAGE_TURN,.62F,.26F);cancel();return true;}BlockPos pos=target();if(pos==null){tell("Look at ground within 64 blocks.");return true;}
         if(mode==1){send(1,pos,null,null,selected.ordinal());cancel();}
         else if(first==null){first=pos;uiSound(SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),1.42F,.40F);tell("First corner selected. Choose the opposite corner.");}
-        else{send(2,first,pos,null,0);cancel();}return true;
+        else{send(mode,first,pos,null,0);cancel();}return true;
     }
     private static BlockPos target(){var client=MinecraftClient.getInstance();if(client.player==null)return null;var hit=client.player.raycast(64,1,false);
         if(hit.getType()!=HitResult.Type.BLOCK)return null;BlockPos pos=((BlockHitResult)hit).getBlockPos();return mode==1?pos.up():pos;}

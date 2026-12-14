@@ -3,14 +3,11 @@ package parzival.cataclysm.character.build.power.illagerrts.raid;
 import java.util.Comparator;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityGroup;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.TntEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.mob.PillagerEntity;
-import net.minecraft.entity.passive.IronGolemEntity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.ItemStack;
@@ -40,10 +37,9 @@ public final class SeekHornRaid {
 
     public static void register() {
         SeekRaidCommand.register();
-        // Keep membership protection for primed TNT even after its igniter dies or a reload.
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-                !(entity instanceof ServerPlayerEntity player && isProtected(player)
-                        && source.getSource() instanceof TntEntity tnt && isRaidTnt(tnt)));
+        // A tagged explosive can survive its igniter and lose the owner on world reload.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) ->
+                !(source.getSource() instanceof TntEntity tnt && isRaidTnt(tnt)) || RtsFaction.enemy(target));
     }
 
     public static boolean isSeekHorn(ItemStack stack) {
@@ -149,13 +145,10 @@ public final class SeekHornRaid {
         return orderAllows(mob,target);
     }
     static boolean orderAllows(RaiderEntity mob, LivingEntity target) {
-        if (target == null || !target.isAlive() || target.isSpectator() || target == mob || !mob.canTarget(target)) return false;
-        if (Duskbinder.isBoundGolem(target)) return false;
+        if (!RtsFaction.enemy(target) || mob.getWorld() != target.getWorld()
+                || mob.isTeammate(target) || !mob.canTarget(target)) return false;
         if (RoyalGuards.isEscortMember(mob)) return RoyalGuards.canEngage(mob, target);
-        if(RaidOrders.defensive(mob))return RaidOrders.defensiveTarget(mob,target);
-        if (target instanceof ServerPlayerEntity player) return !player.isCreative() && !isProtected(player);
-        return !(target instanceof PlayerEntity) && (target.getGroup() == EntityGroup.UNDEAD
-                || target instanceof VillagerEntity || target instanceof IronGolemEntity);
+        return !RaidOrders.defensive(mob) || RaidOrders.defensiveTarget(mob, target);
     }
 
     @Nullable

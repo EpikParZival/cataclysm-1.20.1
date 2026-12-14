@@ -11,7 +11,7 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.RavagerEntity;
-import net.minecraft.entity.passive.CowEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
@@ -74,8 +74,8 @@ public final class RavagerRidingGameTest implements FabricGameTest {
         ravager.setVelocity(Vec3d.ZERO);
         ravager.setYaw(0.0F);
 
-        CowEntity front = cow(context, ravager.getPos().add(0, 0, 3));
-        CowEntity behind = cow(context, ravager.getPos().add(0, 0, -3));
+        VillagerEntity front = villager(context, ravager.getPos().add(0, 0, 3));
+        VillagerEntity behind = villager(context, ravager.getPos().add(0, 0, -3));
         context.assertTrue(RavagerRiding.useAbility(owner, RavagerRiding.BITE), "Mounted bite should be accepted");
         context.assertTrue(front.getHealth() < 100.0F, "Bite must damage the nearby target in front");
         context.assertTrue(behind.getHealth() == 100.0F, "Bite must not hit a target behind the mount");
@@ -96,11 +96,11 @@ public final class RavagerRidingGameTest implements FabricGameTest {
 
         context.waitAndRun(22, () -> {
             Vec3d center = ravager.getPos();
-            CowEntity inside = cow(context, center.add(9.9, 0, 0));
-            CowEntity boundary = cow(context, center.add(10.0, 0, 0));
-            CowEntity outside = cow(context, center.add(10.01, 0, 0));
-            CowEntity corner = cow(context, center.add(8, 0, 8));
-            CowEntity close = cow(context, center.add(0, 0, 3));
+            VillagerEntity inside = villager(context, center.add(9.9, 0, 0));
+            VillagerEntity boundary = villager(context, center.add(10.0, 0, 0));
+            VillagerEntity outside = villager(context, center.add(10.01, 0, 0));
+            VillagerEntity corner = villager(context, center.add(8, 0, 8));
+            VillagerEntity close = villager(context, center.add(0, 0, 3));
             stranger.refreshPositionAndAngles(center.x + 2, center.y, center.z, 0, 0);
             context.getWorld().spawnEntity(stranger);
             context.getWorld().spawnEntity(owner);
@@ -176,15 +176,15 @@ public final class RavagerRidingGameTest implements FabricGameTest {
         CharacterSpellBookAssigner.runInternalBookMutation(() -> slot.setStack(0, book));
     }
 
-    private static CowEntity cow(TestContext context, Vec3d position) {
-        CowEntity cow = EntityType.COW.create(context.getWorld());
-        cow.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(100);
-        cow.setHealth(100);
-        cow.setNoGravity(true);
-        cow.setAiDisabled(true);
-        cow.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
-        context.getWorld().spawnEntity(cow);
-        return cow;
+    private static VillagerEntity villager(TestContext context, Vec3d position) {
+        VillagerEntity villager = EntityType.VILLAGER.create(context.getWorld());
+        villager.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(100);
+        villager.setHealth(100);
+        villager.setNoGravity(true);
+        villager.setAiDisabled(true);
+        villager.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
+        context.getWorld().spawnEntity(villager);
+        return villager;
     }
 
     private static void assertStun(TestContext context, StatusEffectInstance effect) {

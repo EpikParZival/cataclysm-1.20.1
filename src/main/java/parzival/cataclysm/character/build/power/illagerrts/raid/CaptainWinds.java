@@ -11,8 +11,6 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -99,9 +97,7 @@ public final class CaptainWinds {
         });
     }
     private static boolean affected(LivingEntity e,UUID source){
-        return e.isAlive() && !e.isRemoved() && !e.isSpectator() && !e.isInvulnerable()
-                && !(e instanceof ArmorStandEntity) && !e.hasVehicle() && !e.getUuid().equals(source)
-                && !(e instanceof PlayerEntity player && player.isCreative());
+        return !e.isInvulnerable() && !e.hasVehicle() && !e.getUuid().equals(source) && RtsFaction.enemy(e);
     }
     private static Vec3d gust(Field f,long age,LivingEntity entity,double range){
         double dx=entity.getX()-f.center.x,dz=entity.getZ()-f.center.z,distance=Math.hypot(dx,dz);

@@ -11,14 +11,7 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.Tameable;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.mob.Angerable;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.passive.*;
 import net.minecraft.entity.mob.PillagerEntity;
-import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -168,7 +161,7 @@ public final class RoyalGuards {
         if(leader!=null && SeekHornRaid.validTarget(guard,leader.getAttacker()))return leader.getAttacker();
         LivingEntity nearest = null;
         double distance = Double.POSITIVE_INFINITY;
-        for (LivingEntity threat : guard.getWorld().getEntitiesByClass(MobEntity.class, player.getBoundingBox().expand(20),
+        for (LivingEntity threat : guard.getWorld().getEntitiesByClass(LivingEntity.class, player.getBoundingBox().expand(20),
                 hostile -> canEngage(guard, player, hostile))) {
             double measured = guard.squaredDistanceTo(threat);
             if (measured < distance && guard.canSee(threat)) {
@@ -185,29 +178,11 @@ public final class RoyalGuards {
     }
 
     private static boolean canEngage(RaiderEntity guard, ServerPlayerEntity player, LivingEntity target) {
-        if (target == null || !target.isAlive() || target.isSpectator() || target.getWorld()!=player.getWorld()
-                || isDeparting(guard) || target == player || guard.isTeammate(target) || player.isTeammate(target)
-                || target instanceof Tameable pet && pet.getOwnerUuid()!=null
-                || target instanceof AbstractHorseEntity horse && horse.isTame()
-                || target instanceof MerchantEntity || target instanceof IronGolemEntity golem && golem.isPlayerCreated()
-                || RtsActors.isActor(target) || Duskbinder.isBoundGolem(target) || target instanceof RaiderEntity || target instanceof VexEntity
-                || target.squaredDistanceTo(player) > 20 * 20 || RtsProtection.protects(target)) return false;
-        boolean retaliating = (target == player.getAttacker() && player.age - player.getLastAttackedTime() < 200)
-                || (target == guard.getAttacker() && guard.age - guard.getLastAttackedTime() < 200);
-        var leader=formationLeader(guard,player);
-        if(leader!=null && target==leader.getAttacker() && leader.age-leader.getLastAttackedTime()<200)retaliating=true;
-        if (target instanceof ServerPlayerEntity enemy) {
-            return retaliating && !enemy.isCreative() && !SeekHornRaid.isProtected(enemy)
-                    && player.getServer().isPvpEnabled() && player.shouldDamagePlayer(enemy);
-        }
-        if (!(target instanceof MobEntity mob)) return false;
-        // Monster includes ghasts, slimes and bosses outside the HostileEntity class hierarchy.
-        // Angerable also covers wild neutral mobs before their first provocation.
-        if (mob instanceof Monster || mob.getType().getSpawnGroup()==SpawnGroup.MONSTER || mob instanceof Angerable
-                || mob instanceof LlamaEntity || mob instanceof DolphinEntity || mob instanceof PandaEntity
-                || mob instanceof GoatEntity || mob instanceof PufferfishEntity) return true;
-        // A modded animal with an actual attack target may defend itself. Grazing livestock remains peaceful.
-        return retaliating && mob.getTarget()!=null;
+        if (!RtsFaction.enemy(target) || target.getWorld() != player.getWorld() || isDeparting(guard)
+                || guard.isTeammate(target) || player.isTeammate(target) || target.squaredDistanceTo(player) > 20 * 20
+                || RtsProtection.protects(target)) return false;
+        return !(target instanceof ServerPlayerEntity enemy)
+                || player.getServer().isPvpEnabled() && player.shouldDamagePlayer(enemy);
     }
 
     private static LivingEntity formationLeader(RaiderEntity guard,ServerPlayerEntity owner) {

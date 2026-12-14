@@ -85,9 +85,9 @@ public final class WardOverloadGameTest implements FabricGameTest {
         try {
             var caster=Duskbinder.create(w,feet);
             ctx.assertTrue(caster!=null,"Test arena must admit a captain");actors.add(caster);
-            var victim=add(w,EntityType.COW,pos.east(4),actors);
+            var victim=add(w,EntityType.VILLAGER,pos.east(4),actors);
             var ally=add(w,EntityType.PILLAGER,pos.west(4),actors);
-            var outside=add(w,EntityType.COW,pos.south(18),actors);
+            var outside=add(w,EntityType.VILLAGER,pos.south(18),actors);
             var src=w.getServer().getCommandSource().withWorld(w).withPosition(feet).withLevel(2);
             var cmd=w.getServer().getCommandManager().getDispatcher();
             ctx.assertTrue(cmd.execute("illagerrts captain_event duskbinder ward",src)==1,"The ward must open");
@@ -107,8 +107,8 @@ public final class WardOverloadGameTest implements FabricGameTest {
                 ctx.assertTrue(caster.isAlive() && caster.getHealth()>=cp && Duskbinder.isPhaseTwo(caster)
                     && victim.getHealth()==hp && ally.getHealth()==ap,"An intact crown saves every occupant without blast damage");
             } else {
-                ctx.assertTrue(!caster.isAlive() && !Duskbinder.isPhaseTwo(caster) && victim.getHealth()<hp && ally.getHealth()<ap,
-                    "Breaking the crown kills even a phase-I caster and the overload strikes enemies and allies alike");
+                ctx.assertTrue(!caster.isAlive() && !Duskbinder.isPhaseTwo(caster) && victim.getHealth()<hp && ally.getHealth()==ap,
+                    "Breaking the crown kills even a phase-I caster and the overload spares allied illagers");
             }
             ctx.assertTrue(outside.getHealth()==op,"Targets outside the shield should not receive its interior damage");
             ctx.assertTrue(w.getBlockState(bedrock).isOf(Blocks.BEDROCK)&&w.getBlockState(chest).isOf(Blocks.CHEST),"Unbreakable and inventory blocks survive");

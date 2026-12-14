@@ -8,7 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.passive.CowEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
@@ -27,16 +27,16 @@ public final class CaptainWindGameTest implements FabricGameTest {
         SeekRaidGameTest.whenArenaReady(ctx,at,23,()->{
             List<Entity> clean=new ArrayList<>();
             try{
-                var caster=cow(world,at.north(3),clean);
-                var west=cow(world,at.west(6),clean);
-                var late=cow(world,at.south(22),clean);
-                var free=cow(world,at.north(7),clean);
+                var caster=villager(world,at.north(3),clean);
+                var west=villager(world,at.west(6),clean);
+                var late=villager(world,at.south(22),clean);
+                var free=villager(world,at.north(7),clean);
                 // NoAI mobs keep their velocity value but suppress normal self movement. Leave
-                // the observed cow's physics enabled and remove only its voluntary wandering.
+                // the observed villager's physics enabled and remove only its voluntary wandering.
                 free.setAiDisabled(false);
                 ((parzival.cataclysm.mixin.character.build.power.sorcery.MobEntityGoalsAccessor)free)
                         .cataclysm$goals().clear(goal -> true);
-                var resistant=cow(world,at.south(5),clean);
+                var resistant=villager(world,at.south(5),clean);
                 resistant.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
                 var survivor=player(world,at.east(6),"WindSurvivor",GameMode.SURVIVAL,clean);
                 var creative=player(world,at.east(4).south(4),"WindCreative",GameMode.CREATIVE,clean);
@@ -79,10 +79,10 @@ public final class CaptainWindGameTest implements FabricGameTest {
             }catch(Throwable failure){clean.forEach(Entity::discard);throw failure;}
         });
     }
-    private static CowEntity cow(ServerWorld w,BlockPos pos,List<Entity> clean){
-        var cow=EntityType.COW.create(w);cow.setPersistent();cow.setAiDisabled(true);cow.setNoGravity(true);
-        cow.setPosition(Vec3d.ofBottomCenter(pos));if(!w.spawnEntity(cow))throw new AssertionError("Could not place cow");
-        clean.add(cow);return cow;
+    private static VillagerEntity villager(ServerWorld w,BlockPos pos,List<Entity> clean){
+        var villager=EntityType.VILLAGER.create(w);villager.setPersistent();villager.setAiDisabled(true);villager.setNoGravity(true);
+        villager.setPosition(Vec3d.ofBottomCenter(pos));if(!w.spawnEntity(villager))throw new AssertionError("Could not place villager");
+        clean.add(villager);return villager;
     }
     private static ServerPlayerEntity player(ServerWorld w,BlockPos pos,String name,GameMode mode,List<Entity> clean){
         var player=SeekRaidGameTest.player(w,UUID.randomUUID(),name,pos);

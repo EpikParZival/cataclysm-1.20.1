@@ -102,10 +102,10 @@ public final class StarfallFissureGameTest implements FabricGameTest {
             scene.floor(feet, -3, 5, 2);
             IllusionerEntity caster = scene.mob(EntityType.ILLUSIONER, vent.add(-3, 0, 0));
             caster.addCommandTag(IllusionerCaptain.TAG);
-            var first = scene.mob(EntityType.PIG, vent);
-            var late = scene.mob(EntityType.COW, vent.add(0, 0, 3));
-            var after = scene.mob(EntityType.SHEEP, vent.add(0, 0, -3));
-            var high = scene.mob(EntityType.SHEEP, vent.add(0, 9, 0));
+            var first = scene.mob(EntityType.VILLAGER, vent);
+            var late = scene.mob(EntityType.VILLAGER, vent.add(0, 0, 3));
+            var after = scene.mob(EntityType.VILLAGER, vent.add(0, 0, -3));
+            var high = scene.mob(EntityType.VILLAGER, vent.add(0, 9, 0));
             var ally = scene.mob(EntityType.PILLAGER, vent.add(0.1, 0, -0.1));
             var book = scene.player("FissureBook", vent.add(-0.15, 0, 0));
             var member = scene.player("FissureMember", vent.add(0.15, 0, 0));
@@ -114,17 +114,17 @@ public final class StarfallFissureGameTest implements FabricGameTest {
             float bookHp = book.getHealth(), memberHp = member.getHealth();
 
             Vec3d roofVent = vent.add(4, 0, 0);
-            var covered = scene.mob(EntityType.PIG, roofVent.add(0, 4, 0));
-            var belowRoof = scene.mob(EntityType.PIG, roofVent);
-            var edge = scene.mob(EntityType.CHICKEN, vent.add(1, 0, 0));
+            var covered = scene.mob(EntityType.VILLAGER, roofVent.add(0, 4, 0));
+            var belowRoof = scene.mob(EntityType.VILLAGER, roofVent);
+            var edge = scene.mob(EntityType.SILVERFISH, vent.add(1, 0, 0));
             double graze = StarfallFissures.VENT_RADIUS + edge.getWidth() * 0.5;
             edge.setPosition(vent.add(1, 0, graze - 0.035));
-            var outside = scene.mob(EntityType.CHICKEN, vent.add(1, 0, graze + 0.12));
+            var outside = scene.mob(EntityType.SILVERFISH, vent.add(1, 0, graze + 0.12));
             var junction = vent.add(2, 0, 0);
             double radiusSq = StarfallFissures.VENT_RADIUS * StarfallFissures.VENT_RADIUS;
             test.assertTrue(edge.getBoundingBox().squaredMagnitude(vent) > radiusSq
                     && edge.getBoundingBox().squaredMagnitude(junction) > radiusSq,
-                    "The grazing chicken must be clear of both sample points and touch only the connecting curtain");
+                    "The grazing silverfish must be clear of both sample points and touch only the connecting curtain");
             // Explicitly use a lower ceiling for the cover and above-beam controls in this fixture.
             var path = new Path(8, List.of(new Vent(vent, 7), new Vent(junction, 7), new Vent(roofVent, 7)));
             test.assertTrue(path.erupt() == path.warning() + 24 && path.ends() == path.erupt() + 20,
@@ -235,9 +235,9 @@ public final class StarfallFissureGameTest implements FabricGameTest {
                     "The crack must reach the two opposite edges of the 54-block domain");
             for (int i = 0; i + 1 < nodes.size(); i++)
                 test.assertTrue(open.connects(i), "The warning cannot have unexplained gaps on an open flat floor");
-            var left = scene.mob(EntityType.PIG, west.foot());
-            var middle = scene.mob(EntityType.PIG, nodes.get(nodes.size()/2).foot());
-            var right = scene.mob(EntityType.PIG, last.foot());
+            var left = scene.mob(EntityType.VILLAGER, west.foot());
+            var middle = scene.mob(EntityType.VILLAGER, nodes.get(nodes.size()/2).foot());
+            var right = scene.mob(EntityType.VILLAGER, last.foot());
             runBeam(new StarfallFissures(List.of(open)), caster, open);
             test.assertTrue(left.getHealth() < 100 && middle.getHealth() < 100 && right.getHealth() < 100,
                     "The same eruption must deal damage at both ends and the middle of the domain");
@@ -283,10 +283,10 @@ public final class StarfallFissureGameTest implements FabricGameTest {
             Vent far = clipped.vents().get(clipped.vents().size() - 1);
             test.assertTrue(far.foot().x >= start.x + radius - 1.25,
                     "Beyond the wall the warning and beam must continue to the domain edge");
-            var resumed = scene.mob(EntityType.SHEEP, far.foot());
-            var behindWall = scene.mob(EntityType.PIG, afterWall.orElseThrow().foot());
-            var gap = scene.mob(EntityType.CHICKEN, start.add(15, 0, 0));
-            var roofTop = scene.mob(EntityType.PIG, underRoof.get(underRoof.size()/2).foot().add(0, 4, 0));
+            var resumed = scene.mob(EntityType.VILLAGER, far.foot());
+            var behindWall = scene.mob(EntityType.VILLAGER, afterWall.orElseThrow().foot());
+            var gap = scene.mob(EntityType.SILVERFISH, start.add(15, 0, 0));
+            var roofTop = scene.mob(EntityType.VILLAGER, underRoof.get(underRoof.size()/2).foot().add(0, 4, 0));
             runBeam(new StarfallFissures(List.of(clipped)), caster, clipped);
             test.assertTrue(resumed.getHealth() < 100 && behindWall.getHealth() < 100
                     && gap.getHealth() == 100 && roofTop.getHealth() == 100,

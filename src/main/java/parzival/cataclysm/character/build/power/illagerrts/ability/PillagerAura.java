@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import parzival.cataclysm.character.build.power.illagerrts.raid.RtsFaction;
+import parzival.cataclysm.character.build.power.illagerrts.rts.RtsActors;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
@@ -143,17 +145,10 @@ public final class PillagerAura {
         if (registered) return;
         registered = true;
 
-        // Block incoming damage from raid mobs to any protected player
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-            if (!(entity instanceof ServerPlayerEntity player)) return true;
-            if (!isProtected(player)) return true;
-
-            Entity directSource = source.getSource();
-            Entity attacker     = source.getAttacker();
-
-            // Cancel if the damage originates from any raid-allied entity
-            return !isRaidAlly(directSource) && !isRaidAlly(attacker);
-        });
+        // Check the current roster again at impact, including shots fired before a book change.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
+                !(RtsFaction.troop(source.getAttacker()) || RtsFaction.troop(source.getSource()))
+                        || RtsFaction.enemy(victim));
 
         // Proactively pacify raid mobs targeting any protected player each server tick
         ServerTickEvents.START_SERVER_TICK.register(PillagerAura::tickAllProtectedPlayers);
@@ -289,8 +284,8 @@ public final class PillagerAura {
 
         mob.clearActiveItem();
 
-        LivingEntity replacement = findReplacementThreat(mob, protectedPlayer, golems);
-        if (replacement != null) {
+        LivingEntity replacement = RtsActors.isActor(mob) ? null : findReplacementThreat(mob, protectedPlayer, golems);
+        if (replacement != null && mob.canTarget(replacement)) {
             mob.setTarget(replacement);
             mob.setAttacking(true);
             mob.getLookControl().lookAt(replacement);
@@ -500,9 +495,7 @@ public final class PillagerAura {
      * ever starts and there is nothing to visibly cancel.</p>
      */
     public static boolean blocksTargeting(LivingEntity attacker, LivingEntity target) {
-        return target instanceof ServerPlayerEntity player
-                && isProtected(player)
-                && isRaidAlly(attacker);
+        return RtsFaction.troop(attacker) && !RtsFaction.enemy(target);
     }
 
     /**

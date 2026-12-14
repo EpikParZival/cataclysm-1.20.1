@@ -13,7 +13,7 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.GameRules;
 import parzival.cataclysm.combat.kinetic.*;
 import parzival.cataclysm.character.build.power.sorcery.Sorcery;
-import parzival.cataclysm.character.build.power.illagerrts.raid.SeekHornRaid;
+import parzival.cataclysm.character.build.power.illagerrts.raid.RtsFaction;
 import parzival.cataclysm.character.build.power.illagerrts.rts.RtsProtection;
 
 public final class RavagerImpact {
@@ -46,8 +46,8 @@ public final class RavagerImpact {
         for(var at:BlockPos.iterate(pos.add(0,-1,0),pos.add(0,1,0)))if(!RtsProtection.contains(world,at))CrookedBlock.crook(world,at,direction.multiply(0.18),5,world.getTime()+Kinetics.config().dentTicks);
     }
     public static boolean canHit(RavagerEntity mount,LivingEntity target){
+        if (!RtsFaction.enemy(target)) return false;
         if(target instanceof ServerPlayerEntity other){
-            if(other.isCreative()||SeekHornRaid.isProtected(other))return false;
             if(RavagerRiding.getRider(mount) instanceof ServerPlayerEntity rider)return rider.getServer().isPvpEnabled()&&rider.shouldDamagePlayer(other);
         }
         return true;
@@ -61,7 +61,7 @@ public final class RavagerImpact {
     }
     public static boolean pinAtWall(LivingEntity target,ServerPlayerEntity rider,Vec3d direction){
         if(!(target.getWorld() instanceof ServerWorld world)||!target.isAlive()||target.isSpectator())return false;
-        if(target instanceof ServerPlayerEntity player&&(player.isCreative()||SeekHornRaid.isProtected(player)||!rider.getServer().isPvpEnabled()||!rider.shouldDamagePlayer(player)))return false;
+        if (!RtsFaction.enemy(target) || target instanceof ServerPlayerEntity player && (!rider.getServer().isPvpEnabled() || !rider.shouldDamagePlayer(player))) return false;
         if(pinned.getOrDefault(target.getUuid(),0L)>world.getTime())return false;
         Vec3d horizontal=direction.multiply(1,0,1).normalize();if(horizontal.lengthSquared()<0.5)return false;
         Vec3d from=target.getBoundingBox().getCenter();

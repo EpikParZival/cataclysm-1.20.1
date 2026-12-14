@@ -52,9 +52,9 @@ public final class ChargeEconomyGameTest implements FabricGameTest {
         mount.refreshPositionAndAngles(origin.getX()+0.5, origin.getY(), origin.getZ()+0.5, 0, 0);
         mount.setPersistent(); world.spawnEntity(mount);
         var control = (RavagerMountControl)mount;
-        var cow = EntityType.COW.create(world);
-        cow.setPosition(mount.getPos().add(0.5, 0, 3)); cow.setAiDisabled(true); world.spawnEntity(cow);
-        Runnable cleanup=()->{owner.discard();mount.discard();cow.discard();};
+        var enemy = EntityType.VILLAGER.create(world);
+        enemy.setPosition(mount.getPos().add(0.5, 0, 3)); enemy.setAiDisabled(true); world.spawnEntity(enemy);
+        Runnable cleanup=()->{owner.discard();mount.discard();enemy.discard();};
         try {
             context.assertTrue(!control.cataclysm$beginCharge(), "Unridden mounts must reject charge");
             context.assertTrue(RavagerRiding.tryMount(owner, mount), "Book owner must mount");
@@ -88,7 +88,7 @@ public final class ChargeEconomyGameTest implements FabricGameTest {
                     "The stone brick must absorb the southbound charge into its north face and keep its solid collision");
             context.assertTrue(world.getBlockState(origin.add(0,0,12)).isOf(Blocks.OAK_PLANKS), "Wood behind stone must remain intact");
             context.assertTrue(mount.getZ() < origin.getZ()+11 && !control.cataclysm$isCharging(), "Stone must stop the rush");
-            context.assertTrue(cow.getVelocity().horizontalLengthSquared() > 0.5, "Nearby mobs must be shoved aside");
+            context.assertTrue(enemy.getVelocity().horizontalLengthSquared() > 0.5, "Nearby mobs must be shoved aside");
             context.assertTrue(mount.getYaw() == 0, "Rider cannot steer a running charge");
             context.assertTrue(!control.cataclysm$beginCharge(), "Cooldown must remain after collision");
             context.assertTrue(control.cataclysm$stoneStunned(),"A stone collision must also start the independent two-second stagger");

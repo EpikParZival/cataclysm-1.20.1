@@ -45,19 +45,21 @@ public final class StarfallGameTest implements FabricGameTest {
         try {
             var caster = place(w, EntityType.ILLUSIONER, p, cleanup);
             caster.addCommandTag(IllusionerCaptain.TAG);
-            var pig = place(w, EntityType.PIG, p.east(8), cleanup);
-            var cow = place(w, EntityType.COW, p.west(8), cleanup);
-            var sheep = place(w, EntityType.SHEEP, p.south(8), cleanup);
+            var villager = place(w, EntityType.VILLAGER, p.east(8), cleanup);
+            var husk = place(w, EntityType.HUSK, p.west(8), cleanup);
+            var golem = place(w, EntityType.IRON_GOLEM, p.south(8), cleanup);
             var friend = place(w, EntityType.PILLAGER, p.north(6), cleanup);
             caster.age = 100;
             caster.setOnGround(true);
             c.assertTrue(caster.getTarget() == null && new IllusionerCaptain.DomainGoal(caster).canStart(),
-                    "A standalone captain must recognize neutral animals without a vanilla combat target");
+                    "A standalone captain must recognize enemies without a vanilla combat target");
+            var cow = place(w, EntityType.COW, p.north(3), cleanup);
+            c.assertTrue(!StarfallTargets.canHit(caster, cow), "Starfall must spare grazing animals even in attacking mode");
             caster.addCommandTag(RaidOrders.DEFENSIVE);
             c.assertTrue(!StarfallTargets.canEngage(caster, cow) && !StarfallTargets.volleyTargetAllowed(caster, cow),
                     "A defensive captain must not open fire on a passing animal");
             caster.getCommandTags().remove(RaidOrders.DEFENSIVE);
-            caster.setTarget(pig);
+            caster.setTarget(villager);
             var origin = caster.getPos();
             var first = StarfallVolley.create(caster, origin);
             var second = StarfallVolley.create(caster, origin);
@@ -73,14 +75,14 @@ public final class StarfallGameTest implements FabricGameTest {
                         && off.y > 0, "Bows must form above the ground inside the open domain");
                 positions.add(BlockPos.ofFloored(b.position()));
                 quadrants.add((off.x < 0 ? 1 : 0) | (off.z < 0 ? 2 : 0));
-                for (var target : List.of(pig, cow, sheep))
+                for (var target : List.of(villager, husk, golem))
                     if (target.getBoundingBox().expand(0.65).contains(b.aim())) aimedAt.add(target);
                 c.assertTrue(!friend.getBoundingBox().expand(0.65).contains(b.aim()), "Pillagers must never be selected");
                 if (b.position().squaredDistanceTo(second.bow(i).position()) > 1) varied = true;
             }
             c.assertTrue(IllusionerCaptain.BOWS == 18 && positions.size() == 18 && quadrants.size() == 4 && varied,
                     "Eighteen distinct bow positions must surround the caster and change between casts");
-            c.assertTrue(aimedAt.size() == 3, "The volley should distribute its arrows among living targets including animals");
+            c.assertTrue(aimedAt.size() == 3, "The volley should distribute its arrows among the three enemies");
         } finally { cleanup.forEach(Entity::discard); }
         c.complete();
     }
@@ -168,9 +170,9 @@ public final class StarfallGameTest implements FabricGameTest {
             try {
                 var caster = place(w, EntityType.ILLUSIONER, p.west(6), cleanup);
                 caster.addCommandTag(IllusionerCaptain.TAG);
-                var near = place(w, EntityType.PIG, p.east(), cleanup);
-                var other = place(w, EntityType.SHEEP, p.north(2), cleanup);
-                var outer = place(w, EntityType.COW, p.south(4), cleanup);
+                var near = place(w, EntityType.VILLAGER, p.east(), cleanup);
+                var other = place(w, EntityType.VILLAGER, p.north(2), cleanup);
+                var outer = place(w, EntityType.VILLAGER, p.south(4), cleanup);
                 var shielded = place(w, EntityType.VILLAGER, p.west(3), cleanup);
                 for (int z=-1; z<=1; z++) for (int y=0; y<3; y++)
                     w.setBlockState(p.west().add(0, y, z), Blocks.STONE_BRICKS.getDefaultState());

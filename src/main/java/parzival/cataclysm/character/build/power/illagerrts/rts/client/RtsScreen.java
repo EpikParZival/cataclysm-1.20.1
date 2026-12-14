@@ -66,9 +66,13 @@ public final class RtsScreen extends Screen {
                 chooseCaptain=true;refresh();
             });
         }else{
-            button("Via Selected Area",left+10,82,panel-20,RtsClient::area);
+            int half = (panel - 24) / 2;
+            button("Via Selected Area", left+10, 82, half, () -> RtsClient.area(false));
+            button("Defense Area", left+14+half, 82, half, () -> RtsClient.area(true));
             var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);
-            int rows=Math.max(1,(height-166)/24),start=page*rows;
+            int rows = Math.max(1, (height-166)/24);
+            page = Math.min(page, Math.max(0, areas.size()-1)/rows);
+            int start = page * rows;
             for(int i=start;i<Math.min(areas.size(),start+rows);i++){
                 var area=areas.getCompound(i);int y=112+(i-start)*24;
                 button("Remove",left+panel-80,y,70,()->RtsClient.send(3,null,null,area.getString("Id"),0));
@@ -105,9 +109,16 @@ public final class RtsScreen extends Screen {
             int selected=RtsClient.snapshot.getInt("SelectedRaid");int[] waves=RtsClient.snapshot.getIntArray("Waves");
             context.drawTextWrapped(textRenderer,Text.literal("Blow the Seek horn to start the selected raid ("+(waves.length==5?waves[selected]:3)+" waves). Free Raid has no requirements."),left+10,height-34,panel-20,0xB6C1CD);
         }else{
-            var areas=RtsClient.snapshot.getList("Areas",NbtElement.COMPOUND_TYPE);int rows=Math.max(1,(height-166)/24),start=page*rows;
-            for(int i=start;i<Math.min(areas.size(),start+rows);i++)context.drawTextWithShadow(textRenderer,"Settlement "+(i+1)+"  |  "+areas.getCompound(i).getInt("Size")+" blocks",left+10,118+(i-start)*24,0xDBE6EE);
-            context.drawTextWithShadow(textRenderer,"Residents roam nearby. Place a bell to enable defense.",left+10,height-35,0xB6C1CD);
+            var areas = RtsClient.snapshot.getList("Areas", NbtElement.COMPOUND_TYPE);
+            int rows = Math.max(1, (height-166)/24), start = page * rows;
+            for (int i = start; i < Math.min(areas.size(), start+rows); i++) {
+                var area = areas.getCompound(i);
+                String label = area.getBoolean("Defense") ? "Defense area " : "Settlement ";
+                context.drawTextWithShadow(textRenderer, label + (i+1) + "  |  " + area.getInt("Size") + " blocks",
+                        left+10, 118+(i-start)*24, 0xDBE6EE);
+            }
+            context.drawTextWrapped(textRenderer, Text.literal("Residents need a bell. Sentries hold their posts and fire within 12 blocks or when attacked."),
+                    left+10, height-31, panel-20, 0xB6C1CD);
         }
         super.render(context,mouseX,mouseY,delta);
     }

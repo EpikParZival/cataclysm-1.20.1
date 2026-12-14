@@ -15,16 +15,17 @@ import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import parzival.cataclysm.character.build.power.illagerrts.raid.RtsFaction;
 import parzival.cataclysm.character.build.power.illagerrts.raid.SeekHornRaid;
 
 public final class RtsActors {
     public static final String TAG="cataclysm_rts", BUILDER="rts_builder", CITIZEN="rts_citizen", GUARD="rts_guard", MILITARY="rts_military", MILITIA="rts_militia";
-    private static final String GROUP="rts_group_";
+    public static final String SENTRY = "rts_sentry";
+    static final String GROUP="rts_group_";
     private RtsActors() {}
     public static boolean isActor(Entity e){return e.getCommandTags().contains(TAG);}
     public static boolean role(Entity e,String role){return e.getCommandTags().contains(role);}
@@ -36,7 +37,7 @@ public final class RtsActors {
     }
     public static boolean isResident(Entity e){return isActor(e)&&(role(e,CITIZEN)||role(e,GUARD));}
     public static boolean canFight(RaiderEntity mob){
-        if(role(mob,MILITARY))return true;
+        if(role(mob,MILITARY) || role(mob,SENTRY))return true;
         var a=area(mob);return a!=null&&a.bellRung&&(role(mob,GUARD)||role(mob,MILITIA));
     }
     public static boolean nearHome(RtsState.Settlement area,Vec3d pos,int margin){
@@ -70,6 +71,13 @@ public final class RtsActors {
                 var state=RtsState.get(world.getServer());for(var b:state.buildings)if(b.garrison.remove(mob.getUuid()))state.markDirty();
             }
         });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof RaiderEntity mob && role(mob, SENTRY)
+                    && mob.getRemovalReason() != null && mob.getRemovalReason().shouldDestroy()) {
+                var area = area(mob);
+                if (area != null && area.posts.remove(mob.getUuid()) != null) RtsState.get(world.getServer()).markDirty();
+            }
+        });
         ServerEntityEvents.ENTITY_LOAD.register((entity,world)->{
             if(!(entity instanceof RaiderEntity mob)||!isActor(mob))return;
             mob.setAbleToJoinRaid(false);
@@ -78,10 +86,10 @@ public final class RtsActors {
             boolean exists=role(mob,BUILDER)?state.buildings.stream().anyMatch(b->b.id.equals(group))
                     :role(mob,MILITARY)?state.buildings.stream().anyMatch(b->b.id.equals(group)&&b.complete)
                     :state.areas.stream().anyMatch(a->a.matches(group)&&a.dimension.equals(RtsEngine.dimension(world)));
-            if(!exists)mob.discard();
+            if (!exists || role(mob, SENTRY) && !area(mob).posts.containsKey(mob.getUuid())) mob.discard();
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim,source,amount)->{
-            if(victim instanceof RaiderEntity mob&&isActor(mob)&&source.getAttacker() instanceof LivingEntity threat&&validThreat(threat)){
+            if(victim instanceof RaiderEntity mob&&isResident(mob)&&source.getAttacker() instanceof LivingEntity threat&&validThreat(threat)){
                 var area=area(mob);if(area!=null)raiseAlarm((ServerWorld)mob.getWorld(),area,threat);
             }return true;
         });
@@ -119,6 +127,10 @@ public final class RtsActors {
     public static void tickSettlements(MinecraftServer server,RtsState state){
         for(var area:state.areas){
             ServerWorld world=RtsEngine.world(server,area.dimension);if(world==null||!world.isChunkLoaded(area.center()))continue;
+            if (area.defense) {
+                RtsSentry.reinforce(world, state, area);
+                continue;
+            }
             var mobs=residents(world,area);
             if(area.alarmUntil>0&&world.getTime()>=area.alarmUntil){
                 area.alarmUntil=0;area.bellRung=false;area.threat=null;area.messenger=null;area.bell=null;area.militia.clear();
@@ -136,8 +148,9 @@ public final class RtsActors {
             }
         }
     }
-    public static boolean validThreat(LivingEntity target){return target.isAlive()&&!target.isSpectator()&&!isActor(target)
-            &&!(target instanceof ServerPlayerEntity p&&(p.isCreative()||SeekHornRaid.isProtected(p)));}
+    public static boolean validThreat(LivingEntity target) {
+        return RtsFaction.enemy(target);
+    }
     public static void raiseAlarm(ServerWorld world,RtsState.Settlement area,LivingEntity threat){
         if(!validThreat(threat))return;
         if(area.threat!=null){if(area.alarmUntil>0)area.alarmUntil=world.getTime()+1200;return;}
@@ -185,6 +198,14 @@ public final class RtsActors {
         @Override public boolean shouldRunEveryTick(){return true;}
         @Override public void start(){scan=0;tick();}
         @Override public void tick(){
+            if (role(mob, SENTRY)) {
+                if (--scan <= 0 || mob.getTarget() != null && !RtsSentry.inRange(mob, mob.getTarget())) {
+                    mob.setTarget(RtsSentry.findTarget(mob));
+                    scan = 5;
+                }
+                return;
+            }
+            if (mob.getTarget() != null && !validThreat(mob.getTarget())) mob.setTarget(null);
             if(--scan>0)return;scan=10;LivingEntity target=null;
             if(role(mob,MILITARY))target=SeekHornRaid.findTarget(mob);
             else if(canFight(mob)){

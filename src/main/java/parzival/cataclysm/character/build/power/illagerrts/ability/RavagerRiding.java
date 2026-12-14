@@ -134,7 +134,7 @@ public final class RavagerRiding {
         Vec3d facing = Vec3d.fromPolar(0.0F, rider.getYaw());
         return rider.getServerWorld().getEntitiesByClass(LivingEntity.class,
                         ravager.getBoundingBox().expand(BITE_REACH), target -> {
-                            if (target == rider || target == ravager || !target.isAlive() || target.isSpectator()
+                            if (target == rider || target == ravager || !RavagerImpact.canHit(ravager, target)
                                     || target.squaredDistanceTo(ravager) > BITE_REACH * BITE_REACH
                                     || !ravager.canSee(target)) return false;
                             if (target instanceof PlayerEntity other

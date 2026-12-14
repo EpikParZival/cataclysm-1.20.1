@@ -1669,7 +1669,7 @@ Illager kingdom and survive changing wearers. A new wearer can stop an earlier w
 Seek raid; handing over the book cannot bypass the one-active-Seek-raid limit.
 
 - **P menu:** materials, population, five raid tiers, Litematica imports, building placement,
-  and citizen settlement selection. Vanilla defaults allow testing without schematic files.
+  and separate selections for settlements and defense areas. Vanilla defaults allow testing without schematic files.
 - **Buildings:** Camp costs 150 materials, takes 5 minutes, has 4 builders; Outpost costs
   300, takes 15 minutes, has 5; Big Outpost costs 500, takes 30 minutes, has 6. Camp grants
   Haste and nearby 2x construction; Outpost Strength I; Big Outpost Strength I and
@@ -1679,7 +1679,7 @@ Seek raid; handing over the book cannot bypass the one-active-Seek-raid limit.
   block. No temporary oak-plank scaffolding. Idle builders eat bread and stroll, then resume;
   they remain after completion and reload. Legacy surplus workers remain, while concurrent
   assignments obey the crew cap.
-- **Settlements:** overlapping selections merge. Citizens and guards use bells and react
+- **Settlements:** overlapping selections of the same kind merge. Citizens and guards use bells and react
   to attacks. Raid targeting, sabotage, raid fire and raid TNT respect schematic volumes
   and exact settlement footprints, including concave merged areas.
 - **Economy:** natural population growth; at 1,000 population, 1 material per 20 seconds of
@@ -2097,8 +2097,7 @@ stack that brightness. The typical terrain radius including the rim is 17 blocks
 An intact crown is consumed to save the Evoker and **every living occupant** from the
 blast, including enemies. He enters Phase II if he has not already used it. If the
 crown was destroyed before the explosion, the Evoker dies even in Phase I. The blast
-also deals 8–18 points of damage before armor to living occupants, including his own
-raiders. Nobody outside the sphere receives this damage. A shattered ward cannot
+also deals 8–18 points of damage before armor to enemies inside the ward. Nobody outside the sphere receives this damage. A shattered ward cannot
 reopen during that fight, including after reloading the Evoker. A surviving captain
 hunts with burrowing evocation fangs and can corrupt nearby golems without the ward. While up, the
 shell reflects incoming projectiles. Ordinary shots also ricochet off the crown, including on
@@ -2145,10 +2144,10 @@ All three captains respect commanded raid stance and allied targets during their
 both knees. The starfield spreads to a radius of 40.5 blocks, one and a half times his
 normal domain. Sixteen inscribed circles open around the field. At 3.2 seconds they begin
 a barrage of 76 shots, one every two ticks. The rays deal one point of magic damage on
-contact, stop at solid cover, and can hit players, allied raiders and other living mobs.
+contact, stop at solid cover and hit enemies. The final column and its wind also spare allies and peaceful animals.
 Creative and spectator players are exempt. With no targets, the circles fire into the ground.
 
-During this last stand, the expanding ground sigil applies **Starfall Gravity** to survival
+During this last stand, the expanding ground sigil applies **Starfall Gravity** to unprotected survival
 and adventure players and to enemy mobs, including hostile undead and uncorrupted iron golems.
 It slows movement by 30% inside the runes, up to 40.5 blocks from the captain and within
 12 blocks of his elevation. On solid ground the body sinks up to 0.16 block over nine ticks.
@@ -2161,7 +2160,7 @@ The ordinary Starfall Domain never applies this effect.
 At 10.8 seconds he raises his arms. Eleven rings of enchanting-table script assemble above
 him, reaching 112 blocks into the sky. A thin ray descends through the rings before the
 full beam strikes at 17.2 seconds. The strike deals 80 points of magic damage before
-defenses. Living targets still touching the beam, including later arrivals, take 40 more every
+defenses. Enemies still touching the beam, including later arrivals, take 40 more every
 half second while the beam is present at their position. Its initial width is 54 blocks,
 the full width of the normal Open Domain. The outer glow and the gaps deal no damage.
 The wind front reaches 40.5 blocks in 1.2 seconds. Gusts keep pushing outward every
@@ -2347,10 +2346,10 @@ setting and a shared client budget limit the effect during simultaneous casts.
 
 Eighteen floating recurve bows take different positions around the circle each cast. Each
 charges for 1.6 seconds as crystals draw inward, its string bends and its arrow forms.
-Up to six are charging together. The bows split their fire among eligible living targets,
-including animals, and check for a clear shot. Each bow vanishes as its arrow leaves.
-A standalone or attacking captain can start a cast on neutral creatures. A defensive captain
-waits for a threat, and a Royal Guard captain initiates the spell to defend its summoner.
+Up to six are charging together. The bows split their fire among visible enemies.
+Each bow vanishes as its arrow leaves. A standalone or attacking captain can start
+the cast against villagers, golems, hostile mobs and unprotected players. A defensive
+captain waits for a threat, and a Royal Guard captain defends its summoner.
 Both impact sizes spare allied illagers, the book wearer and Pillager Plus.
 
 The captain's magical arrows leave a continuous tapered cobalt trail with a cyan core.
@@ -2406,9 +2405,8 @@ of active ticking. Equipment and experience do not drop. In a separate client wo
 the menu button sent all six guards, the Beast Tamer and his mount 17–26 blocks away.
 All eight disappeared after 2.5 seconds. See
 `build/reports/captain-wards/royal-guards-dismiss.mp4` for the menu and departure.
-Guards also engage visible hostile and potentially hostile mobs
-near the summoner (20 blocks), including spiders and endermen before they attack.
-Allies, domesticated pets and villagers remain protected. The escort does not count
+Guards engage visible enemies within 20 blocks of the summoner, including unprotected
+players, villagers, unbound golems and hostile mobs. The escort does not count
 towards raid progress.
 The fire guards use real crossbows for
 combat and choose enemies rather than looking for buildings to burn. Their arrows use the
@@ -2605,6 +2603,37 @@ directions. Carriers disappear together with attached livestock beyond the villa
 24 blocks. A four-minute cleanup bounds blocked processions;
 progress and participants survive reloads. A player taking a lead keeps that animal.
 Summoned vexes and remaining tagged raid TNT are cleared at victory.
+
+### Defense areas and faction rules (2026-12-14)
+
+With the Arch-Illager book equipped, open **P → Settlements → Defense Area**.
+Left-click two opposite ground corners to confirm the rectangle. Right-click cancels.
+The server checks book access, world bounds and the same size, height and reach limits
+as a settlement. Up to eight defense areas can coexist with eight civilian settlements.
+Overlapping defense areas merge, retaining the exact footprints and existing sentry posts.
+A defense area can cover a settlement without adding population or triggering growth.
+**Remove** retires the selected area's sentries, including those loaded later.
+
+On suitable ground, the first sentry arrives at the next settlement tick. Others arrive
+at five-second intervals. Each area supports two sentries plus one per 128 blocks, up to
+eight. Pillagers use crossbows and Illusioners use bows. Sentries watch for visible enemies
+within 12 blocks and return fire at a recent attacker up to 24 blocks away. They fire from
+their posts, return there after displacement and need no bell. The saved posts count toward
+the cap while chunks are unloaded. Civilian settlements still use their bell and militia.
+
+The equipped Arch-Illager, Pillager Plus members, raiders, illagers, vexes and bound golems
+are allies. RTS attacks can engage other survival or adventure players, villagers, unbound
+golems and hostile mobs. Peaceful animals and pets are spared. Target checks also run at
+impact for arrows and special attacks. Existing raid orders and protected terrain still apply.
+Fire already burning in the world can damage creatures through ordinary Minecraft hazards.
+
+Restored the disabled vanilla raid cleanup used by the operator's **/seekraid stop**.
+Updated combat tests to use enemy targets, the victory cue test to check the current
+fanfare and the four-player ward test to use the current held beam input.
+All 112 Fabric GameTests passed, including live sentry fire, no pursuit, hostile distance,
+allied damage protection, overlapping selections, saved posts and independent removal.
+**remapJar** succeeded and the archive passed its integrity check. The menu was compiled
+but has not been exercised manually in a graphical client for this change.
 
 ### Settlement life
 

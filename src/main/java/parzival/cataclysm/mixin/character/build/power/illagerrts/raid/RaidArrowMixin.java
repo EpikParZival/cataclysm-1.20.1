@@ -1,5 +1,6 @@
 package parzival.cataclysm.mixin.character.build.power.illagerrts.raid;
 import net.minecraft.entity.Entity;
+import parzival.cataclysm.character.build.power.illagerrts.raid.RtsFaction;
 import net.minecraft.entity.data.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -39,6 +40,11 @@ public abstract class RaidArrowMixin implements IncendiaryArrows.Tracked {
     @Inject(method="canHit",at=@At("HEAD"),cancellable=true)
     private void cataclysm$tamerArrowPassesAllies(Entity candidate, CallbackInfoReturnable<Boolean> cir) {
         var arrow=(PersistentProjectileEntity)(Object)this;
+        if (!arrow.getWorld().isClient && arrow.getOwner() instanceof RaiderEntity
+                && candidate instanceof LivingEntity living && !RtsFaction.enemy(living)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (!arrow.getWorld().isClient && IncendiaryArrows.hasFireTrail(arrow)
                 && (!(candidate instanceof LivingEntity victim) || !(arrow.getOwner() instanceof RaiderEntity owner)
                 || !SeekHornRaid.validTarget(owner,victim))) cir.setReturnValue(false);

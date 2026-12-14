@@ -17,6 +17,7 @@ public final class RtsNetwork {
     public static final Identifier ACTION=new Identifier("cataclysm","rts_action"), SNAPSHOT=new Identifier("cataclysm","rts_snapshot"), UPLOAD=new Identifier("cataclysm","rts_upload");
     public static final int CHUNK=28000;
     // Action 9 belonged to Recall. Ignore it so older clients cannot dismiss a squad by accident.
+    public static final int SELECT_SETTLEMENT = 2, SELECT_DEFENSE = 11;
     public static final int SUMMON_ROYAL_GUARDS = 8, DISMISS_ROYAL_GUARDS = 10;
     private record Upload(BuildingKind kind,int total,long deadline,ByteArrayOutputStream data) {}
     private static final Map<UUID,Upload> uploads=new HashMap<>();
@@ -26,7 +27,10 @@ public final class RtsNetwork {
             int action=buf.readUnsignedByte();
             if(action==0) {server.execute(()->sync(player));return;}
             if(action==1) {int kind=buf.readVarInt();BlockPos pos=buf.readBlockPos();server.execute(()->{if(kind>=0&&kind<3)RtsEngine.build(player,BuildingKind.values()[kind],pos);});}
-            else if(action==2) {BlockPos a=buf.readBlockPos(),b=buf.readBlockPos();server.execute(()->RtsEngine.selectArea(player,a,b));}
+            else if (action == SELECT_SETTLEMENT || action == SELECT_DEFENSE) {
+                BlockPos first = buf.readBlockPos(), second = buf.readBlockPos();
+                server.execute(() -> RtsEngine.selectArea(player, first, second, action == SELECT_DEFENSE));
+            }
             else if(action==3||action==4) {String id=buf.readString(64);server.execute(()->{if(action==3)RtsEngine.removeArea(player,id);else RtsEngine.cancelBuild(player,id);});}
             else if(action==6){int mode=buf.readVarInt();server.execute(()->{if(!RtsEngine.authorized(player)||mode<0||mode>1)return;var state=RtsState.get(server);state.defensiveRaid=mode==1;state.markDirty();sync(player);});}
             else if(action==7){server.execute(()->{if(RtsEngine.authorized(player))parzival.cataclysm.character.build.power.illagerrts.raid.RaidOrders.retreat(player);});}
@@ -98,7 +102,7 @@ public final class RtsNetwork {
         NbtList jobs=new NbtList(),areas=new NbtList();
         for(var b:state.buildings){NbtCompound e=new NbtCompound();e.putString("Id",b.id);e.putString("Title",b.kind.title);e.putInt("Work",b.workTicks);
             e.putBoolean("Destroyed",b.destroyed);e.putInt("Duration",b.kind.ticks());e.putBoolean("Complete",b.complete);e.putBoolean("Blocked",b.blocked);e.putInt("Speed",RtsEngine.buildSpeed(state,b));jobs.add(e);}
-        for(var a:state.areas){NbtCompound e=new NbtCompound();e.putString("Id",a.id);e.putInt("Size",(int)a.size());e.putLong("Alarm",a.alarmUntil);areas.add(e);}
+        for(var a:state.areas){NbtCompound e=new NbtCompound();e.putString("Id",a.id);e.putInt("Size",(int)a.size());e.putLong("Alarm",a.alarmUntil);e.putBoolean("Defense",a.defense);areas.add(e);}
         n.put("Buildings",jobs);n.put("Areas",areas);var packet=PacketByteBufs.create();packet.writeNbt(n);ServerPlayNetworking.send(player,SNAPSHOT,packet);
     }
 }
