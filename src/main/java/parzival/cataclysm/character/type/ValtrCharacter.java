@@ -5,6 +5,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
 import parzival.cataclysm.character.build.domain.base.elf.ElfDomain;
 import parzival.cataclysm.character.build.domain.overlay.mage.MagicProtection;
+import parzival.cataclysm.character.build.lineage.Lineage;
 import parzival.cataclysm.character.build.trait.arachnophobia.SpiderWeakness;
 import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
@@ -36,6 +37,9 @@ public final class ValtrCharacter {
                 .base(ElfDomain.INSTANCE)
                 .overlay(MageDomain.INSTANCE)
                 // A mage's domain wakes up with arcane essence manifesting: nobody is born one.
+                .lineage(new Lineage(
+                        Lineage.Pantheon.NORSE,
+                        Lineage.Origin.TERRA, "Norse Worship Elf"))
                 .essence(parzival.cataclysm.character.build.essence.Essence.of(
                         parzival.cataclysm.character.build.essence.Essence.Kind.ARCANE,
                         parzival.cataclysm.character.build.essence.Essence.Level.MANIFESTED))

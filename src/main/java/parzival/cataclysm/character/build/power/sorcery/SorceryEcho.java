@@ -41,13 +41,13 @@ import parzival.cataclysm.mixin.character.build.power.sorcery.MobEntityGoalsAcce
  *
  * <ul>
  *   <li>{@code /sorcery spar}: one ten blocks in front of you, facing you, throwing a stun blast at you every
- *       few seconds, and now and then its beam (2026-12-06): parry the beam, or answer it with your own (X and
- *       Z), and the two become a clash, which it fights with dice for its timing and slow swings of its aim;
+ *       few seconds, and now and then its beam (2026-12-06): parry the beam, or answer it with your own (Z held,
+ *       since 2026-12-12), and the two become a clash, which it fights with dice for its timing and slow swings of its aim;
  *       let a stun blast through and you are stunned.</li>
  *   <li>{@code /sorcery spar bolts}: the same, throwing bolts of any size instead, for parrying, the bubble
  *       and blasts meeting in the air.</li>
  *   <li>{@code /sorcery brawl [2-4]}: that many in a ring in front of you, already in a clash with each
- *       other; bring your beam into it (X and Z) to join. With four, you are the fifth, and it goes off.</li>
+ *       other; bring your beam into it (Z held) to join. With four, you are the fifth, and it goes off.</li>
  *   <li>{@code /sorcery dummy [1-3]}: sparring dummies to try the chain on (2026-10-21): husks with every
  *       goal taken away, standing still and fighting nobody, thrown, launched and kept in the air like any
  *       mob, never dying (whatever would kill one heals it), and showing over its head what each Sorcery hit

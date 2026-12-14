@@ -1,8 +1,9 @@
 # Cataclysm Mod — Status & System Overview
 
-Fabric 1.20.1 · Yarn mappings `1.20.1+build.10` · Loom 1.17.21 on Gradle 9.5.1 (a Java 21 daemon) · Spell Engine
-1.10.10 · Spell Power 1.6.1 · **build and dependencies brought up to date 2026-10-21** (see "The environment" under
-the twelfth round)
+Fabric 1.20.1 · Yarn mappings `1.20.1+build.10` · Fabric Loader 0.20.1 · Fabric API 0.92.13 · Loom 1.17.21 on Gradle
+9.5.1 (a Java 21 daemon) · Spell Engine 1.10.10 · Spell Power 1.6.1 · **dependencies brought up to date 2026-12-08**
+(see "Dependencies" under Working on this mod; the build itself on 2026-10-21, "The environment" under the twelfth
+round)
 
 This file is the project's memory, and it is trusted — which is exactly why a stale line in it is worse
 than a missing one. Twice now a note that had quietly gone out of date sent a whole round of work in the
@@ -12,7 +13,7 @@ it and leave the original standing.
 ## Contents
 
 1. **Status at a glance** — what is built, what is open, what needs tidying
-2. **Working on this mod** — deploying, testing with two clients, rules learned the expensive way
+2. **Working on this mod** — deploying, testing with two clients, dependencies, rules learned the expensive way
 3. **Characters** — spell books, the roster, Scorched Earth, Pillager King, Scott, the powers kill switch
 4. **Cataclysm Block · Loyalty · Hurling · Egg Hunt · Bloodspark Rod**
 5. **Morph System** — forms and traits (1–3), the shapeshifting power (4), the transformation (5), borrowed appearances (6)
@@ -29,7 +30,7 @@ it and leave the original standing.
 | Character spell books and abilities | Built. **The registry is in its testing block — see Open** |
 | Hotbar powers (Shapeshift for Parzival and Kjenta, Kjenta's Chaos Morph, Grand's Scorched Earth) | Built |
 | Character build system (`character/build`: domains and their perks, powers, skills, traits; each character's build) | Structure only, 2026-11-13, on branch `build-system`: every character's powers, perks, skills and traits moved in (`character/type` keeps the character classes and Rafiu9's Illager; every item is in `item/`), no gameplay changed, nothing read a build then. Builds, and a dev server starts with every common mixin; the client not yet launched. 2026-12-06, on `fabric+1.20.1_dev`: lineage, standing and essence added, Grand's War God domain made War and his god strength taken off (a hero); compile-checked, nothing reads them yet. 2026-12-07: power styles (`style/PowerStyle`): a domain gives a style in its own class, general traits (how things form, sigils, sounds) that every power reads and draws its own way, so a power catches its user's style with nothing written for it; the outermost domain with one, else plain; colours stay the character's; told to every client; taken off the domains again on 2026-12-08 (fourth round, "Remove any domain styles for now"), all but the Mischief God's transformation (Parzival's `mischief` look), a transformation being a trait of its own since, a whole look by name, everybody else's the `default` look, to be tuned. 2026-12-08: a character can have a style of their own in their build, on top of their domains' (`.style`) or in place of it (`.styleInstead`); nobody has one yet; compile-checked, not played. 2026-12-08: Rafiu9's Illager RTS moved in as one power (`power/illagerrts/`, `IllagerRtsPower`), the Illager's build a Human base (for now) and that power; compile-checked, deployed, not played |
-| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played; 2026-12-07 a clash let go of with the winner's beam dragged off you strikes past you; the beam needs someone living to strike, stays locked on them and pins whoever it is on (no knockback, a nudge back), goes out on any kill (in the pillar) or when they are gone or out of reach; Sorcery plain to build on, its sigils (hits, finishers, the clash's runes) a style's trait, off; 2026-12-08 the beam reaches 50 blocks (of 40), and every sound of a hit, a stun, a kill, a beam, a landing or a bolt's burst is in the style of whose power it is, wherever it is heard; compile-checked, not played; 2026-12-08 a beam charged at someone charging theirs at you is full when theirs is, so the two go out and clash at once, and one charged at someone whose beam is already on you goes out at once; the Illusioner Captain and the Duskbinder's ward answer the beam (the stun blast no longer); compile-checked, deployed, not played |
+| Sorcery: held and thrown bolt, charge, beam and duel, parry, bubble; XP as mana (Parzival, Kjenta) | Played 2026-10-18 and 19 ("looks phenomenal"); third round played ("a masterpiece"); fourth played ("incredible"); fifth played ("looks amazing"); sixth 2026-10-20 (the clash with weight, a heavy view, Osu!-style circles, up to five in it and the fifth sets it off, its own score; the parry at once on the press and answered; the bubble mended with Z; fireworks; deaths; the hand at any field of view; the arm glow under shader packs; one hotbar container per power; three test commands), played ("incredibly peak"); seventh 2026-10-20 (pushing in a clash down to a touch, Z held no longer breaks it, the circles as Sorcery's own sigils, the parry answered with one press of X or Z, slimes not splitting, the hand in freecam and crawling, the bolt held in the hand, the bubble overcharged, a step on the air), played ("super awesome"); eighth 2026-10-21 (the clash a real tug of war with a HUD arrow and heavier shake, a chain of combos with kicks, a launcher, a smash down, shatters and juggles, the step paid for, sparring dummies), played ("really good so far"); ninth 2026-10-21 (curving bolts, spin shots after three bolts, the chain kept through a clash, the big hits paused and punched, a whole jump's step with square footprints, the arm flaring on every cast, the bolt further in, clearer tug chevrons, the chain's own sounds, a clash's beam coming in at whoever lets go or loses with time to shield for half), played; tenth 2026-10-21 (no shield: the winner's own beam goes on into whoever lets go or loses; the chain's panel beside the hotbar; left-click strikes the sigils and does nothing else in a clash; no UNSTABLE; a clash of five tears up the ground and leaves a crater), played; eleventh 2026-10-21 (a spin shot every third bolt that lands; the chain's panel clear of Arsenal's back slot; waits on the new moves and a list of every wait beside the spell slot; a clash of five ten seconds long in layers, ending in a crater and a glowing crystal formation, its debris tumbling spinning blocks; the spinning block's entity and renderer gone over), played; twelfth 2026-10-21 (a drawn crystal growing in the light in hard hits instead of the ground torn up, pulsing, imploding and bursting into a rain of magic; the spin shot every second bolt and on the stun blast too; the blowout; the firework; the bolt punch; shorter waits for a longer chain, a longer one after a miss; air hits harder; the stun blast curved; the clash's floor and the tug never pointing down; the rings quicker and the score with them; the bubble and the light kept out of the ground), played (all of it worked, after the environment update); thirteenth 2026-10-21 (weapons' own spells on their slot's number, no slot for a steak; a sorcerer's weapon glowing with the arm and their spells in their colours, with a flourish; the first-person arm glow and hand on a real install; the parry ring and held bolt unclipped; the bubble back in the ground, struck from outside, opponents kept out; no bolt during its wait; charging on middle mouse; the mending beams from the hands to the shell; the crystal's finale: growing on, overlays closing in, everyone drawn in, an implosion and magic raining from high up, with its own music), played ("looks really good, especially the crystal"); fourteenth 2026-10-21 (the crystal standing thirty seconds and gone, its finale shelved; a wait after the bubble and its ground line on the ground; the bolt fizzling in its wait, charged by the wheel or middle mouse, a longer wait for a miss only in a combo; the mending beams from the hands, both arms up in first person; Sorcery's combos on every slot, stronger and with sigils; the item glow the arm's own streams over it; Parzival's transformation green and lime; the duel shorter, counted in by ear, snapping when bent too far, the view counting for more), played ("everything seems to work fine"); fifteenth 2026-10-22 (character themes, the transformation in the character's two colours, the spins, lunge, plunge and juggle, a tough duel, the sigil rarer), not confirmed played; twentieth 2026-12-06 (the beam of one's own on X and Z held together or a long chain's finisher, 100 levels to start and drained down to nothing; clashes made of beams, a beam parried into one, nobody outside a clash able to touch those in it; Z only the stun blast; powers weaker the lower your levels), compile-checked, not played; 2026-12-07 a clash let go of with the winner's beam dragged off you strikes past you; the beam needs someone living to strike, stays locked on them and pins whoever it is on (no knockback, a nudge back), goes out on any kill (in the pillar) or when they are gone or out of reach; Sorcery plain to build on, its sigils (hits, finishers, the clash's runes) a style's trait, off; 2026-12-08 the beam reaches 50 blocks (of 40), and every sound of a hit, a stun, a kill, a beam, a landing or a bolt's burst is in the style of whose power it is, wherever it is heard; compile-checked, not played; 2026-12-08 a beam charged at someone charging theirs at you is full when theirs is, so the two go out and clash at once, and one charged at someone whose beam is already on you goes out at once; the Illusioner Captain and the Duskbinder's ward answer the beam (the stun blast no longer); compile-checked, deployed, not played; 2026-12-12 the stun holds them still where it caught them, in the air too, the beam on Z alone, and Sorcery without lightning (a style's trait now, off); compiled, probe-checked, not played; 2026-12-13 fliers a stun catches plummet and crash (elytra and flight too, with Do a Barrel Roll), the parry's stun answer slides them far again, lightning's sounds gone too, Telekinesis's hold calm; compiled, probe-checked, not played |
 | Combos for everyone (`parzival.cataclysm.combat.Combo`): strike, backstab, kickback, uppercut, sword and shield parry and the counter; only charged hits count; Sorcery's chain built on it | Built 2026-10-21 (thirteenth round), played (shields "work", combos "very hard to keep... spammy"); reworked in the fourteenth, played; the spins, lunge, plunge and juggle in the fifteenth, not confirmed played; combos made of combos (finishers: SKYFALL, PINBALL, METEOR and seven more) in the seventeenth, **not yet played** |
 | Telekinesis (Parzival and Kjenta, second hotbar slot): lift and hold anything living or a block, throw, hurl, slam, the push, the barrier; on the chain. **Kinetic damage** for everyone: walls hurt whoever is sent into them, dent, or give way and stay crooked | Built 2026-10-22 (sixteenth round), played (the slot right; more asked for); seventeenth 2026-10-23 (let go as it moves, in pixels, the blocks' physics and shading, thick walls dent, debris instead of drops, wider ragged dents, the struggle, experience by the bar, gods never killed by walls, Sorcery with it: infuse, detonate, suspend, home run), played on the dev client 2026-11-06 ("feels powerful"; not sure of its look yet; crashed, fixed; the box round what is held gone; lifting blocks set aside for Sable), the fixes not yet played; nineteenth 2026-11-06 (no line between them: what is held glows as the arm does and is wrapped in fog, the rest felt on your own screen), **not yet played** |
 | Scorched Earth (Grand) | Built |
@@ -50,6 +51,19 @@ it and leave the original standing.
   `clashCostPerSecond` in points rather than the beam's drain of levels; the firework now comes when Z (or X) is let
   go of, a tap's worth later, so that holding both can become the beam; the beam's numbers (100 levels, 5 a second,
   5 damage every half second) are a first guess.
+
+- **The 2026-12-12 round's choices to confirm** (made while building; see that round): with the beam within reach a
+  tapped Z's stun blast goes when Z comes up, not on the press (a tap's worth later; "yes its okay"); Z held with
+  nobody to strike throws the stun blast, with a word; ETF's emissive-trims warning has no fix (see Dependencies;
+  "well leave the trims for now"). The parry's stun answer slides them far again, and lightning's sounds are gone
+  too, since 2026-12-13.
+
+- **The 2026-12-13 round, still open**: the fliers, the crash's hurt with no fall damage, the elytra folding till a
+  jump, the substitute sounds, the spin and a plummeted mob held where it landed were all confirmed by the user that
+  day. Open: the Telekinesis right-click barrier, which the user answered with "make telekensis" (cut off; a real
+  wall, it seems: asked what it should stop and how it should look before building it); and the riposte's Z answer,
+  reported giving no knockback, though the probe saw it slide a zombie 16 blocks through the real parry (asked which
+  mob, and how).
 
 - **Levels as strength reach only Sorcery so far** (2026-12-06): `PowerStrength` is read by Sorcery alone.
   Telekinesis, Scorched Earth and the other powers are to follow.
@@ -800,7 +814,8 @@ it and leave the original standing.
   trace, the immediate-provider probe and the sprinting-FOV recorder were pruned on 2026-10-17 (see
   *Fewer classes*); the perf and kit lines keep earning their place.
 - **`EtfRenderContextCompat`** was built on a theory the measurements later disproved. It closes a real
-  re-entrancy hazard and is kept as hygiene, not as a fix.
+  re-entrancy hazard and is kept as hygiene, not as a fix. It has an ETF 7.2 path since 2026-12-08 (see
+  *Dependencies*).
 - **Transitional:** `BlockMorphHandler.onJoin` still clears `NoGravity` for block morphs, left over from the
   removed lock. Deletable once no save predates the removal.
 - **Illager RTS:** the active local system is documented below, including its integration baseline.
@@ -971,7 +986,7 @@ The two profiles list `FreshAnimations` and `Fresh Moves` in opposite order, and
   `gametest { server(); vmArg "-Dfabric-api.gametest"; runDir = "build/gametest" }` run to `loom.runs`, a
   `fabric-gametest` entrypoint to a class implementing `FabricGameTest`, and run `gradlew runGametest`; the
   server builds what the test builds, runs it and exits. **`build/gametest/mods` needs
-  `porting_lib-2.3.9+1.20.1.jar`** (the umbrella mod — the classpath carries only its modules, which is why
+  `porting_lib-2.3.15+1.20.1.jar`** (the umbrella mod — the classpath carries only its modules, which is why
   `run/server/mods` has it too). Mods from a profile's folder can be dropped in beside it; Fabric remaps them.
   Take all of it out again afterwards. Scott's home scanner and blood rework were verified this way.
 - **The dev server can be driven headless over RCON** (2026-10-29, the dreamscapes). `gradlew runServer -x
@@ -1024,6 +1039,94 @@ The two profiles list `FreshAnimations` and `Fresh Moves` in opposite order, and
   `public Entity method_5933()` to `MobEntity`. Any other mod that only breaks under named mappings gets its
   fix there too, and a throwaway gametest run wants `source sourceSets.devrun` as well. IntelliJ needs a
   Gradle reload before its run configs pick up the `devrun` module.
+
+## Dependencies: what is at which version, and how to update (2026-12-08, user's requests)
+
+"update all mods and depencies, including fabric api and fabric loader to the latest versions, not the minecraft
+version itself." Then, asked: Loom 1.19 "no"; the dev runs' other mods "yes"; Loader 0.20.1 as the minimum
+"update it"; the unused Common Protection API "yes remove it"; ETF 7.2 and EMF 3.3 once our ETF compat was
+ported, "Yes to both, cant we just add back the emmisive layers if we update?". Every dependency was checked against its newest release for Fabric 1.20.1 on 2026-12-08
+(Modrinth's API filtered to `loaders=["fabric"]` and `game_versions=["1.20.1"]`, and each Maven's
+`maven-metadata.xml`):
+
+| Dependency | Version | Where it is set |
+|---|---|---|
+| Fabric Loader | **0.20.1** (was 0.19.5) | `loader_version`, and the jar's minimum: `fabricloader >=0.20.1`. The Test profile and Reality Libratum were on 0.20.1 already (read from the Modrinth App's database); a live server must be too |
+| Fabric API | **0.92.13+1.20.1** (was 0.92.7) | `fabric_version` |
+| Porting Lib | **2.3.15+1.20.1** (was 2.3.9) | `porting_lib_version` for the five modules compiled against; the umbrella mod for the dev runs is `libs/porting_lib-2.3.15+1.20.1.jar` (from Modrinth, hash checked), also in `run/client/mods` and `run/server/mods` |
+| Essential (dev runs only) | **1.5.3** (Modrinth version `EWyXUCJC`, was 1.5.2) | `essentialDistribution` in `build.gradle`, and only there: not in `run/client/mods` (see below) |
+| Simple Voice Chat API | **2.6.27** (was 2.5.0; the newest Voice Chat for 1.20.1 is 2.6.27) | `build.gradle`, compile-only |
+| Already the newest for 1.20.1 | Yarn `build.10`, Pehkui 3.8.3, Spell Engine 1.10.10, Spell Power 1.6.1, TinyConfig 3.1.0, playerAnimator 1.0.2-rc1, Cloth Config 11.1.136, Cardinal Components 5.2.3, Trinkets 3.7.2, Lodestone 1.6.2.3f, Bewitchment 1.20-10, Arsenal 0.1.5, Ratatouille 1.0.9, Malum 1.6.3.0b, Vosk 0.3.45, the foojay resolver 1.0.0 | |
+| The dev runs' other mods (`run/client/mods`, `run/server/mods`; the probe's folder is a link to the client's) | Platform 1.4.2, Vanilla Backport 1.2.2, Simple Voice Chat 2.6.27, Puzzles Lib 8.1.36, 3D Skin Layers 1.11.4; in the client, **ETF 7.2.8 and EMF 3.3.15** (was 7.1 and 3.2.4) once our ETF compat was ported (below). All from Modrinth, hash checked | the folders; the old jars are not kept |
+| Removed | **Common Protection API** (nothing used it; 2.0.0 is for Minecraft 26.1 anyway) and its Maven, `maven.nucleoid.xyz`. Universal Graves on the dev server nests a copy of its own | |
+| Kept back | **Loom 1.17.21**, the newest 1.17: Loom 1.19.7 needs a Java 25 Gradle daemon and Gradle 9.8 or newer (the user: not now) | |
+
+- **Porting Lib is fetched only from `mvn.devos.one` now** (an `exclusiveContent` block, like Modrinth's and
+  Voice Chat's). Ladysnake's and uuid.gg's Mavens answer **502, not 404**, for a file they do not have, and
+  Gradle stops at an error rather than trying the next repository: a version not yet in the cache could not
+  resolve at all. 2.3.15 nests no MixinExtras (2.3.9 did), so that exclude is gone.
+- **ETF 7.2 changed what our ETF compat is built on, and the compat was ported to it; 7.1 still works.**
+  `javap` on both jars: `ETFVertexConsumer`'s provider is ETF's own `URenderTypeToVertexConsumer` now (a class
+  wrapping a `VertexConsumerProvider`), not Minecraft's, so `FormClipVertexConsumerEtfMixin` (see *Solved: the
+  eyes*) would be asked for methods it does not have: a crash on the first transformation of a skin with an
+  emissive layer. And `ETFRenderContext` is down to three methods; its state moved to `ETFState`. Now:
+  - **Two mixins, one per shape of the interface.** `FormClipVertexConsumerEtfMixin` (7.1) is unchanged.
+    `FormClipVertexConsumerEtf72Mixin` declares 7.2's four methods as plain methods (only one stub of the
+    interface can be compiled against, and it is 7.1's), and its `etf$getProvider()` wraps our `FormClipProvider`
+    in ETF's new type, so the emissive buffer is still fetched back through it and clipped like the body. A
+    compile-only stub of `URenderTypeToVertexConsumer` joined the stubs.
+  - **`EtfMixinPlugin` reads ETF's interface from ETF's jar** (ASM, without loading it) and applies the mixin
+    whose four methods match it exactly, by name and descriptor (Minecraft's types through the mapping resolver,
+    so the dev run's Yarn names match too). For the 7.2 one it adds the interface to the class in `postApply`.
+    Not by version number: an ETF that changes the interface again gets neither mixin and a warning, not a
+    crash. It logs its choice, e.g. `ETF 7.2.8: Cataclysm's ETF compat uses FormClipVertexConsumerEtf72Mixin`.
+  - **`EtfRenderContextCompat` has a 7.2 path.** 7.2 pushes and pops each entity render's state itself
+    (`mount`/`unMount` in `EntityRenderDispatcher.render`), so a nested render leaves the outer entity and the
+    layer-modify and overlay-phase stacks as it found them. Still single-slot are four static fields: the
+    model-part depth (which the pop sets to zero), the features flag, and the patching and properties-only-random
+    flags. Those are saved and put back. The 7.1 path is kept, used when 7.2's class is not there.
+- **Do a Barrel Roll 3.6.1+1.20.1 is an optional compat** (2026-12-13), client only: in the Test profile, Reality
+  Libratum and `run/client/mods` (so in the probe too). `compat/DoABarrelRollCompat` reads how far it rolls the view
+  (its `RollCamera`, mixed into `Camera`; a compile-only stub in `src/stubs/java/nl/enjarai/doabarrelroll/api`) so a
+  stunned glider's fall rolls on from their bank (see the 2026-12-13 round). Named only in a nested class touched
+  when `do_a_barrel_roll` is loaded; an API that changed reads as no roll, once, not a crash.
+- **ETF's "Emissive trims" warning** ("For an unidentified reason, 3D Skin Layers and Iris together break emissive
+  armor trims", on ETF's Mod conflicts screen with both installed) only informs (2026-12-12, from the 7.2.8 jar): it
+  is registered with no fix attached, so unlike some of ETF's warnings it turns no setting off, and ignoring it only
+  hides it. Its `ETFArmorHandler`, with a `renderTrimEmissive`, is called by nothing in 7.2.8 or 7.1 (nor by EMF
+  3.3.15); trims, drawn from an atlas, would go through ETF's sprite hooks (`MixinSpriteIdentifier`,
+  `MixinSpriteCoordExpander`) — read from the jar, not traced in a run. Why Iris and 3D Skin Layers together break them ETF does not say, and it was not reproduced here: no
+  compat fix yet. It matters only with a resource pack that gives trims emissive textures.
+- **Essential comes from `build.gradle` only; a second copy in `run/client/mods` crashed the dev client**
+  (2026-12-12). The mods folder had its own Essential container (1.3.10.6, updated to 1.5.3 with the rest), so
+  Essential's loader found two and loaded Essential twice. That had gone unnoticed while Essential was already
+  remapped; the first launch after the update downloaded 1.5.3 and remapped it to the dev mappings, and the second
+  load then failed before the game started (`Failed to remap Essential to dev mappings`, caused by
+  `FileSystemAlreadyExistsException`: the first load leaves a zip file system open on a jar the second one opens).
+  The copy was taken out (kept in the session's scratchpad, not the repo); a probe client on the dev client's own
+  classpath and Essential state then loaded Essential once and ran through. In a debug log, a second batch of
+  `A newer version (314) of mod vigilance ... is already loaded, skipping` means Essential is loading twice.
+- **A newer version is not always for this Minecraft.** A library whose `fabric.mod.json` names no Minecraft
+  (Common Protection API) can still be built for another one: read `Fabric-Minecraft-Version` in its jar's
+  manifest before taking it.
+- **Checked:** the build and deploy, each time. A headless dev server (`runServer -x runTestClient`, stopped
+  over RCON), twice: Loader 0.20.1, Fabric API 0.92.13, Porting Lib 2.3.15, and the second time Vanilla Backport
+  1.2.2, Platform 1.4.2, Puzzles Lib 8.1.36 and Voice Chat 2.6.27; ready in 5 s, saved and stopped cleanly; no
+  mixin of ours failed (the warnings Porting Lib's client mixins on a server and other mods' optional compat, the
+  errors recipes for mods not installed). The probe client (`launch_probe2.py`: a server run's classpath plus
+  Minecraft's client-only libraries, since Loom keeps only the last run's arg file), twice: with ETF 7.1 it
+  started with Essential 1.5.3, joined, drew the ward and two transformations (mischief, then default) and quit
+  cleanly; with ETF 7.2.8 and EMF 3.3.15, before the port, the mixin was left out and the run went through
+  without a crash. **After the port**, twice more, with a throwaway resource pack giving the zombie an emissive
+  layer (bright head, chest and arm fronts), at night, two transformations into a zombie: on ETF 7.2.8 and EMF
+  3.3.15 the plugin chose the 7.2 mixin, and the glow showed during both transformations, only on the part of the
+  zombie already arrived (the head stayed Parzival's, unlit, until the rim passed it); on ETF 7.1 and EMF 3.2.4,
+  through the 7.1 mixin, frame for frame the same. No errors; the pack was removed afterwards. Vanilla Backport 1.2.2 adds Copper Age and Mounts of Mayhem content, on by default (its config corrected
+  itself), and a world's recipe books drop its old `minecraft:saddle` and `minecraft:bundle` recipes with an
+  error line each. Not played.
+- **The Test profile is the Modrinth App's** and was not touched: Loader 0.20.1 already, but still Fabric API
+  0.92.12, Porting Lib 2.3.9, Essential 1.3.10.6, ETF 7.1 and EMF 3.2.4, and the older versions above. Its
+  "update all" would take ETF to 7.2.8 and EMF to 3.3.15, which the jar supports as well as 7.1.
 
 ## Rules learned the expensive way
 
@@ -1273,7 +1376,7 @@ transformations and those she causes are the `default` look. The Mischief God's 
 system and its traits stay, for the proper domain styles to come.
 
 **The idea.** A **style** is a few general traits about no power in particular: how what a power makes forms and goes,
-whether it leaves sigils, what it sounds like. A domain gives one in its class, for everyone with it; a character can
+whether it leaves sigils, whether it crackles with lightning, what it sounds like. A domain gives one in its class, for everyone with it; a character can
 give one of their own in their build, on top of their domains' or in place of it. Every power reads the traits where it
 draws or plays something and does it its own way, so every power has its user's style, a power made later too, with
 nothing written for that power. Colours are never a style's: they stay the character's.
@@ -1312,6 +1415,7 @@ out with the same rule, every build and domain being known on both sides.
 |---|---|---|---|
 | `formation(Formation)` | `SWEEP` | How whatever a power makes comes and goes: `SWEEP`, front to back the way its maker faces; `PIXELS`, pixel by pixel, each at its own random moment. `Formation.order(facing, random)` gives each piece its turn, 0 first, 1 last | Sorcery: the bubble forming and going (`SorceryVisuals.bubble`). Nothing else forms anything yet (until 2026-12-08 it also chose Morphing's look; that is `transformation` now) |
 | `sigils(boolean)` | off | A sigil (two rings of pixels and a six-pointed star turning between them) where a power strikes hard | Sorcery: hard hits of the chain, a combo's finisher, the runes at the heart of the clash's circles. Telekinesis: a detonation |
+| `lightning(boolean)` | off | Lightning in what a power draws: arcs, forks crawling, jagged bolts, a beam zig-zagging and its thread thrown anew, an arm's glow jumping and flickering (2026-12-12: "try to remove as much of the lighting or electricity effects on the default sorcery effects"); and lightning's sounds, its crack and its thunder and a trident's thunder (2026-12-13: "yes remove the sounds too"), played as something else without it (`PowerStyle.calm`: a shulker bullet's hit, a dragon fireball's blast, a riptide's rush) unless the style voices them itself | Sorcery: all that crackled, drawn calm without it (see the 2026-12-12 round); by whose an effect is (`SorceryVisuals.electric`); its sounds through `voiced` (nobody's in the plain style's voice; a stun-killed body's and the crystal's crack on the client by the moment's and the formation's). Telekinesis: what it holds glows calm unless its holder's style has lightning (2026-12-13). The Illagers' strokes through `SorceryStrokes`: as they were |
 | `transformation(look)` | `default` | How a body changing into another is drawn, its own or one its powers cause: a whole look by name, tuned in `morph_sway.json`. A trait of its own, not worked out from `formation`, since one domain's change may be nothing like another's (2026-12-08) | Morphing: every change of form (Shapeshift, `/morph`, a form running out) and Chaos Morph's changes of others, in the changer's look (`MorphManager.lookOf`; the config's `characters` map, set by hand, comes first). The name goes with the change, and each client draws it from its own `morph_sway.json` |
 | `voice(sound, instead)` | none | Any sound swapped for another, or silenced with null, whichever power plays it | Sorcery: its sounds, in the style of whose power they are, wherever heard (`Sorcery.play(whose, at, ...)`, `Sorcery.sound(whose, world, at, ...)`, a bolt's burst in `EnergyBoltEntity`); a clash's own sounds are nobody's. Telekinesis and the rest: not yet |
 
@@ -2738,7 +2842,7 @@ answers a pending request, and "go away" / "stay out" / "blijf buiten" … turns
 minutes; asking has a 20 s cooldown per owner. All the phrases are in `ThresholdPhrases`.
 
 **Asking out loud** (`ThresholdVoiceChatPlugin`, Simple Voice Chat's `voicechat` entrypoint, compiled
-against the real `voicechat-api` 2.5.0). Voice Chat hands a plugin audio, not words, so understanding them
+against the real `voicechat-api` 2.6.27). Voice Chat hands a plugin audio, not words, so understanding them
 takes a recogniser: **Vosk**, offline, with a small model per language — **English and Dutch**. Those live in
 **the speech pack**, a separate jar with no code (`cataclysm-speech-1.1.0.jar`, 102 MB, built by `speechJar`),
 because Voice Chat sends everyone's audio through the server and so **only the server needs it** — no player
@@ -2866,12 +2970,12 @@ that uses the click goes first; the beam duel is in.
 |---|---|
 | hold X | a bolt **in the hand** (a small spinning cube at the fingertips, the arm crackling) while X is down; **thrown when X is let go**, with an arm swing everyone sees. Thrown with the view still it is slow (1.1 blocks a tick); thrown while swinging the view, faster (up to 3.6), harder (up to x1.75) and carrying what it hits along its flight. It **shrinks as it flies until it is gone**, doing less the further it went (down to 40%) |
 | middle mouse or the wheel, holding a bolt | **charges it**: middle mouse while held, two seconds for the whole way, staying the size it got to when let go of; the wheel up or down an eighth a notch (either, since the fourteenth round) |
-| X and Z held together | **the beam** (twentieth round, 2026-12-06): charged from the bolt in the hand, or at once as a long chain's finisher; 100 levels to start, drained while out; Z puts it out. Needs someone living along your look to come out on, and **stays locked on them** wherever you look; whoever it is on is **pinned** (no walking, no jumping, no knockback; a nudge back each hit). Goes out on **any kill**, the body up in the pillar, and when whom it was used on is gone or further than `beamRange`, 50 blocks (2026-12-07; 40 until 2026-12-08). Crossing another beam, reaching a clash or parried, it clashes. Since then, stun blasts no longer make or join a clash |
-| Z | a **stun blast**: no charge, three seconds between them, small and fired with a little spread. What it hits is **paralysed** for 1.5 s: no walking, jumping or looking round, sliding on as if on ice, **its limbs locked** as it was struck; 1 damage. **Two stun blasts fired within 1.5 s of each other that meet in the air become a clash**; a stun blast thrown into a clash **joins its caster to it** |
+| Z held (or X and Z held together) | **the beam** (twentieth round, 2026-12-06; Z alone since 2026-12-12): Z held past a tap (`beamTapTicks`) brings a bolt up in the hand and charges it, as a bolt held with X is charged, or it comes at once as a long chain's finisher; 100 levels to start, drained while out; Z puts it out. Needs someone living along your look to come out on, and **stays locked on them** wherever you look; whoever it is on is **pinned** (no walking, no jumping, no knockback; a nudge back each hit). Goes out on **any kill**, the body up in the pillar, and when whom it was used on is gone or further than `beamRange`, 50 blocks (2026-12-07; 40 until 2026-12-08). Crossing another beam, reaching a clash or parried, it clashes. Since then, stun blasts no longer make or join a clash |
+| Z (a tap) | a **stun blast**: no charge, three seconds between them, small and fired with a little spread; with the beam within reach (its levels, or creative) thrown when Z comes up, since Z held on is the beam (2026-12-12). What it hits is **paralysed** for 1.5 s: no walking, jumping or looking round, **held still where it was struck, in the air too** (2026-12-12; it slid on as if on ice before), **its limbs locked** as it was struck; 1 damage. **Caught flying it plummets** instead (2026-12-13: elytra, flight, flying mobs; see that round). No clash since 2026-12-06 |
 | X or left-click, in a clash | **strikes** (left-click does nothing else there: no attack, no swing): circles come up round the crosshair, a ring closing on each; X as the ring meets it shoves the meeting point the way you look: perfect, good, just in time, missed (a miss jolts it back at you) |
 | the view, in a clash | **heavy**: the mouse only pushes it, it glides and slows, the beam pulls it back towards the meeting point, and hauling it out away from the point gets harder the further out it is. **The tug**: each beam pushes the point on along its line as hard as it is straight; each aim drags it sideways (the shorter beam harder); out of line, the shorter beam bends more and gives way. So with the point on their side, haul your view out to one side (PULL AWAY); on yours, haul it back the other way into line (PULL BACK). Chevrons at the crosshair show which way |
 | Z, in a clash | **lets go** (pressed again: Z held on from the blast that started it does nothing; not once five are in it): the other wins, and **their beam goes on into you** over 0.6 s, as hard as losing. Losing, it goes the last of the way in 4 ticks. **Unless it points off you** (2026-12-07, user's request): their beam goes on along its line, from their hand through where the beams met, and if that passes a block or more clear of your body (`letGoMissMargin`, in `sorcery.json`), it goes on past you and strikes whatever is behind: a block with a burst and nobody hurt, someone living as a clash lost (`strikesPast`, `EVENT_BEAM_STRUCK`). You are out of it unhurt. Not against an Illusioner captain, whose counter is his to win |
-| right-click | the **parry, at once on the press**: 10 ticks in which an attack is cancelled (its ring jumps to where the hit struck) and a blast sent back as the parrier's. A **melee** hit parried locks you both in place for 1.5 s to **answer**, one press: **X** a blast (9, thrown far back), **Z** a stun blast (2, thrown back and paralysed), or a plain hit (thrown back besides). No answer: both thrown apart |
+| right-click | the **parry, at once on the press**: 10 ticks in which an attack is cancelled (its ring jumps to where the hit struck) and a blast sent back as the parrier's. A **melee** hit parried locks you both in place for 1.5 s to **answer**, one press: **X** a blast (9, thrown far back), **Z** a stun blast (2, paralysed and thrown back as the chain's kickback throws, once the hit's pause is over, **sliding far over ground gone to ice**, 2026-12-13), or a plain hit (thrown back besides). No answer: both thrown apart |
 | hold right-click | the parry turns into the **bubble** after 6 ticks (not for 3.5 s after the last was let go of): impenetrable, carrying whoever was inside (never a hostile mob or whoever you are fighting: they are thrown clear), keeping them safe from outside; those inside can still hit each other and the holder; a swing from outside that meets it, or a mob pressed up against it, strikes the bubble. The wheel resizes it (sparks out as it grows, sucked in as it shrinks). It breaks after 30 damage; **hold Z inside it to pour everything into it**: 20 a second for 3.5 experience a point (5.25 past whole), on past whole to twice as strong, nearly rooted, the view shaking; past whole drains back once Z is let go |
 | jump, in the air | **a step on the air**, twice before landing, on any slot, for whoever has Sorcery: a step's lift, no boost; counts as a jump; a whole jump's lift (0.42), a square footprint of light under the foot; **costs 2 experience** (then hunger, then health), none while burnt out or with nothing to pay; taken before Cloud in a Bottle or Gale get the jump |
 | X in the air, looking down | the **smash down** (at least 1.5 blocks up, 50 degrees down): a dive, spiking whatever it passes through, and a shockwave where it lands, wider and harder the further it fell (and after steps on the air), throwing everything up; no fall damage |
@@ -3645,7 +3749,7 @@ the ground in first person, and the two clients looking different.
   other loses every offset, and the slot lands in the middle of the hotbar. The Test profile's file was written
   again with the dev client's numbers under the real install's names (the broken one kept beside it,
   `.broken-2026-10-21.bak`). Never copy that file between them. `spell_power/attributes.json` also differs (the
-  Test profile has one UUID for all four effects); left be. Fabric API is 0.92.12 there, 0.92.7 in dev.
+  Test profile has one UUID for all four effects); left be. Fabric API was 0.92.12 there, 0.92.7 in dev, at the time.
 - **Config version 12** (an older file is replaced): `spinStreak` 2; `spunStunSpeed`, `spunStunTicks`,
   `boltMissCooldownTicks`, `comboCooldownStep`, `comboCooldownMost`, `airComboBonus`, `airComboBothBonus`,
   `boltPunch*`, `blowout*`, `fireworks`, `firework*`, `stunCurveShare`, `stunCurveMax`, `stunSeekRange`,
@@ -3680,7 +3784,7 @@ compatible with Arsenal, to make testing easier.
     2.3.2 (never used by our code) is gone. A dev run does not read nested jars of dependencies, so the dev
     runs get it from `modLocalRuntime "maven.modrinth:tiny-config:3.1.0+1.20.1-fabric"` (first launch after
     the update: `NoClassDefFoundError: net/tiny_config/ConfigManager` in `SpellPowerMod`).
-  - **Fabric Loader 0.19.5 at least, everywhere** (`fabricloader >=0.19.5`; dev `loader_version=0.19.5`).
+  - **Fabric Loader 0.19.5 at least, everywhere** (`fabricloader >=0.19.5` and dev `loader_version=0.19.5` then; both 0.20.1 since 2026-12-08).
     Spell Engine 1.10.10's `KeyBindingGuiScopeMixin` has its `@Redirect`'s `at` written as an array, which
     MixinExtras 0.5.4 (in Loader 0.19.3) casts to a single annotation: `ClassCastException: ArrayList cannot be
     cast to AnnotationNode` in `FactoryRedirectWrapperMixinTransformer`, "Mixin transformation of
@@ -4105,7 +4209,9 @@ them, like it's not really the object itself, but the aura of the entity you're 
   dying away slowly once let go.
   - **Its glow** (`TelekinesisAura`, a feature of every living thing's renderer): its own model drawn again a little
     bigger (1.06, round its middle) in the arm's streams of light (`SorceryArmGlow.swirl`, the arm's buffer for
-    anything), lit by itself, breathing slowly. Under a shader pack, on the eyes layer as the arm's is.
+    anything), lit by itself, breathing slowly. Under a shader pack, on the eyes layer as the arm's is. Its streams
+    run on down the same columns, calm, unless its holder's style has lightning (2026-12-13: "teleknisis still has
+    some lighting too"), when they jump about as they did; hung in the air or filled with power, it is always calm.
   - **Its fog**: wisps shed round it each tick (more for something bigger), stirred round it slowly, rising a
     little, loose in the world so they trail behind it as it is swung; each a camera-facing puff cut into pixels
     two of a block's across, thickest in the middle, each cell churning in its own time; faint alone, thick where
@@ -4235,6 +4341,164 @@ Built the same day, in two rounds; compile-checked, not played.
   50), an older file replaced ("u can do new config versions, the mod isnt being used anyway, and its better for
   testing"). A status effect, `cataclysm:pinned` (icon
   `textures/mob_effect/pinned.png`, a beam pinning down onto a line; "Pinned"). Mixins: none new.
+
+### 2026-12-12 (user's requests): the stun holds them still, the beam on Z alone, Sorcery without lightning
+
+Asked after testing Sorcery: "whilst testing sorcery, inoticed that the stunning of an entity doesnt remove falling,
+like it shoudl lock them in place, even the camera, so u can do like air combos. cause shift hitting somthing launches
+it in the air, throw a stun blast, and then a energy blast, and u have a relaly nice unqiue combo. also try to remove
+as much of the lighting or electricity effects on the default sorcery effects, i feel as if they dont entirely fit.
+also for the beam attack, make it that u only have to hold Z instead of X and Z." Built the same day; compiled,
+deployed, checked in the probe client (below); not played.
+
+- **The stun holds them still** (`Sorcery.heldStill`, from `LivingEntitySorceryMixin` at the head of `travel`, in its
+  place, wherever the body is moved: the server for mobs, a player's own client for them). Paralysed, nothing pulls
+  them down, and whatever was moving them keeps only `STUN_DRAG` (0.4) of itself each tick, so a launcher's lift or a
+  blow's shove dies away within a few ticks (a shove of a block a tick carries them a block and two-thirds in all).
+  Launched by a crouching hit and then stunned, they hang where the stun caught them until it runs out (1.5 s, 3 s for
+  a spun stun blast), then fall; a Sorcery hit on them shatters the stun as before and throws them on. The view was
+  locked already (a player's mouse turns nothing while stunned, `SorceryClient.look`; a mob is kept turned as it was
+  struck, `Sorcery.stuns`). The ice is gone: `Sorcery.slipperiness` no longer makes a paralysed body's ground ice, so
+  the parry's stun answer throws them back a little way and holds them there instead of sliding them on (until
+  2026-12-13, when that answer slides them far again; and a flier plummets: see that round). The chain's
+  juggle no longer lifts a paralysed mob it has in the air. **A player hanging stunned is not flying**:
+  `ServerPlayNetworkHandlerSorceryMixin` (new) clears vanilla's floating mark after each move they send while
+  stunned, so a server without flight allowed does not kick them after four seconds off the ground (a launcher's rise
+  and a spun stun come near it).
+- **The beam on Z alone.** Able to bring the beam out (`beamLevels`, 100, or creative; not paralysed, burnt out or
+  diving), Z down waits (`Caster.zPending`): let go of within `beamTapTicks` (6 ticks), it was a tap, and the stun
+  blast goes then (`stunOnZ`); held on past it, `Sorcery.beamFromZ` brings a bolt up in the hand and charges it into
+  the beam exactly as X and Z together did (rooted, the charge following theirs, the chain's finisher at once), and
+  letting go of Z breaks the charge. X has no say in a charge Z began alone (`Caster.beamByZ`). Held with nobody along
+  the look to strike: "The beam needs someone to strike" over the hotbar, and the stun blast it would have been. Not
+  able to (too few levels), Z is the stun blast on the press, as before. X and Z held together still works, and Z
+  pressed while a bolt is held is still the firework if either comes up at once; X pressed while Z waits counts as Z
+  having come with the bolt. The spell's description says so (`en_us.json`, which also no longer says two stun blasts
+  make a clash). `CaptainBeamIntegrationGameTest.stunBlastsAndCaptainsBehindCoverNeverDuel` presses and lets go of Z
+  now, its caster having 400 levels.
+- **Sorcery without lightning.** A style's trait, `PowerStyle.lightning`, off plainly, and nobody's style sets it (see
+  the traits table under Power styles). Whose an effect is decides: `SorceryVisuals.electric(id)` for what is drawn
+  every frame (a beam, an arm, a tether, a bolt and its trail by its thrower, a clash by anyone in it, a lash by its
+  winner), and for what a moment the server tells of makes (strikes, the stun's mark, a statue), whoever it is of or
+  the other in it, set round `SorceryClient.event` (`SorceryVisuals.forMoment`, `electricNow`). Drawn calm, plainly:
+  - the beam waves smoothly with no zig-zag, glows steadily, and its thread winds slowly round it as a helix; buckling
+    in the tug, it dims and throws no arcs; its branches near the tip are soft wisps (`SorceryVisuals.wisp`) that hold
+    on for 12 to 23 ticks rather than 3 to 7;
+  - the parry's answer owed is a tether of two wisps; the mending beams keep their glow and white heart, no forks;
+  - the casting arm: no arcs along it; its glow (`SorceryArmGlow`) no longer jumps columns every two ticks or flickers
+    every tick, it runs on down the same columns and breathes;
+  - a clash's light: no arcs thrown off it, no lightning at the ground as it swells, no lightning from a joiner's or
+    striker's hand or into the loser (the lash keeps its glow), and the crystal of five sends none to its tips;
+  - the stun blast: no lightning across it, and a thin ribbon behind it instead of a crackle; the paralysed have seven
+    motes of light hanging still round them, glinting, inside the turning broken ring, instead of forks crawling over
+    them; a body a stun blast killed freezes and shatters with no lightning over it;
+  - the strikes every other moment threw (fireworks, kills, the parry's answers, the chain's moves, a smash's
+    landing, an overload) are left out; their flashes, rings, waves and bits stay.
+  What other powers make with Sorcery's strokes (`SorceryStrokes`: the Illagers' Duskbinder and Beast moments) and the
+  Duskbinder ward's beams (`drawAnchoredBeams`) are drawn as they were; so are Telekinesis's arm glow and aura (its
+  aura calm since 2026-12-13). The sounds were unchanged, lightning's crack and thunder among them (gone since
+  2026-12-13).
+- **Checked in the probe client** (`run/claude-visual`, ETF 7.2.8, at night, two runs; no errors from the mod): a
+  zombie thrown up and stunned four blocks up, already falling at 0.36 a tick, came to rest 0.6 blocks lower within
+  12 ticks and hung there until the stun ran out, then fell. At 400 levels Z held past 6 ticks became the charge
+  (`beamByZ`), and the beam came out on the zombie 40 ticks later and stayed on it with the view turned 62 degrees off
+  it; letting go of Z then left it on, as with X and Z. A 2-tick tap of Z threw the stun blast as Z came up, and it
+  paralysed the zombie 6 ticks later. Seen side-on, the beam is smooth, its thread winding slowly round it, no forks;
+  the paralysed zombie has its ring and still motes, nothing crawling over it.
+- Config: unchanged. Mixins: one new, `ServerPlayNetworkHandlerSorceryMixin` (common), and `LivingEntitySorceryMixin`
+  gained the `travel` hook: 191 (see the Mixin Count Summary).
+
+### 2026-12-13 (user's requests): fliers plummet and crash, the riposte's slide, no lightning sounds
+
+Asked after the round before: "yes remove the sounds too, also teleknisis still has some lighting too i noticed, also
+i wanted to ask what the right click action on the telekenisis power does, cause right now its just a sort of barrier
+that doesnt act like a barrier. and instead that the flying mobs get stuck in the air, make them when theyere stunned
+plummet towards the ground in the time that their stunned, also do thsi for players flying with an elytra for example,
+and even some do a barrel rol compat with that, it needs to feel and look dramatic for both parties when a flyer
+crashes into the ground, or plummet." And of the last round's choices: "4. make it the combo pus hback, so they slide
+a long way. 6. fix the message". Built the same day; compiled, deployed, checked in the probe client (below); not
+played.
+
+- **How a stun holds, its effect's amplifier** (`Sorcery.STUN_HOLD` 0, `STUN_SLIDE` 1, `STUN_PLUMMET` 2), so a
+  player's own client, which moves them, knows it too. `Sorcery.stun(target, by, direction, ticks, how)` sets the
+  effect outright (`setStatusEffect`, so a stun of one kind does not wait behind another), as long as the longer of
+  the old and the new. A flier, or something still plummeting, plummets whatever was asked.
+- **Fliers plummet** (`Sorcery.flier`, decided as the stun lands): a player gliding on an elytra or flying, and, off
+  the ground and not in water or riding, a ghast or phantom (`FlyingEntity`), a bat, a blaze, and any mob that steers
+  through the air (`FlightMoveControl` or `BirdNavigation`: bees, parrots, allays, the wither). Not a vex (it goes
+  through walls), not the dragon (it moves itself), not something launched into the air by the chain, which is still
+  held there for the next blow. A player's elytra folds (`stopFallFlying`) and flight stops (`abilities.flying`,
+  sent); a jump once the stun is over opens the elytra again.
+- **The fall** (`Sorcery.plummet`, in `travel`'s place as the hold is): pulled down `plummetGravity` (0.12) faster each
+  tick up to `plummetMaxSpeed` (2 blocks a tick), keeping `plummetGlide` (0.97) of its way across each tick, so it
+  arcs on the way it was flying. Nothing it does itself holds it up: it falls at least as fast as it was last sent
+  (`FALLING`; a blaze's hover, a wither's), and a mob does not think on the way down (its `tickNewAi` skipped, so a
+  phantom's or ghast's steering cannot fly it). In water or lava, or once down, it is held as the stun holds. The
+  ground struck at 0.6 a tick or more is a crash. If the stun runs out (or a hit shatters it) in the air, it flies
+  again. Hooked round `tickMovement`'s call of `travel` as well as at its head, since ghasts, phantoms and allays have
+  a `travel` of their own that never reaches `LivingEntity`'s (which is why the last round's hold froze them in the
+  air rather than holding them).
+- **The crash is a throw into the ground** (`Sorcery.plummets`, each server tick while it falls): `Kinetics.launched(
+  victim, stunner, thrown)`, so the ground hurts as a wall does, `(speed - 0.6) * 7` (about 10 from the full 2), half
+  as much again for the stun it shatters, more along the stunner's chain, which it links (`MOVE_KINETIC_IMPACT`); the
+  ground dents from 1.1 a tick. A wall struck on the way down is a crash too. No fall damage: `fallDistance` kept at
+  nothing while it falls, and `handleFallDamage` refused for a moment after (`Sorcery.spareFall`, from
+  `LivingEntitySorceryMixin`; a player's landing is on their client, their fall on the server). A player's crash is
+  their own client's to tell (`Kinetics.clientImpacts`), taken because the server knows they were thrown.
+  `Kinetics.impact` then calls `Sorcery.crashed`: `EVENT_CRASH` and the crash's sounds (an explosion, an anvil, the
+  chain's impact).
+- **Seen, heard and felt** (`client/SorceryFall`, from `EVENT_PLUMMET` and `EVENT_CRASH`):
+  - falling, everyone sees the body tumble, rigid (its limbs locked by the stun), spinning about its length faster and
+    faster (9 degrees a tick, 0.8 more each tick) and turning over a third as fast, about its middle
+    (`LivingEntityRendererSorceryMixin` at `setupTransforms`), with its stunner's colours streaming off it and torn
+    cloud behind (`SorceryVisuals.plummetTrail`), and hears the wind tear past it, louder and higher the faster it
+    falls (the elytra's wind, following it). As it is knocked out of the air: a phantom's swoop and a dragon's
+    wingbeat;
+  - your own fall: the view barrel-rolls with it, three quarters as fast (`GameRendererSorceryMixin`, the world's view
+    only, right after the hurt tilt; the hand stays put), is dragged round to look at the ground, and shudders harder
+    the faster you fall; a white flash as it begins;
+  - **with Do a Barrel Roll** (`compat/DoABarrelRollCompat`): the roll goes on from however far you were banked, the
+    way you were banking, and its own roll is taken off while you fall (it eases its bank back level once the elytra
+    folds, which would otherwise be added on top);
+  - the crash (`SorceryVisuals.crash`): into the ground, a smash landing's ring of the ground thrown up, rings,
+    flashes and bits as big as the fall was fast, and a column of dust; into a wall, the same across its face. For
+    whoever fell, the screen white and shaking hard, a heavy thud and a ring in the ears; for whoever stunned them,
+    a shake and a faint flash wherever they are, and a boom from far off if they are; for anyone near, the ground
+    shaking. The spin then eases back level in 8 ticks.
+- **The parry's stun answer slides them far again** ("make it the combo pus hback, so they slide a long way"):
+  stunned `STUN_SLIDE`, whose ground is ice (0.98, `Sorcery.slipperiness`, as every stun's was until 2026-12-12) with
+  `travel` as ever, and thrown as the chain's kickback throws (`Sorcery.shove`, after the hit's pause), along the
+  ground at `riposteStunKnockback` (1.6) and up 0.25.
+- **No lightning sounds** ("yes remove the sounds too"): part of the style's `lightning` trait now (see the traits
+  table). Without it, `PowerStyle.voiced` plays lightning's crack as a shulker bullet's hit, its thunder as a dragon
+  fireball's blast and a trident's thunder as its riptide's rush, with the same loudness and pitch, unless the style
+  voices them itself; nobody's sounds (a clash's) in the plain style's voice. The two the client plays itself, a
+  stun-killed body's crack and the crystal's, go the same way (`SorceryVisuals.voiced`, `PowerStyle.calm`).
+- **Telekinesis's hold is calm** ("teleknisis still has some lighting too"): what it holds glowed in the arm's
+  streams jumping columns, whoever held it; now they run on down the same columns unless its holder's style has
+  lightning (`TelekinesisVisuals.Aura.electric`, `SorceryArmGlow.swirl(..., jumps)`). Its fog had none.
+- **The spar's message** says what sparring is now: the echo throws stun blasts and now and then its beam; parry the
+  beam or answer it with yours (hold Z) and the two clash; strike with X or left-click as the rings close
+  (`command.cataclysm.sorcery.spar.called`; it said to throw a stun blast into one to clash, which has not made a clash
+  since 2026-12-06). `SorceryEcho`'s comment said X and Z.
+- **Telekinesis's right-click**, asked about, unchanged: the barrier (`Telekinesis.barrier`). While held, other
+  people's projectiles within 6 blocks and 60 degrees of your look (a cone 120 degrees across) stop dead in the air
+  (no gravity; a fireball's push gone), and anything living within 3 blocks in that cone and coming at you keeps 0.3
+  of its speed each tick; `barrierCost` (0.1) to raise and `barrierCostPerSecond` (0.25) held; let go, and everything
+  it stopped is flung the way you look at `flingSpeed` (2.2), as yours. Nothing is blocked: a blow, a mob already at
+  you or behind you, a beam, all get through, which is why it does not feel like a wall.
+- **Checked in the probe client** (2026-12-13): a player gliding on an elytra, stunned, folds at once, keeps Do a
+  Barrel Roll's 40-degree bank as the start of the spin, falls to 2 blocks a tick, and crashes (100 to 92.4 health,
+  the flash and the ring); a stunned phantom plummets 20 blocks, but at first did not crash: Kinetics counted only
+  what was left of the last tick's move, so `Kinetics.moved` now takes a plummeting body's whole falling speed, and
+  re-run, it crashes (20 to 5.3 health, the stun shattered). The riposte's Z answer, through the real parry (a zombie's
+  own hit parried after a jab, so the payback finisher goes off too) and the real Z handler, slides the zombie 16 blocks
+  (z -13 to 3: 3 ticks of the hit's pause, then 1.6 and the ice). In game it was reported (2026-12-13) as giving no
+  knockback: not seen in the probe; which mob and how, asked.
+- Config: `sorcery.json` version 17 (`plummetGravity`, `plummetMaxSpeed`, `plummetGlide`), replacing an older file.
+  Mixins: one new, `GameRendererSorceryMixin` (client); `LivingEntitySorceryMixin` gained the calls of `travel` and
+  `tickNewAi` in `tickMovement` and `handleFallDamage`, `LivingEntityRendererSorceryMixin` the tumble: 192 (see the
+  Mixin Count Summary).
 
 # Other systems
 
@@ -6315,8 +6579,14 @@ floating at full extent over a half-consumed form.
 project's 1.9 — so the interface is a compile-time stub written in Yarn names, which the build remaps to
 exactly ETF's intermediary signatures (`class_4597`, `class_1921`, verified against the built jar). The
 stubs are a compile-only source set (`src/stubs`) so no duplicate of ETF's own class can reach a classpath —
-not the shipped jar's, and not a dev run's either — and the mixin sits in `cataclysm.etf.mixins.json` behind a plugin that refuses to apply it unless ETF is
-loaded.
+not the shipped jar's, and not a dev run's either — and the mixin sits in `cataclysm.etf.mixins.json` behind a plugin that applies it only when ETF is
+loaded and its interface has 7.1's shape.
+
+**ETF 7.2 (2026-12-08)** changed the interface: the provider it hands around is its own
+`URenderTypeToVertexConsumer`, not Minecraft's. `FormClipVertexConsumerEtf72Mixin` carries that shape and wraps
+our provider in ETF's type, for the same reason as above, and the plugin picks one of the two mixins by reading
+ETF's interface (see *Dependencies*). Seen working on both: the glow of an emissive zombie, clipped with the body,
+mid-transformation.
 
 ### The rule this belongs to, which is now third-time-lucky
 
@@ -7060,22 +7330,28 @@ RTS (merged 2026-11-12), sixteen, 163 — both ways, 99 common, 64 client. The b
 left it at 163, both ways. Rafiu9's raid orders, fire volleys and ravager impacts (`3832ddc`) and raid captains,
 Royal Guards and terrain impacts (`49c34fe`), merged 2026-12-07: twenty-six, 189 — both ways, 115 common, 74 client,
 now from five json files (the fifth, `cataclysm.enchancement.mixins.json`, holds one `@Pseudo` mixin on
-Enchancement's brimstone, so it is skipped where Enchancement is not installed).
+Enchancement's brimstone, so it is skipped where Enchancement is not installed). The ETF 7.2 port (2026-12-08):
+a second ETF mixin, one per shape of ETF's interface, only one of them ever applied, 190 — both ways, 115 common,
+75 client, from all six json files (the sixth, `cataclysm.arsenal.mixins.json` with Arsenal's four, was in the
+count already but not named here). The stun's hold (2026-12-12): `ServerPlayNetworkHandlerSorceryMixin`, a stunned
+player not counted as flying, 191 — both ways, 116 common, 75 client. The plummet (2026-12-13):
+`GameRendererSorceryMixin`, your own view rolled as you fall, 192 — both ways, 116 common, 76 client (the fall's
+other hooks went into `LivingEntitySorceryMixin` and `LivingEntityRendererSorceryMixin`).
 
 | System | Common | Client | Total |
 |---|---|---|---|
 | Character spell books + abilities (incl. Grand-only crafting, Bloodspark shock, Scott's four and his Bewitchment ward) | 15 | 1 | 16 |
-| Hotbar powers (incl. the key-hint width, the character-book tooltip, the power spell source in common, and Sorcery's thirteen: client, mouse, arm pose, first-person arm, held item, the arms' invoker, spell particles, status-effect particles, keys, look, bodies; ice and the chain's hits, and the dummies' goals accessor, in common) | 3 | 16 | 19 |
+| Hotbar powers (incl. the key-hint width, the character-book tooltip, the power spell source in common, and Sorcery's fifteen: client, mouse, arm pose, first-person arm, held item, the arms' invoker, spell particles, status-effect particles, keys, look, bodies, the fall's view roll; the stun's hold and plummet and the chain's hits, a stunned player not counted as flying, and the dummies' goals accessor, in common) | 4 | 17 | 21 |
 | Combos for everyone and kinetic damage (the swing's charge; every move watched for a wall, and knockback; the sword's first-person blocking turn) | 3 | 1 | 4 |
 | Hurling | 10 | 9 | 19 |
 | Loyalty return | 5 | 4 | 9 |
 | Egg hunt | 4 | 0 | 4 |
-| Morph (incl. block forms, the ETF mixin, the skin-alpha repair in the shared `client` package and LambDynLights' block-form light) | 26 | 22 | 48 |
+| Morph (incl. block forms, the two ETF mixins (one for ETF 7.1, one for 7.2), the skin-alpha repair in the shared `client` package and LambDynLights' block-form light) | 26 | 23 | 49 |
 | Villager farming | 5 | 0 | 5 |
 | Dreamscapes (the stash in the player file, a visit's changes and no weather, still fluids, still falling blocks, no random ticks; a scene's sky) | 5 | 1 | 6 |
 | Misc / compat / fixes (incl. Incapacitated, Discord-MC-Chat and Graves disguise compat, trinket slot numbering) | 10 | 7 | 17 |
 | Illager RTS (Rafiu9's: ravager riding and its rider's AI; the raid manager's accessor, the Seek horn, Seek raids and their raiders' goals, raid TNT's fire, RTS buildings kept from explosions, door-breaking and fire spread and world fire; settlement trading; the victory crossbow; fire arrows, thrown torches and caravan-animal following; the Duskbinder's ward, fangs, golem, pose, projectiles, spell visuals, targeting and totem, and the ward's projectile accessor; the Beast Tamer's roar; the Illusioner's last stand; Starfall's pull; Enchancement's brimstone against the ward (its own config, `@Pseudo`); client: the ravager rider's input, the RTS input, builders eating, incendiary arrows' fire and trail, the ravager's stagger, Starfall's soul tracker and terrain, the Duskbinder's ward model, camera, fangs and sinking, the Illusioner's last-stand model) | 29 | 13 | 42 |
-| **Total** | **115** | **74** | **189** |
+| **Total** | **116** | **76** | **192** |
 
 **A mixin that is not listed in the json is completely silent.** `LivingEntityRendererMorphMixin` was
 written, compiled, documented and reasoned about for weeks while never being registered — `isFeature()` was

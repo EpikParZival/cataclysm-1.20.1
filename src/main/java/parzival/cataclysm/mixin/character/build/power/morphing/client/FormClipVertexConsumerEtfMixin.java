@@ -49,8 +49,9 @@ import traben.entity_texture_features.utils.ETFVertexConsumer;
  * extent while the body it sits on is half consumed.</p>
  *
  * <h2>Gating</h2>
- * <p>Declared in {@code cataclysm.etf.mixins.json}, whose plugin refuses to apply anything unless ETF is
- * loaded. Without ETF the interface does not exist and this class is never touched.</p>
+ * <p>Declared in {@code cataclysm.etf.mixins.json}, whose plugin applies this only when ETF is loaded and its
+ * interface has 7.1's shape; ETF 7.2 changed it and gets {@link FormClipVertexConsumerEtf72Mixin} instead (see
+ * {@code EtfMixinPlugin}). Without ETF the interface does not exist and this class is never touched.</p>
  */
 @Mixin(FormClipVertexConsumer.class)
 public abstract class FormClipVertexConsumerEtfMixin implements ETFVertexConsumer {

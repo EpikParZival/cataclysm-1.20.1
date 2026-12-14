@@ -66,6 +66,8 @@ public final class TelekinesisVisuals {
         private int power;
         private int colour = 0xB48CFF;
         private int colour2 = 0xE0C8FF;
+        /** Crackling, its holder's style having lightning ({@code SorceryVisuals.electric}); calm otherwise. */
+        private boolean electric;
 
         /** How strongly it shows this frame: up to 1, and a little over as it flares. */
         public float strength(float tickDelta) {
@@ -74,6 +76,10 @@ public final class TelekinesisVisuals {
 
         public int colour() {
             return colour;
+        }
+
+        public boolean electric() {
+            return electric;
         }
     }
 
@@ -148,16 +154,20 @@ public final class TelekinesisVisuals {
             aura.want = 0.0F;
             aura.power = 0;
         }
-        for (TelekinesisClient.State state : TelekinesisClient.STATES.values()) {
-            if ((state.flags & Telekinesis.HOLDING) != 0 && state.target >= 0) want(state.target, 1.0F, state.colour, state.colour2, 0);
+        for (Map.Entry<Integer, TelekinesisClient.State> entry : TelekinesisClient.STATES.entrySet()) {
+            TelekinesisClient.State state = entry.getValue();
+            if ((state.flags & Telekinesis.HOLDING) != 0 && state.target >= 0) {
+                want(state.target, 1.0F, state.colour, state.colour2, 0, SorceryVisuals.electric(entry.getKey()));
+            }
         }
+        // Hung in the air or filled with power: whose it is is not told, so calm.
         for (Map.Entry<Integer, Mark> entry : SUSPENDED.entrySet()) {
             Mark mark = entry.getValue();
-            if (ticks <= mark.until()) want(entry.getKey(), 0.85F, mark.colour(), mark.colour2(), 0);
+            if (ticks <= mark.until()) want(entry.getKey(), 0.85F, mark.colour(), mark.colour2(), 0, false);
         }
         for (Map.Entry<Integer, Mark> entry : INFUSED.entrySet()) {
             Mark mark = entry.getValue();
-            if (ticks <= mark.until()) want(entry.getKey(), 0.6F + 0.15F * mark.power(), mark.colour(), mark.colour2(), mark.power());
+            if (ticks <= mark.until()) want(entry.getKey(), 0.6F + 0.15F * mark.power(), mark.colour(), mark.colour2(), mark.power(), false);
         }
         for (Iterator<Map.Entry<Integer, Aura>> it = AURAS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Aura> entry = it.next();
@@ -192,8 +202,8 @@ public final class TelekinesisVisuals {
         }
     }
 
-    /** {@code id}'s aura to show at least {@code strength}, in these colours if it is the strongest asked for. */
-    private static void want(int id, float strength, int colour, int colour2, int power) {
+    /** {@code id}'s aura to show at least {@code strength}, in these colours (crackling or not) if it is the strongest asked for. */
+    private static void want(int id, float strength, int colour, int colour2, int power, boolean electric) {
         Aura aura = AURAS.get(id);
         if (aura == null) {
             aura = new Aura();
@@ -206,6 +216,7 @@ public final class TelekinesisVisuals {
             aura.want = strength;
             aura.colour = colour;
             aura.colour2 = colour2;
+            aura.electric = electric;
         }
     }
 

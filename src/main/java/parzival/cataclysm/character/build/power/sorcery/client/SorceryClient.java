@@ -284,7 +284,15 @@ public final class SorceryClient {
             float power = buf.readFloat();
             int[] colours = new int[Math.min(64, buf.readVarInt())];
             for (int i = 0; i < colours.length; i++) colours[i] = buf.readInt();
-            client.execute(() -> event(client, id, kind, at, from, other, power, colours));
+            client.execute(() -> {
+                // Drawn crackling or calm by whose moment it is (2026-12-12: SorceryVisuals.electric).
+                SorceryVisuals.forMoment(id, other);
+                try {
+                    event(client, id, kind, at, from, other, power, colours);
+                } finally {
+                    SorceryVisuals.momentDone();
+                }
+            });
         });
         ClientPlayNetworking.registerGlobalReceiver(Sorcery.COMBO, (client, handler, buf, sender) -> {
             int chain = buf.readVarInt();
@@ -359,6 +367,7 @@ public final class SorceryClient {
             FROZEN.clear();
             HIDDEN.clear();
             SorceryVisuals.clear();
+            SorceryFall.clear();
             SorceryClashGame.clear();
             SorceryCombo.clear();
             SorceryCooldowns.clear();
@@ -563,6 +572,7 @@ public final class SorceryClient {
             strain(client, client.player);
         }
         SorceryVisuals.tick(client);
+        SorceryFall.tick(client);
         SorceryAudio.tick(client);
     }
 
@@ -738,6 +748,14 @@ public final class SorceryClient {
             case Sorcery.EVENT_STUNNED -> {
                 if (entity != null) SorceryVisuals.stunned(entity, theirs, theirs2, Math.max(1, Math.round(power)));
             }
+            case Sorcery.EVENT_PLUMMET -> {
+                if (entity != null) SorceryFall.started(client, entity, from, Math.max(1, Math.round(power)), theirs, theirs2);
+            }
+            case Sorcery.EVENT_CRASH -> {
+                // The crash shattered the stun.
+                SorceryVisuals.unstun(id);
+                SorceryFall.crashed(client, entity, at, from, power, otherId, theirs, theirs2);
+            }
             case Sorcery.EVENT_HELD -> {
                 if (entity != null) SorceryVisuals.held(entity, theirs, theirs2, Math.max(1, Math.round(power)));
             }
@@ -814,8 +832,8 @@ public final class SorceryClient {
                     if (living != player) HIDDEN.put(id, ticks);
                     SorceryAudio.later(living.getBoundingBox().getCenter(), SoundEvents.BLOCK_GLASS_BREAK, 1.4F, 0.6F,
                             SorceryVisuals.STATUE_TICKS);
-                    SorceryAudio.later(living.getBoundingBox().getCenter(), SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.2F, 1.6F,
-                            SorceryVisuals.STATUE_TICKS);
+                    SorceryAudio.later(living.getBoundingBox().getCenter(), SorceryVisuals.voiced(SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT),
+                            1.2F, 1.6F, SorceryVisuals.STATUE_TICKS);
                     SorceryAudio.later(living.getBoundingBox().getCenter(), SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 1.2F, 0.8F,
                             SorceryVisuals.STATUE_TICKS + 1);
                 }

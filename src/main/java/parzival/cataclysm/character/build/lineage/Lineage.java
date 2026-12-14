@@ -30,6 +30,7 @@ public record Lineage(@Nullable Pantheon pantheon, Origin origin, String line) {
 
     /** The pantheons of the myths, each with its own otherworld and its own rules. More as characters need them. */
     public enum Pantheon {
+        LACKING,
         GREEK,
         NORSE,
         EGYPTIAN,
@@ -42,6 +43,8 @@ public record Lineage(@Nullable Pantheon pantheon, Origin origin, String line) {
         TERRA,
         /** One of the gods' otherworlds (Olympus, Asgard). */
         OTHERWORLD,
+        /** BAscily just alien */
+        ALIEN,
         /** Another universe altogether. */
         OTHER_UNIVERSE
     }

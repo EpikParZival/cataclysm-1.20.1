@@ -21,8 +21,9 @@ import parzival.cataclysm.character.build.power.PowerSync;
  *       and for giving it out. {@code /effect give @s cataclysm:sorcery infinite}.</li>
  *   <li><b>Stunned</b>: a stun blast's paralysis. No walking (movement speed to nothing), no jumping and
  *       no looking round (the client's input, {@code KeyboardInputSorceryMixin} and
- *       {@code EntitySorceryMixin}), sliding on as if on ice ({@code LivingEntitySorceryMixin}), its limbs
- *       locked as it was struck ({@code LivingEntityRendererSorceryMixin}); no casting.</li>
+ *       {@code EntitySorceryMixin}), held still where it was struck, in the air too, nothing pulling it down
+ *       ({@code Sorcery.heldStill}, from {@code LivingEntitySorceryMixin}; it slid on as if on ice until 2026-12-12),
+ *       its limbs locked as it was struck ({@code LivingEntityRendererSorceryMixin}); no casting.</li>
  *   <li><b>Held</b>: a parry's hold, while the parrier answers. Rooted (no walking, no knockback), free to
  *       look round and fight back; five jumps break it.</li>
  *   <li><b>Pinned</b> (2026-12-07): on whoever a beam of one's own is on, for as long as it is (a few ticks at a time,

@@ -106,6 +106,15 @@ import parzival.cataclysm.compat.IrisCompat;
  *   <li><b>Mending</b>: a beam from each raised hand into the bubble above, splashing light over it.</li>
  * </ul>
  *
+ * <p><b>Lightning is a style's</b> (2026-12-12: "try to remove as much of the lighting or electricity effects on the
+ * default sorcery effects, i feel as if they dont entirely fit"). Everything above that crackles (the beam's zig-zag
+ * and its thread thrown anew, the arcs on the arm and off a clash's light, the forks crawling over the paralysed and
+ * across the stun blast, the jagged bolts of strikes and the stun blast's crackling trail) is drawn so only for someone
+ * whose style has {@link PowerStyle#lightning} ({@link #electric}). Plainly, nobody's, it is drawn calm: the beam
+ * waving smoothly with a thread winding slowly round it, a tether and the beam's branches as soft wisps
+ * ({@link #wisp}), the paralysed with motes hanging still round them, the stun blast trailing a thin ribbon, and the
+ * rest not at all. What other powers make with these strokes ({@link SorceryStrokes}) is drawn as it was.</p>
+ *
  * <p>A beam (only ever in a clash now) shakes its caster's view the whole time, and wind blows off it in
  * bits. Each character has two colours: the main one, and the accent the flashing pixels, sparks and arcs
  * take. An accent too dark to add as light (Mackenzie's black) is drawn on a second layer that darkens
@@ -354,6 +363,8 @@ public final class SorceryVisuals {
         float left = 1.0F;
         int keep = 3;
         int gone;
+        /** Whether it is drawn crackling ({@link #electric}): its thrower's style, as it was thrown. */
+        boolean electric;
     }
 
     private static final Map<Integer, Trail> TRAILS = new HashMap<>();
@@ -382,15 +393,15 @@ public final class SorceryVisuals {
     private record Pillar(Vec3d at, int colour, int start) {
     }
 
-    /** Someone paralysed or held, by entity id: by whose colours, and until when. */
-    private record Mark(int colour, int colour2, int start, int until) {
+    /** Someone paralysed or held, by entity id: by whose colours, until when, and whether it crackles ({@link #electricNow}). */
+    private record Mark(int colour, int colour2, int start, int until, boolean electric) {
     }
 
     private static final Map<Integer, Mark> STUNNED = new HashMap<>();
     private static final Map<Integer, Mark> HELD = new HashMap<>();
 
     /** A body a stun blast killed: frozen in its accent where it stood, lightning crawling over it, until it shatters. */
-    private record Statue(Vec3d base, float width, float height, int colour, int colour2, int start, int seed) {
+    private record Statue(Vec3d base, float width, float height, int colour, int colour2, int start, int seed, boolean electric) {
     }
 
     /** A wave of light rolling out from something going off: too big for the small rings. */
@@ -722,6 +733,7 @@ public final class SorceryVisuals {
             Trail trail = TRAILS.get(bolt.getId());
             if (trail == null) {
                 trail = new Trail();
+                trail.electric = electric(bolt.getOwner() != null ? bolt.getOwner().getId() : -1);
                 TRAILS.put(bolt.getId(), trail);
                 if (bolt.age < 4) thrown(client, bolt);
             }
@@ -935,7 +947,12 @@ public final class SorceryVisuals {
 
     /** Three jagged bolts of lightning from {@code from} to {@code to}, a moment long; for {@link SorceryCrystal}. */
     static void strike(Vec3d from, Vec3d to, int colour, int start) {
-        STRIKES.add(new Strike(from, to, colour, start));
+        addStrike(new Strike(from, to, colour, start));
+    }
+
+    /** A strike, unless what is being made now is calm ({@link #electricNow}). */
+    private static void addStrike(Strike strike) {
+        if (electricNow) STRIKES.add(strike);
     }
 
     /** A column of light shooting up from {@code at}, as the overload's; for {@link SorceryStrokes}. */
@@ -1061,7 +1078,7 @@ public final class SorceryVisuals {
     /** Someone threw themselves into a clash: lightning from their hand into the meeting point, a flash, a ring. */
     static void joined(Vec3d point, Vec3d hand, int[] colours) {
         int theirs = colours.length >= 2 ? colours[colours.length - 2] : 0xFFFFFF;
-        STRIKES.add(new Strike(hand, point, theirs, SorceryClient.ticks));
+        addStrike(new Strike(hand, point, theirs, SorceryClient.ticks));
         flash(point, 0xFFFFFF, 10, 4.0F);
         MinecraftClient client = MinecraftClient.getInstance();
         Vec3d facing = client.player != null ? client.player.getEyePos().subtract(point) : UP;
@@ -1077,7 +1094,7 @@ public final class SorceryVisuals {
      */
     static void struck(Vec3d point, Vec3d hand, int zone, int colour, float power) {
         if (zone == 0) {
-            STRIKES.add(new Strike(hand, point, colour, SorceryClient.ticks - 4));
+            addStrike(new Strike(hand, point, colour, SorceryClient.ticks - 4));
             flash(point, colour, 6, 2.4F);
             MinecraftClient client = MinecraftClient.getInstance();
             Vec3d facing = client.player != null ? client.player.getEyePos().subtract(point) : UP;
@@ -1127,9 +1144,12 @@ public final class SorceryVisuals {
         CataclysmScreenShakeClient.addShake(centre, 1.5F, 32.0F, 20);
     }
 
-    /** Paralysed by a stun blast for {@code ticks}: a crackling burst over them, and the crackle stays while it lasts. */
+    /**
+     * Paralysed by a stun blast for {@code ticks}: a burst over them, and the mark stays while it lasts (crackling, or
+     * calm: motes hanging still round them).
+     */
     static void stunned(Entity entity, int colour, int colour2, int ticks) {
-        STUNNED.put(entity.getId(), new Mark(colour, colour2, SorceryClient.ticks, SorceryClient.ticks + Math.max(1, ticks)));
+        STUNNED.put(entity.getId(), new Mark(colour, colour2, SorceryClient.ticks, SorceryClient.ticks + Math.max(1, ticks), electricNow));
         Vec3d centre = entity.getBoundingBox().getCenter();
         flash(centre, colour2, 4, 1.2F);
         float[] rgb = floats(colour2);
@@ -1140,7 +1160,7 @@ public final class SorceryVisuals {
 
     /** Held by a parry: the rings close round them, for as long as it holds. */
     static void held(Entity entity, int colour, int colour2, int ticks) {
-        HELD.put(entity.getId(), new Mark(colour, colour2, SorceryClient.ticks, SorceryClient.ticks + ticks));
+        HELD.put(entity.getId(), new Mark(colour, colour2, SorceryClient.ticks, SorceryClient.ticks + ticks, electricNow));
         flash(entity.getBoundingBox().getCenter(), colour, 4, 1.4F);
     }
 
@@ -1218,7 +1238,7 @@ public final class SorceryVisuals {
         }
         if (!bolts) {
             for (int i = 0; i < 5; i++) {
-                STRIKES.add(new Strike(at, at.add(randomDirection().multiply(1.4D + RANDOM.nextDouble() * 1.2D)),
+                addStrike(new Strike(at, at.add(randomDirection().multiply(1.4D + RANDOM.nextDouble() * 1.2D)),
                         colours.length > 0 ? colours[(i * 2) % colours.length] : 0xFFFFFF, SorceryClient.ticks - 4));
             }
         }
@@ -1273,7 +1293,7 @@ public final class SorceryVisuals {
             ember.drag = 0.96F;
         }
         for (int i = 0, bolts = 3 + Math.round(2.0F * size); i < bolts; i++) {
-            STRIKES.add(new Strike(at, at.add(randomDirection().multiply(1.5D + RANDOM.nextDouble() * 1.5D * big)),
+            addStrike(new Strike(at, at.add(randomDirection().multiply(1.5D + RANDOM.nextDouble() * 1.5D * big)),
                     colours.length > 2 ? colours[2 + i % 2] : boltColour, ticks - 4));
         }
         CataclysmScreenShakeClient.addShake(at, 0.6F + 0.5F * size, 24.0F, 8);
@@ -1332,7 +1352,7 @@ public final class SorceryVisuals {
         SHOCKS.add(new Shock(centre, push, colour, SorceryClient.ticks, 1.8F));
         SHOCKS.add(new Shock(centre.add(push.multiply(0.8D)), push, colour2, SorceryClient.ticks + 2, 1.2F));
         for (int i = 0; i < 3; i++) {
-            STRIKES.add(new Strike(centre, centre.add(push.multiply(1.8D + RANDOM.nextDouble() * 1.5D)).add(spread(1.6D)),
+            addStrike(new Strike(centre, centre.add(push.multiply(1.8D + RANDOM.nextDouble() * 1.5D)).add(spread(1.6D)),
                     i % 2 == 0 ? colour : colour2, SorceryClient.ticks - 3));
         }
         CataclysmScreenShakeClient.addShake(centre, 1.2F, 24.0F, 12);
@@ -1341,7 +1361,7 @@ public final class SorceryVisuals {
     /** Killed by a stun blast: frozen where it stood in its accent, lightning crawling over it, then shattered. */
     static void frozenAndShattered(LivingEntity body, int colour, int colour2) {
         STATUES.add(new Statue(body.getPos(), (float) Math.max(0.4D, body.getWidth()), (float) Math.max(0.5D, body.getHeight()),
-                colour, colour2, SorceryClient.ticks, body.getId()));
+                colour, colour2, SorceryClient.ticks, body.getId(), electricNow));
         Vec3d centre = body.getBoundingBox().getCenter();
         flash(centre, colour2, 6, 1.8F);
         float[] accentColour = floats(colour2);
@@ -1417,7 +1437,7 @@ public final class SorceryVisuals {
             Bit bit = bit(at, velocity, i % 3 == 0 ? second : main, 0.01F, 10 + RANDOM.nextInt(10), i % 4 == 0 ? 2.0F : 1.0F, 1.0F);
             bit.drag = 0.9F;
         }
-        STRIKES.add(new Strike(from, at, colour, SorceryClient.ticks - 3));
+        addStrike(new Strike(from, at, colour, SorceryClient.ticks - 3));
         CataclysmScreenShakeClient.addShake(at, 0.6F + 1.2F * power, 16.0F, 8);
     }
 
@@ -1434,7 +1454,7 @@ public final class SorceryVisuals {
         SHOCKS.add(new Shock(at, direction, colour2, SorceryClient.ticks, 1.4F));
         SHOCKS.add(new Shock(from.lerp(at, 0.5D), direction, colour, SorceryClient.ticks + 1, 0.8F));
         for (int i = 0; i < 4; i++) {
-            STRIKES.add(new Strike(from, at.add(spread(0.8D)), i % 2 == 0 ? colour2 : colour, SorceryClient.ticks - 4));
+            addStrike(new Strike(from, at.add(spread(0.8D)), i % 2 == 0 ? colour2 : colour, SorceryClient.ticks - 4));
         }
         for (int i = 0; i < 36; i++) {
             Bit bit = bit(at, direction.multiply(0.15D + RANDOM.nextDouble() * 0.25D).add(spread(0.35D)), i % 2 == 0 ? second : WHITE,
@@ -1541,8 +1561,10 @@ public final class SorceryVisuals {
                 if (a.squaredDistanceTo(b) < 1.0E-4D) continue;
                 softTaper(buffer, matrix, a, b, eye, 0.3F * flicker, 0.45F * flicker, main, 0.35F, 0.5F);
                 strip(buffer, matrix, a, b, eye, 0.06F, WHITE, 0.9F * flicker);
-                fork(buffer, matrix, a, b, eye, main, lash.start() * 7 + part, roll, 1.0F);
-                fork(buffer, matrix, a, b, eye, second, lash.start() * 11 + part, roll + 3, 0.7F);
+                if (electric(lash.winner())) {
+                    fork(buffer, matrix, a, b, eye, main, lash.start() * 7 + part, roll, 1.0F);
+                    fork(buffer, matrix, a, b, eye, second, lash.start() * 11 + part, roll + 3, 0.7F);
+                }
             }
             glow(buffer, matrix, head.subtract(eye), rotation, 0.6F + 0.4F * into, main, 0.7F);
             glow(buffer, matrix, head.subtract(eye), rotation, 0.25F, WHITE, 0.9F);
@@ -1569,7 +1591,7 @@ public final class SorceryVisuals {
     static void overload(Vec3d at, int[] colours) {
         flash(at, 0xFFFFFF, 12, 6.0F);
         for (int i = 0; i < colours.length; i += 2) {
-            STRIKES.add(new Strike(at, at.add(randomDirection().multiply(3.0D + RANDOM.nextDouble() * 3.0D)), colours[i], SorceryClient.ticks));
+            addStrike(new Strike(at, at.add(randomDirection().multiply(3.0D + RANDOM.nextDouble() * 3.0D)), colours[i], SorceryClient.ticks));
         }
         WAVES.add(new Wave(at, UP, colours.length > 0 ? colours[0] : 0xFFFFFF, SorceryClient.ticks, 12.0F, 7.0F));
         CataclysmScreenShakeClient.addShake(at, 1.5F, 40.0F, 14);
@@ -1609,7 +1631,7 @@ public final class SorceryVisuals {
             double angle = i * MathHelper.TAU / 14.0D + RANDOM.nextDouble() * 0.3D;
             double reach = 6.0D + RANDOM.nextDouble() * 12.0D;
             Vec3d ground = at.add(Math.cos(angle) * reach, -3.0D - RANDOM.nextDouble() * 2.0D, Math.sin(angle) * reach);
-            STRIKES.add(new Strike(at, ground, colours.length > 0 ? colours[i % colours.length] : 0xFFFFFF, SorceryClient.ticks + RANDOM.nextInt(6)));
+            addStrike(new Strike(at, ground, colours.length > 0 ? colours[i % colours.length] : 0xFFFFFF, SorceryClient.ticks + RANDOM.nextInt(6)));
         }
         CataclysmScreenShakeClient.addShake(at, 3.0F, 80.0F, 50);
     }
@@ -1665,7 +1687,7 @@ public final class SorceryVisuals {
                     bit.drag = 0.86F;
                 }
                 for (int i = 0; i < 2; i++) {
-                    STRIKES.add(new Strike(at, at.add(along.multiply(2.2D + RANDOM.nextDouble())).add(spread(0.8D)),
+                    addStrike(new Strike(at, at.add(along.multiply(2.2D + RANDOM.nextDouble())).add(spread(0.8D)),
                             i == 0 ? colour : colour2, ticks - 3));
                 }
             }
@@ -1680,7 +1702,7 @@ public final class SorceryVisuals {
                             i % 3 == 0 ? second : i % 3 == 1 ? main : WHITE, 0.0F, 6 + RANDOM.nextInt(6), 1.0F + RANDOM.nextInt(2), 1.0F);
                     bit.drag = 0.88F;
                 }
-                STRIKES.add(new Strike(feet, feet.add(0.0D, 3.5D, 0.0D), colour, ticks - 2));
+                addStrike(new Strike(feet, feet.add(0.0D, 3.5D, 0.0D), colour, ticks - 2));
             }
             case Sorcery.MOVE_RISING_KICK -> {
                 flash(at, colour, 8, 1.6F);
@@ -1713,7 +1735,7 @@ public final class SorceryVisuals {
                     bit.drag = 0.88F;
                 }
                 for (int i = 0; i < 3; i++) {
-                    STRIKES.add(new Strike(at, at.add(along.multiply(2.5D + RANDOM.nextDouble() * 1.5D)).add(spread(1.4D)),
+                    addStrike(new Strike(at, at.add(along.multiply(2.5D + RANDOM.nextDouble() * 1.5D)).add(spread(1.4D)),
                             i % 2 == 0 ? colour : colour2, ticks - 3));
                 }
             }
@@ -1732,7 +1754,7 @@ public final class SorceryVisuals {
             }
             case Sorcery.MOVE_SPIKE -> {
                 flash(at, colour, 6, 1.4F);
-                STRIKES.add(new Strike(at.add(0.0D, 1.5D, 0.0D), at.add(0.0D, -1.5D, 0.0D), colour, ticks - 2));
+                addStrike(new Strike(at.add(0.0D, 1.5D, 0.0D), at.add(0.0D, -1.5D, 0.0D), colour, ticks - 2));
                 for (int i = 0; i < 16; i++) {
                     bit(at.add(spread(width)), new Vec3d(RANDOM.nextGaussian() * 0.05D, -0.4D - RANDOM.nextDouble() * 0.4D,
                             RANDOM.nextGaussian() * 0.05D), i % 2 == 0 ? main : second, 0.0F, 5 + RANDOM.nextInt(4), 1.0F, 1.0F);
@@ -1755,7 +1777,7 @@ public final class SorceryVisuals {
                     bit.drag = 0.87F;
                 }
                 for (int i = 0, count = 1 + Math.round(2.0F * size); i < count; i++) {
-                    STRIKES.add(new Strike(at, at.add(along.multiply(1.6D + 1.6D * size)).add(spread(1.0D)), i % 2 == 0 ? colour : colour2,
+                    addStrike(new Strike(at, at.add(along.multiply(1.6D + 1.6D * size)).add(spread(1.0D)), i % 2 == 0 ? colour : colour2,
                             ticks - 3));
                 }
             }
@@ -1778,7 +1800,7 @@ public final class SorceryVisuals {
                     bit.drag = 0.88F;
                 }
                 for (int i = 0; i < 4; i++) {
-                    STRIKES.add(new Strike(at, at.add(along.multiply(2.5D + RANDOM.nextDouble() * 2.0D)).add(spread(1.4D)),
+                    addStrike(new Strike(at, at.add(along.multiply(2.5D + RANDOM.nextDouble() * 2.0D)).add(spread(1.4D)),
                             i % 2 == 0 ? colour : colour2, ticks - 3));
                 }
             }
@@ -1818,7 +1840,7 @@ public final class SorceryVisuals {
                 // A streak of light along the run, through them and on.
                 flash(at, colour, 5, 1.3F);
                 SHOCKS.add(new Shock(at, along, colour2, ticks, 1.0F));
-                STRIKES.add(new Strike(at.subtract(along.multiply(1.5D)), at.add(along.multiply(2.0D)), colour, ticks - 2));
+                addStrike(new Strike(at.subtract(along.multiply(1.5D)), at.add(along.multiply(2.0D)), colour, ticks - 2));
                 for (int i = 0; i < 24; i++) {
                     Bit bit = bit(at.add(spread(width * 0.5D)), along.multiply(0.4D + RANDOM.nextDouble() * 0.4D).add(spread(0.15D)),
                             i % 2 == 0 ? second : main, 0.01F, 6 + RANDOM.nextInt(6), 1.0F, 1.0F);
@@ -1828,7 +1850,7 @@ public final class SorceryVisuals {
             case Sorcery.MOVE_PLUNGE -> {
                 // Struck down from above: a bolt of light down through them, a ring where it meets the ground.
                 flash(at, colour, 6, 1.4F);
-                STRIKES.add(new Strike(at.add(0.0D, 2.5D, 0.0D), at.add(0.0D, -1.2D, 0.0D), colour, ticks - 2));
+                addStrike(new Strike(at.add(0.0D, 2.5D, 0.0D), at.add(0.0D, -1.2D, 0.0D), colour, ticks - 2));
                 Vec3d feet = victim != null ? victim.getPos() : at.add(0.0D, -0.9D, 0.0D);
                 WAVES.add(new Wave(feet.add(0.0D, 0.05D, 0.0D), UP, colour2, ticks, 8.0F, 1.8F));
                 for (int i = 0; i < 20; i++) {
@@ -1979,7 +2001,7 @@ public final class SorceryVisuals {
         for (int i = 0; i < 6; i++) {
             double angle = i * MathHelper.TAU / 6.0D + RANDOM.nextDouble() * 0.5D;
             Vec3d to = at.add(Math.cos(angle) * reach * (0.7D + RANDOM.nextDouble() * 0.3D), 0.1D, Math.sin(angle) * reach * (0.7D + RANDOM.nextDouble() * 0.3D));
-            STRIKES.add(new Strike(at.add(0.0D, 0.2D, 0.0D), to, i % 2 == 0 ? colour : colour2, ticks - 2));
+            addStrike(new Strike(at.add(0.0D, 0.2D, 0.0D), to, i % 2 == 0 ? colour : colour2, ticks - 2));
         }
         if (client.world != null) {
             // The ground itself, thrown up in a ring.
@@ -1998,6 +2020,76 @@ public final class SorceryVisuals {
             }
             if (heavy > 0.4F) client.world.addParticle(ParticleTypes.EXPLOSION_EMITTER, feet.x, feet.y + 0.5D, feet.z, 0.0D, 0.0D, 0.0D);
             else client.world.addParticle(ParticleTypes.EXPLOSION, feet.x, feet.y + 0.5D, feet.z, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    /**
+     * A flier knocked out of the air, crashing into a face looking along {@code normal} at {@code at}, at {@code speed}
+     * blocks a tick ({@code SorceryFall}). Into the ground, a smash landing's ring of the ground thrown up, rings, flashes
+     * and bits, as big as the fall was fast, and a column of dust thrown up after; into a wall, the same across the
+     * wall's face, its stone thrown off it.
+     */
+    static void crash(MinecraftClient client, Vec3d at, Vec3d normal, float speed, int colour, int colour2) {
+        float heavy = MathHelper.clamp(speed / 2.0F, 0.3F, 1.0F);
+        if (normal.y > 0.5D) {
+            smashLand(client, at, 3.0F + 4.0F * heavy, Math.round(6.0F + 10.0F * heavy), colour, colour2);
+            if (client.world != null) {
+                for (int i = 0; i < 12 + Math.round(16.0F * heavy); i++) {
+                    Vec3d out = spread(1.2D);
+                    client.world.addParticle(ParticleTypes.CLOUD, at.x + out.x, at.y + 0.2D, at.z + out.z,
+                            out.x * 0.15D, 0.15D + RANDOM.nextDouble() * 0.35D * heavy, out.z * 0.15D);
+                }
+            }
+            return;
+        }
+        int ticks = SorceryClient.ticks;
+        float reach = 2.5F + 3.0F * heavy;
+        WAVES.add(new Wave(at, normal, colour, ticks, 10.0F, reach));
+        WAVES.add(new Wave(at, normal, 0xFFFFFF, ticks + 1, 7.0F, reach * 0.5F));
+        WAVES.add(new Wave(at, normal, colour2, ticks + 2, 9.0F, reach * 0.8F));
+        flash(at, 0xFFFFFF, 8, 2.2F + 0.4F * reach);
+        flash(at, colour, 12, 2.6F + 0.4F * reach);
+        float[] main = floats(colour);
+        float[] second = floats(colour2);
+        for (int i = 0; i < 50; i++) {
+            Bit bit = bit(at, normal.multiply(0.1D + RANDOM.nextDouble() * 0.25D).add(spread(0.5D)),
+                    i % 3 == 0 ? second : i % 3 == 1 ? main : WHITE, 0.04F, 10 + RANDOM.nextInt(12), i % 4 == 0 ? 2.0F : 1.0F, 0.9F);
+            bit.drag = 0.9F;
+        }
+        if (client.world != null) {
+            net.minecraft.block.BlockState wall = client.world.getBlockState(BlockPos.ofFloored(at.subtract(normal.multiply(0.4D))));
+            if (!wall.isAir()) {
+                net.minecraft.particle.BlockStateParticleEffect dust =
+                        new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK, wall);
+                for (int i = 0; i < 24 + Math.round(24.0F * heavy); i++) {
+                    Vec3d off = normal.multiply(0.2D + RANDOM.nextDouble() * 0.4D).add(spread(0.6D));
+                    client.world.addParticle(dust, at.x, at.y, at.z, off.x, off.y + 0.1D, off.z);
+                }
+            }
+            client.world.addParticle(heavy > 0.6F ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.EXPLOSION, at.x, at.y, at.z,
+                    0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    /**
+     * Behind something plummeting, each tick ({@code SorceryFall}): its stunner's colours streaming off it, more the
+     * faster it falls, and torn cloud (not round your own eyes: it would hang in front of them).
+     */
+    static void plummetTrail(Entity entity, int colour, int colour2, float speed) {
+        Vec3d centre = entity.getBoundingBox().getCenter();
+        float[] main = floats(colour);
+        float[] second = floats(colour2);
+        double width = Math.max(0.4D, entity.getWidth());
+        int count = 2 + Math.round(3.0F * Math.min(1.0F, speed / 2.0F));
+        for (int i = 0; i < count; i++) {
+            Bit bit = bit(centre.add(spread(width)), spread(0.05D).add(0.0D, 0.04D, 0.0D), i % 2 == 0 ? main : second,
+                    -0.002F, 8 + RANDOM.nextInt(8), i % 3 == 0 ? 1.6F : 1.0F, 0.7F);
+            bit.drag = 0.85F;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world != null && speed > 0.6F && !firstPerson(client, entity)) {
+            Vec3d at = centre.add(spread(width));
+            client.world.addParticle(ParticleTypes.CLOUD, at.x, at.y, at.z, 0.0D, 0.05D, 0.0D);
         }
     }
 
@@ -2273,19 +2365,24 @@ public final class SorceryVisuals {
 
         if ((flags & Sorcery.RIPOSTE) != 0 && seen.riposte >= 0
                 && client.world.getEntityById(seen.riposte) instanceof LivingEntity target) {
-            // The answer owed: a tether of lightning to them, and a ring round them closing as time runs out.
+            // The answer owed: a tether to them (of lightning, or a wisp), and a ring round them closing as time runs out.
             Vec3d to = target.getLerpedPos(tickDelta).add(0.0D, target.getHeight() * 0.55D, 0.0D);
             float left = MathHelper.clamp((seen.riposteUntil - time) / 30.0F, 0.0F, 1.0F);
             int roll = SorceryClient.ticks;
-            fork(buffer, matrix, hand, to, eye, colour, seed * 3 + 1, roll, 0.7F);
-            fork(buffer, matrix, hand, to, eye, accent, seed * 5 + 2, roll + 7, 0.45F);
+            if (style.lightning()) {
+                fork(buffer, matrix, hand, to, eye, colour, seed * 3 + 1, roll, 0.7F);
+                fork(buffer, matrix, hand, to, eye, accent, seed * 5 + 2, roll + 7, 0.45F);
+            } else {
+                wisp(buffer, matrix, hand, to, eye, colour, seed * 3 + 1, time, 1.0F);
+                wisp(buffer, matrix, hand, to, eye, accent, seed * 5 + 2, time + 40.0F, 0.6F);
+            }
             ring(buffer, matrix, to.subtract(eye), UP, (0.4F + 0.7F * left) * (float) Math.max(0.6D, target.getWidth()), colour,
                     0.5F + 0.4F * (1.0F - left), time, seed + 17, false, 0.0F);
         }
 
         if (!near && (flags & (Sorcery.LOADED | Sorcery.BEAM)) != 0) {
             float power = (flags & Sorcery.BEAM) != 0 ? 1.0F : 0.5F + 0.5F * chargeOf(seen);
-            armArcs(buffer, matrix, player, hand, eye, colour, seed, power, tickDelta);
+            armArcs(buffer, matrix, player, hand, eye, colour, seed, power, tickDelta, style.lightning());
         }
 
         if (bubble) {
@@ -2324,6 +2421,50 @@ public final class SorceryVisuals {
      */
     static PowerStyle style(int id) {
         return ClientPowerStyles.of(SorceryPower.INSTANCE, id);
+    }
+
+    /**
+     * Whether the entity {@code id}'s Sorcery crackles with lightning: their style's {@link PowerStyle#lightning}, plainly
+     * not (2026-12-12). What was lightning is drawn calm for everyone else. -1, nobody's: plain.
+     */
+    static boolean electric(int id) {
+        return id >= 0 && style(id).lightning();
+    }
+
+    /** Whether anyone of {@code ids} crackles: a clash's arcs are there if anyone in it has lightning. */
+    static boolean electric(int[] ids) {
+        for (int id : ids) {
+            if (electric(id)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether what is being made now crackles. While a Sorcery moment the server tells of is made
+     * ({@code SorceryClient.event}), whether whoever it is of, or the other in it, has lightning ({@link #forMoment});
+     * otherwise yes, so that what other powers make with these strokes ({@link SorceryStrokes}: the Illagers') stays as
+     * it was drawn.
+     */
+    private static boolean electricNow = true;
+
+    /** A Sorcery moment of {@code id}'s, with {@code otherId} (-1 for none), about to be made: see {@link #electricNow}. */
+    static void forMoment(int id, int otherId) {
+        electricNow = electric(id) || electric(otherId);
+    }
+
+    /** That moment made: back to as it was. */
+    static void momentDone() {
+        electricNow = true;
+    }
+
+    /** {@code sound} as this moment plays it: as it is with lightning, otherwise as the calm play it ({@code PowerStyle.calm}). */
+    static net.minecraft.sound.SoundEvent voiced(net.minecraft.sound.SoundEvent sound) {
+        return electricNow ? sound : PowerStyle.calm(sound);
+    }
+
+    /** {@link #electricNow}, for {@link SorceryCrystal}'s formations. */
+    static boolean electricNow() {
+        return electricNow;
     }
 
     /** How big the bolt in the hand is, 0 to 1, as drawn. */
@@ -2413,9 +2554,11 @@ public final class SorceryVisuals {
             float strain = 1.0F + 0.5F * over;
             softTaper(buffer, matrix, hand, tip, eye, 0.2F * flicker * strain, 0.26F * flicker * strain, colour, 0.45F, 0.55F);
             strip(buffer, matrix, hand, tip, eye, 0.045F * strain, WHITE, 0.9F * flicker);
-            fork(buffer, matrix, hand, tip, eye, colour, seed * 7 + side, roll, 0.9F);
-            fork(buffer, matrix, hand, tip, eye, accent, seed * 11 + side, roll + 3, 0.6F);
-            fork(buffer, matrix, hand, tip, eye, WHITE, seed * 17 + side, roll + 5, 0.4F);
+            if (electric(player.getId())) {
+                fork(buffer, matrix, hand, tip, eye, colour, seed * 7 + side, roll, 0.9F);
+                fork(buffer, matrix, hand, tip, eye, accent, seed * 11 + side, roll + 3, 0.6F);
+                fork(buffer, matrix, hand, tip, eye, WHITE, seed * 17 + side, roll + 5, 0.4F);
+            }
             glow(buffer, matrix, hand.subtract(eye), rotation, 0.18F * strain, colour, 0.7F);
             if (grown >= 1.0F) {
                 Vec3d at = touch.subtract(eye);
@@ -2435,14 +2578,15 @@ public final class SorceryVisuals {
     private static final double MEND_SHORT = 0.12D;
 
     /**
-     * Crackling along the casting arm, seen from outside: a glow down it and small arcs between points on
-     * it, thrown anew every tick. The arm itself glowing is {@link SorceryArmGlow}.
+     * The casting arm, seen from outside: a glow down it, and, crackling ({@code electric}), small arcs between points
+     * on it, thrown anew every tick. The arm itself glowing is {@link SorceryArmGlow}.
      */
     private static void armArcs(VertexConsumer buffer, Matrix4f matrix, LivingEntity player, Vec3d hand, Vec3d eye,
-                                float[] colour, int seed, float power, float tickDelta) {
+                                float[] colour, int seed, float power, float tickDelta, boolean electric) {
         Vec3d look = player.getRotationVec(tickDelta);
         Vec3d shoulder = hand.subtract(look.multiply(0.7D));
         softTaper(buffer, matrix, shoulder, hand, eye, 0.18F, 0.28F, colour, 0.06F * power, 0.16F * power);
+        if (!electric) return;
         int roll = SorceryClient.ticks;
         for (int arc = 0; arc < 2; arc++) {
             if (noise(seed + arc, roll) < 0.3F) continue;
@@ -2526,7 +2670,7 @@ public final class SorceryVisuals {
                 glow(buffer,pos,hand,rotation,.22f,colour,.45f);
                 orb(buffer,pos,hand,1.25f*PX,2.25f*PX,colour,time,b.seed()+7,1f);
                 continuousBeam(buffer,pos,b.hand(),b.tip(),axis.normalize(),eye,colour,b.seed(),time,0,
-                        hand.lengthSquared()<36*36?.2:.4);
+                        hand.lengthSquared()<36*36?.2:.4,true);
                 float swell=.8f+.2f*MathHelper.sin(time*2.1f);
                 glow(buffer,pos,tip,rotation,.8f*swell,colour,.55f);
                 glow(buffer,pos,tip,rotation,.35f*swell,WHITE,.7f);
@@ -2536,8 +2680,14 @@ public final class SorceryVisuals {
         } finally {accent=previous;}
     }
 
+    /**
+     * The beam's body from {@code hand} to {@code tip}; crackling ({@code electric}, {@link #electric}), it zig-zags
+     * between kinks thrown anew and flickers, and its thread is thrown into a new shape; calm, it waves smoothly, glows
+     * steadily, and its thread winds slowly round it.
+     */
     private static BeamPath continuousBeam(VertexConsumer buffer,Matrix4f matrix,Vec3d hand,Vec3d tip,Vec3d look,
-                                           Vec3d eye,float[] colour,int seed,float time,float buckle,double spacing) {
+                                           Vec3d eye,float[] colour,int seed,float time,float buckle,double spacing,
+                                           boolean electric) {
         Vec3d along=tip.subtract(hand);
         double length=along.length();
         Vec3d dir = along.multiply(1.0D / length);
@@ -2550,10 +2700,10 @@ public final class SorceryVisuals {
 
         int n = Math.max(3, MathHelper.ceil(length / spacing));
         int roll = (int) (time / 2.0F);
-        float flicker = 0.75F + 0.25F * noise(seed, roll);
-        // Bent out of line in the tug, it buckles: it gutters and dims, and its zig-zag goes wild.
-        if (buckle > 0.0F) flicker *= 1.0F - 0.45F * buckle * noise(seed + 3, SorceryClient.ticks);
-        float jag = 0.13F * (1.0F + 1.8F * buckle);
+        float flicker = electric ? 0.75F + 0.25F * noise(seed, roll) : 0.9F + 0.1F * MathHelper.sin(time * 0.6F + seed);
+        // Bent out of line in the tug, it buckles: it gutters and dims, and its zig-zag goes wild (calm, it dims).
+        if (buckle > 0.0F) flicker *= 1.0F - 0.45F * buckle * (electric ? noise(seed + 3, SorceryClient.ticks) : 0.6F);
+        float jag = electric ? 0.13F * (1.0F + 1.8F * buckle) : 0.0F;
         Vec3d[] path = new Vec3d[n + 1];
         Vec3d[] at = new Vec3d[n + 1];
         float[][] coreColour = new float[n + 1][];
@@ -2595,7 +2745,7 @@ public final class SorceryVisuals {
             int j = Math.min(i + 2, n);
             softTaper(buffer, matrix, path[i], path[j], eye, 0.36F * throb, 0.36F * throb, colour, 0.22F * flicker, 0.22F * flicker);
         }
-        thread(buffer, matrix, path, side, up, eye, colour, seed, time);
+        thread(buffer, matrix, path, side, up, eye, colour, seed, time, electric);
         return new BeamPath(path,side,up);
     }
 
@@ -2633,15 +2783,16 @@ public final class SorceryVisuals {
 
         ClashSeen inClash = seen.clash >= 0 ? SorceryClient.CLASHES.get(seen.clash) : null;
         float buckle = inClash != null ? 1.0F - inClash.strengthOf(player.getId()) : 0.0F;
-        BeamPath geometry=continuousBeam(buffer,matrix,hand,tip,player.getRotationVec(tickDelta),eye,colour,seed,time,buckle,.2);
+        boolean electric = electric(player.getId());
+        BeamPath geometry=continuousBeam(buffer,matrix,hand,tip,player.getRotationVec(tickDelta),eye,colour,seed,time,buckle,.2,electric);
         Vec3d[] path=geometry.points();
         int n=path.length-1;
         seen.path=path;
         seen.pathSide=geometry.side();
         seen.pathUp=geometry.up();
         legs(client, buffer, matrix, rotation, player, seen, path, hand, eye, colour, seed, time, tickDelta);
-        // Buckling, it throws arcs off itself along its length.
-        if (buckle > 0.25F) {
+        // Buckling, it throws arcs off itself along its length (crackling).
+        if (electric && buckle > 0.25F) {
             int tick = SorceryClient.ticks;
             for (int arc = 0; arc < 1 + Math.round(buckle * 3.0F); arc++) {
                 if (noise(seed + arc * 7, tick) > 0.3F + 0.6F * buckle) continue;
@@ -2699,7 +2850,9 @@ public final class SorceryVisuals {
         glow(buffer, matrix, at, rotation, 1.6F * swell * held, WHITE, 0.6F + 0.35F * swelling, floor);
         glow(buffer, matrix, at, rotation, 0.7F * swell * held, WHITE, 0.95F, floor);
         orb(buffer, matrix, at, 3.0F * PX * swell * held, 5.5F * PX * swell * held, WHITE, time * (2.0F + 6.0F * swelling), seed, 1.0F);
-        int arcs = 8 + Math.round(6.0F * clash.struggle + 10.0F * swelling);
+        // Arcs, and lightning at the ground, if anyone in it crackles.
+        boolean electric = electric(clash.members);
+        int arcs = electric ? 8 + Math.round(6.0F * clash.struggle + 10.0F * swelling) : 0;
         for (int arc = 0; arc < arcs; arc++) {
             if (noise(seed + arc, roll) < 0.2F) continue;
             Vec3d direction = scatter(seed + arc * 17, roll, 2.0D);
@@ -2708,7 +2861,7 @@ public final class SorceryVisuals {
             fork(buffer, matrix, point, point.add(direction.normalize().multiply(reach)), eye, colours[arc % count],
                     seed * 13 + arc, roll, 1.3F + swelling);
         }
-        if (swelling > 0.0F) {
+        if (electric && swelling > 0.0F) {
             for (int bolt = 0; bolt < 1 + Math.round(4.0F * swelling); bolt++) {
                 if (noise(seed + bolt * 3, roll) > 0.3F + 0.5F * swelling) continue;
                 Vec3d ground = point.add((noise(seed + bolt, roll * 7) - 0.5F) * 12.0F, -2.5D - 2.0D * noise(seed + bolt, roll * 7 + 1),
@@ -2857,7 +3010,11 @@ public final class SorceryVisuals {
                 foot = footOf(client.world, seen, leg, tickDelta);
                 if (foot == null) continue;
             }
-            fork(buffer, matrix, along(path, seen.legAlong[leg]), foot, eye, colour, seed * 31 + leg, roll, 1.0F);
+            if (electric(player.getId())) {
+                fork(buffer, matrix, along(path, seen.legAlong[leg]), foot, eye, colour, seed * 31 + leg, roll, 1.0F);
+            } else {
+                wisp(buffer, matrix, along(path, seen.legAlong[leg]), foot, eye, colour, seed * 31 + leg, time, 1.0F);
+            }
             glow(buffer, matrix, foot.subtract(eye), rotation, 0.08F, spark, 0.8F);
         }
     }
@@ -2866,7 +3023,8 @@ public final class SorceryVisuals {
     private static void grab(MinecraftClient client, LivingEntity player, Seen seen, int leg, @Nullable Entity target,
                              Vec3d tip, Vec3d hand) {
         seen.legAlong[leg] = 0.62F + 0.33F * RANDOM.nextFloat();
-        seen.legUntil[leg] = SorceryClient.ticks + 3 + RANDOM.nextInt(5);
+        // A crackling branch lets go every few ticks; a calm one holds on a while.
+        seen.legUntil[leg] = SorceryClient.ticks + (electric(player.getId()) ? 3 + RANDOM.nextInt(5) : 12 + RANDOM.nextInt(12));
         if (target != null) {
             // A spot on their body, kept from their feet so it moves with them.
             seen.legOn[leg] = target.getId();
@@ -2918,6 +3076,33 @@ public final class SorceryVisuals {
             if (i < 4) point = point.add(side.multiply(kink(seed, roll, i, 0) * jag)).add(up.multiply(kink(seed, roll, i, 1) * jag));
             strip(buffer, matrix, previous, point, eye, 0.02F * strength, WHITE, 0.7F * strength);
             softTaper(glow, matrix, previous, point, eye, 0.08F * strength, 0.08F * strength, colour, 0.4F * strength, 0.4F * strength);
+            previous = point;
+        }
+    }
+
+    /**
+     * A wisp of light from {@code a} to {@code b}: a soft streak bowed gently out of line and swaying slowly, with a thin
+     * bright heart; what a {@link #fork} is, calm ({@link #electric}).
+     */
+    static void wisp(VertexConsumer buffer, Matrix4f matrix, Vec3d a, Vec3d b, Vec3d eye, float[] colour,
+                     int seed, float time, float strength) {
+        Vec3d along = b.subtract(a);
+        double length = along.length();
+        if (length < 0.05D) return;
+        Vec3d dir = along.multiply(1.0D / length);
+        Vec3d side = dir.crossProduct(UP);
+        if (side.lengthSquared() < 1.0E-4D) side = dir.crossProduct(new Vec3d(1.0D, 0.0D, 0.0D));
+        side = side.normalize();
+        Vec3d up = side.crossProduct(dir).normalize();
+        float angle = Math.floorMod(seed, 628) * 0.01F + time * 0.08F;
+        Vec3d bow = side.multiply(MathHelper.cos(angle)).add(up.multiply(MathHelper.sin(angle))).multiply(length * 0.08D);
+        VertexConsumer glow = pick(buffer, colour);
+        Vec3d previous = a;
+        for (int i = 1; i <= 6; i++) {
+            float t = i / 6.0F;
+            Vec3d point = a.add(along.multiply(t)).add(bow.multiply(MathHelper.sin(MathHelper.PI * t)));
+            strip(buffer, matrix, previous, point, eye, 0.012F * strength, WHITE, 0.45F * strength);
+            softTaper(glow, matrix, previous, point, eye, 0.07F * strength, 0.07F * strength, colour, 0.3F * strength, 0.3F * strength);
             previous = point;
         }
     }
@@ -2991,9 +3176,12 @@ public final class SorceryVisuals {
         return path[i].lerp(path[i + 1], at - i);
     }
 
-    /** The crackling thread of light winding round the beam, thrown into a new shape every two ticks. */
+    /**
+     * The thread of light winding round the beam: crackling ({@code electric}), thrown into a new shape every two ticks;
+     * calm, a slow helix turning round it.
+     */
     private static void thread(VertexConsumer buffer, Matrix4f matrix, Vec3d[] path, Vec3d side, Vec3d up, Vec3d eye,
-                               float[] colour, int seed, float time) {
+                               float[] colour, int seed, float time, boolean electric) {
         int roll = (int) (time / 2.0F);
         int n = path.length - 1;
         Vec3d previous = path[0];
@@ -3001,8 +3189,8 @@ public final class SorceryVisuals {
             int k = Math.min(i, n);
             Vec3d point = path[k];
             if (k < n) {
-                float angle = noise(seed + roll * 131, k) * MathHelper.TAU;
-                float spread = 0.06F + 0.08F * noise(seed + roll * 17, k + 999);
+                float angle = electric ? noise(seed + roll * 131, k) * MathHelper.TAU : k * 0.7F - time * 0.25F + seed;
+                float spread = electric ? 0.06F + 0.08F * noise(seed + roll * 17, k + 999) : 0.09F;
                 point = point.add(side.multiply(MathHelper.cos(angle) * spread)).add(up.multiply(MathHelper.sin(angle) * spread));
             }
             strip(buffer, matrix, previous, point, eye, 0.03F, WHITE, 0.55F);
@@ -3162,6 +3350,8 @@ public final class SorceryVisuals {
         if (side.lengthSquared() < 1.0E-4D) side = normal.crossProduct(new Vec3d(1.0D, 0.0D, 0.0D));
         side = side.normalize();
         Vec3d up = side.crossProduct(normal).normalize();
+        // Lightning across it, crackling.
+        if (!electric(bolt.getOwner() != null ? bolt.getOwner().getId() : -1)) return;
         int roll = (int) time + bolt.getId() * 7;
         Vec3d middle = at.add(eye);
         for (int i = 0; i < 2; i++) {
@@ -3218,11 +3408,23 @@ public final class SorceryVisuals {
             double width = Math.max(0.4D, living.getWidth());
             double height = Math.max(0.5D, living.getHeight());
             float left = 1.0F - MathHelper.clamp((time - mark.start()) / Math.max(1, mark.until() - mark.start()), 0.0F, 1.0F);
-            for (int arc = 0; arc < 3; arc++) {
-                Vec3d a = base.add((noise(entry.getKey() + arc, roll) - 0.5F) * width, noise(entry.getKey() + arc, roll + 1) * height,
-                        (noise(entry.getKey() + arc, roll + 2) - 0.5F) * width);
-                Vec3d b = a.add(scatter(entry.getKey() * 7 + arc, roll, 0.9D));
-                fork(buffer, matrix, a, b, eye, arc % 2 == 0 ? colour2 : colour, entry.getKey() * 31 + arc, roll, 0.6F * (0.4F + 0.6F * left));
+            if (mark.electric()) {
+                for (int arc = 0; arc < 3; arc++) {
+                    Vec3d a = base.add((noise(entry.getKey() + arc, roll) - 0.5F) * width, noise(entry.getKey() + arc, roll + 1) * height,
+                            (noise(entry.getKey() + arc, roll + 2) - 0.5F) * width);
+                    Vec3d b = a.add(scatter(entry.getKey() * 7 + arc, roll, 0.9D));
+                    fork(buffer, matrix, a, b, eye, arc % 2 == 0 ? colour2 : colour, entry.getKey() * 31 + arc, roll, 0.6F * (0.4F + 0.6F * left));
+                }
+            } else {
+                // Held still: motes of light hanging round them, as still as they are, each glinting in its own time.
+                for (int mote = 0; mote < 7; mote++) {
+                    int key = entry.getKey() * 13 + mote;
+                    Vec3d at = base.add((noise(key, 1) - 0.5F) * width * 1.4D, (0.1D + 0.85D * noise(key, 2)) * height,
+                            (noise(key, 3) - 0.5F) * width * 1.4D);
+                    float glint = 0.5F + 0.5F * MathHelper.sin(time * 0.3F + mote * 1.9F);
+                    glow(buffer, matrix, at.subtract(eye), rotation, 0.045F + 0.04F * glint, mote % 2 == 0 ? colour2 : colour,
+                            (0.3F + 0.5F * glint) * (0.4F + 0.6F * left));
+                }
             }
             Vec3d middle = base.add(0.0D, height * 0.55D, 0.0D).subtract(eye);
             brokenRing(buffer, matrix, middle, UP, (float) width * 0.8F + 0.15F, colour2, 0.8F * left + 0.2F, time * 0.5F, 3);
@@ -3296,7 +3498,7 @@ public final class SorceryVisuals {
                 }
             }
             Vec3d base = statue.base();
-            for (int arc = 0; arc < 3 + Math.round(age * 5.0F); arc++) {
+            for (int arc = 0; statue.electric() && arc < 3 + Math.round(age * 5.0F); arc++) {
                 Vec3d a = base.add((noise(statue.seed() + arc, roll) - 0.5F) * statue.width(), noise(statue.seed() + arc, roll + 1) * height,
                         (noise(statue.seed() + arc, roll + 2) - 0.5F) * statue.width());
                 Vec3d b = a.add(scatter(statue.seed() * 7 + arc, roll, 0.9D));
@@ -3690,8 +3892,8 @@ public final class SorceryVisuals {
             if (trail.points.size() >= trail.keep) points.set(0, points.get(0).lerp(points.get(1), tickDelta));
             int last = points.size() - 1;
 
-            if (trail.kind == EnergyBoltEntity.KIND_STUN) {
-                // A stun blast leaves lightning, not a ribbon: a jagged crackle in its accent, thrown anew each tick.
+            if (trail.kind == EnergyBoltEntity.KIND_STUN && trail.electric) {
+                // Crackling, a stun blast leaves lightning, not a ribbon: a jagged crackle in its accent, thrown anew each tick.
                 for (int i = 0; i < last; i++) {
                     float from = (i + 1) / (float) last;
                     fork(buffer, matrix, points.get(i), points.get(i + 1), eye, i % 2 == 0 ? trail.colour2 : trail.colour,
@@ -3701,6 +3903,8 @@ public final class SorceryVisuals {
             }
 
             float width = (0.16F + 0.14F * trail.charge) * (1.0F + 0.3F * trail.momentum) * (0.2F + 0.8F * trail.left);
+            // A calm stun blast's ribbon is a thin one.
+            if (trail.kind == EnergyBoltEntity.KIND_STUN) width *= 0.55F;
             float[] heart = mix(trail.colour2, 0.6F);
             float heat = 0.6F + 0.3F * trail.momentum;
             for (int i = 0; i < last; i++) {

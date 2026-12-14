@@ -16,9 +16,7 @@ repositories {
     mavenCentral()
     maven { url = "https://maven.fabricmc.net/" }
     maven { url = "https://maven.ladysnake.org/releases" }
-    maven { url = "https://maven.nucleoid.xyz/" }
     maven { url = "https://maven.uuid.gg/releases" }
-    maven { url = "https://mvn.devos.one/releases/" }
     maven { url = "https://maven.jamieswhiteshirt.com/libs-release" }
     maven { url = "https://maven.terraformersmc.com/releases" }
     maven { url = "https://jitpack.io" }
@@ -46,6 +44,20 @@ repositories {
             includeGroup "de.maxhenkel.voicechat"
         }
     }
+
+    // Porting Lib only from its own Maven. Ladysnake's and uuid.gg's answer 502 rather than 404 for a file they
+    // do not have, and Gradle stops at an error instead of trying the next repository (found updating to 2.3.15).
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Devos"
+                url = uri("https://mvn.devos.one/releases/")
+            }
+        }
+        filter {
+            includeGroup "io.github.fabricators_of_create.Porting-Lib"
+        }
+    }
 }
 
 // The speech pack's pieces — see "The speech pack" below.
@@ -64,7 +76,6 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-api:5.2.3"
-    modImplementation "eu.pb4:common-protection-api:1.0.0"
 
     modImplementation "dev.emi:trinkets:3.7.2"
 
@@ -100,9 +111,9 @@ dependencies {
     // remaps and can be the real thing rather than a stub.
     modCompileOnly files("libs/bewitchment-1.20-10.jar")
 
-    // Essential 1.5.2 for Fabric 1.20.1, pinned to its exact Modrinth version.
+    // Essential 1.5.3 for Fabric 1.20.1, pinned to its exact Modrinth version.
     // Development runtime only: it is not bundled into the Cataclysm release jar.
-    essentialDistribution "maven.modrinth:essential:Rjc0Nopo"
+    essentialDistribution "maven.modrinth:essential:EWyXUCJC"
     modLocalRuntime files(configurations.essentialDistribution)
     // The published container nests its loader. Expose that loader explicitly
     // in Loom; Essential then remaps itself to the development mappings.
@@ -115,21 +126,21 @@ dependencies {
     // Loom dev runs need the Porting Lib umbrella mod and Pehkui's nested
     // Kanos Config dependency explicitly on the runtime classpath.
     // KanosConfig-0.4.1.jar is the unmodified nested library from Pehkui 3.8.3.
-    modLocalRuntime files("libs/porting_lib-2.3.9+1.20.1.jar", "libs/KanosConfig-0.4.1.jar")
+    modLocalRuntime files("libs/porting_lib-2.3.15+1.20.1.jar", "libs/KanosConfig-0.4.1.jar")
     // Loom does not automatically put nested local mod libraries on its dev
     // classpath. Reuse the matching modules shipped in the Porting Lib jar;
     // the five compile dependencies below and reach are already provided.
-    modLocalRuntime zipTree("libs/porting_lib-2.3.9+1.20.1.jar").matching {
+    modLocalRuntime zipTree("libs/porting_lib-2.3.15+1.20.1.jar").matching {
         include "META-INF/jars/*.jar"
         exclude "META-INF/jars/porting_lib_core-*", "META-INF/jars/porting_lib_common-*",
                 "META-INF/jars/porting_lib_base-*", "META-INF/jars/porting_lib_registries-*",
                 "META-INF/jars/porting_lib_lazy_registration-*",
-                "META-INF/jars/reach-entity-attributes-*", "META-INF/jars/mixinextras-*"
+                "META-INF/jars/reach-entity-attributes-*"
     }
 
     // Simple Voice Chat's plugin API, for asking at a door out loud. Plain Java with no Minecraft in it, so
     // the real artifact rather than a stub; Voice Chat itself provides it at runtime.
-    compileOnly "de.maxhenkel.voicechat:voicechat-api:2.5.0"
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:2.6.27"
 
     // Vosk, the speech recognizer behind it. Compile-only here: at runtime it comes from the speech pack
     // (see "The speech pack" below), which only the server needs. JNA it takes from Minecraft, which ships

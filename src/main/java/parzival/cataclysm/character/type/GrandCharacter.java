@@ -3,7 +3,6 @@ package parzival.cataclysm.character.type;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import parzival.cataclysm.character.CharacterSpellBookAssigner;
-import parzival.cataclysm.character.build.domain.base.elf.ElfDomain;
 import parzival.cataclysm.character.build.domain.base.human.HumanDomain;
 import parzival.cataclysm.character.build.power.PowerSlots;
 import parzival.cataclysm.character.build.power.godstrength.GodAbility;

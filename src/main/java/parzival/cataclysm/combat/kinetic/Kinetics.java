@@ -171,6 +171,9 @@ public final class Kinetics {
             // A ceiling, always; the ground only for something thrown (a fall is a fall).
             // (Your own client cannot know whether you were thrown: it tells, and the server decides.)
             if (movement.y > 0.0D) lostY = Math.max(0.0D, movement.y - moved.y);
+            // A plummeting flier strikes at the whole speed it fell at, not what was left of the tick's move once
+            // the ground was reached (which could be next to nothing: 2026-12-13, a phantom that never crashed).
+            else if (Sorcery.plummeting(living)) lostY = -movement.y;
             else if (world.isClient() || thrownLately(living)) lostY = Math.max(0.0D, moved.y - movement.y);
         }
         double speed = Math.sqrt(lostX * lostX + lostZ * lostZ + lostY * lostY);
@@ -213,6 +216,8 @@ public final class Kinetics {
                 ? world.getEntity(launch.by()) : null;
         if (by == entity) by = null;
 
+        // A flier a stun knocked out of the air, crashing (known before the stun is shattered, below).
+        boolean crash = Sorcery.plummeting(entity);
         float hurt = (float) Math.min(config.maxDamage, (speed - config.minSpeed) * config.damagePerSpeed);
         Combo.Chain chain = by instanceof ServerPlayerEntity player ? Combo.chainOf(player) : null;
         if (chain != null) hurt *= Combo.multiplier(chain, Combo.most(chain));
@@ -235,6 +240,7 @@ public final class Kinetics {
             if (Combo.link(chain, Sorcery.MOVE_KINETIC_IMPACT, entity)) Combo.told(player, chain, Combo.CHAIN_LINK, Sorcery.MOVE_KINETIC_IMPACT, hurt);
         }
         terrain(world, entity, normal, speed, by);
+        if (crash) Sorcery.crashed(entity, by, speed, normal, at);
         // Filled with power by a bolt: it goes off.
         Telekinesis.impacted(entity);
     }

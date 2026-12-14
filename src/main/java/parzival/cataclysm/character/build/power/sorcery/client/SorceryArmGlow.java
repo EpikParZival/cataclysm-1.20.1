@@ -26,7 +26,9 @@ import parzival.cataclysm.compat.IrisCompat;
 /**
  * The casting arm crackling with power while it holds a bolt or drives a beam, as if it were what feeds
  * them: streams of light running down the sleeve from the shoulder to the hand, in the caster's colour,
- * jumping from column to column every two ticks so it crackles, and brighter as a bolt grows.
+ * jumping from column to column every two ticks so it crackles, and brighter as a bolt grows. Crackling is lightning,
+ * a style's ({@code SorceryVisuals.electric}, 2026-12-12): plainly the streams run on down the same columns and the
+ * glow breathes steadily.
  *
  * <p>Drawn with the charged creeper's energy-swirl layer (additive, scrolling) but our own texture,
  * {@code sorcery_arm_energy.png}: greyscale, so the glow is the power's own colour. The creeper's swirl
@@ -143,28 +145,29 @@ public final class SorceryArmGlow
 
     /** The buffer for the glow this frame: the swirl's own, or under a shader pack the eyes', scrolled by hand. */
     private static VertexConsumer buffer(VertexConsumerProvider consumers, AbstractClientPlayerEntity player, float time) {
-        return swirl(consumers, player.getId(), time);
+        return swirl(consumers, player.getId(), time, SorceryVisuals.electric(player.getId()));
     }
 
     /**
-     * The same glow's buffer for anything, {@code id} to keep its streams' jumps its own: for {@link TelekinesisAura},
-     * what telekinesis holds glowing as the arm holding it does.
+     * The same glow's buffer for anything, {@code id} to keep its streams' jumps its own, its streams jumping columns
+     * only if {@code jumps} (lightning, a style's: {@code SorceryVisuals.electric}): for {@link TelekinesisAura} too,
+     * what telekinesis holds glowing as the arm holding it does (crackling whoever held it until 2026-12-13).
      */
-    static VertexConsumer swirl(VertexConsumerProvider consumers, int id, float time) {
-        if (!IrisCompat.shaderPackInUse()) return consumers.getBuffer(layer(id, time));
-        return new Shifted(consumers.getBuffer(RenderLayer.getEyes(SWIRL)), jumpOf(id, time), scrollOf(time));
+    static VertexConsumer swirl(VertexConsumerProvider consumers, int id, float time, boolean jumps) {
+        if (!IrisCompat.shaderPackInUse()) return consumers.getBuffer(layer(id, time, jumps));
+        return new Shifted(consumers.getBuffer(RenderLayer.getEyes(SWIRL)), jumpOf(id, time, jumps), scrollOf(time));
     }
 
     /**
      * The streams running down the arm (the offset going back makes the pattern go forward, to the hand,
      * the length of an arm in about five ticks), and jumping sideways to other columns every two ticks.
      */
-    private static RenderLayer layer(int id, float time) {
-        return RenderLayer.getEnergySwirl(SWIRL, jumpOf(id, time), scrollOf(time));
+    private static RenderLayer layer(int id, float time, boolean jumps) {
+        return RenderLayer.getEnergySwirl(SWIRL, jumpOf(id, time, jumps), scrollOf(time));
     }
 
-    private static float jumpOf(int id, float time) {
-        return SorceryVisuals.noise(id, (int) (time / 2.0F)) % 1.0F;
+    private static float jumpOf(int id, float time, boolean jumps) {
+        return SorceryVisuals.noise(id, jumps ? (int) (time / 2.0F) : 0) % 1.0F;
     }
 
     private static float scrollOf(float time) {
@@ -234,8 +237,9 @@ public final class SorceryArmGlow
         }
     }
 
-    /** A little unsteady, as crackling light is. */
+    /** A little unsteady, as crackling light is; calm, breathing steadily. */
     private static float flicker(AbstractClientPlayerEntity player, float time, int arm) {
+        if (!SorceryVisuals.electric(player.getId())) return 0.9F + 0.1F * MathHelper.sin(time * 0.3F + player.getId() + arm);
         return 0.75F + 0.25F * SorceryVisuals.noise(player.getId() * 3 + arm, (int) time);
     }
 

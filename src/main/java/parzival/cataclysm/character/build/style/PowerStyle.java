@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * or combines the domain style with the character style, so we can have variation per character").
  *
  * <p>A style says nothing about any one power. It is a few general traits ({@link Formation}, {@link #sigils},
- * {@link #voiced}, {@link #transformation}), and every power reads them and draws them its own way: a style with
+ * {@link #lightning}, {@link #voiced}, {@link #transformation}), and every power reads them and draws them its own way: a style with
  * {@link Formation#PIXELS} forms Sorcery's bubble pixel by pixel, and a power made tomorrow that forms anything forms it
  * pixel by pixel in that style too, with no change to the domain. A domain gives its style in
  * its own class ({@code Domain.style}), a character in their build in their character class
@@ -29,8 +30,21 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PowerStyle {
 
-    /** Everybody's who has no style: things sweep into being, no sigils, every sound as it is, changes the default look. */
+    /**
+     * Everybody's who has no style: things sweep into being, no sigils, no lightning (nor its sounds), every other sound
+     * as it is, changes the default look.
+     */
     public static final PowerStyle PLAIN = builder().build();
+
+    /**
+     * Lightning's sounds, and what is played for each without lightning (2026-12-13: "yes remove the sounds too"): its
+     * crack a magic shot's hit, its thunder a magic blast, a trident's thunder its riptide's rush. Whatever plays them
+     * plays these instead, with the same loudness and pitch.
+     */
+    private static final Map<SoundEvent, SoundEvent> CALM = Map.of(
+            SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundEvents.ENTITY_SHULKER_BULLET_HIT,
+            SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundEvents.ENTITY_DRAGON_FIREBALL_EXPLODE,
+            SoundEvents.ITEM_TRIDENT_THUNDER, SoundEvents.ITEM_TRIDENT_RIPTIDE_3);
 
     /** The look of every change of body whose style names none: {@code morph_sway.json}'s look of this name. */
     public static final String DEFAULT_TRANSFORMATION = "default";
@@ -61,16 +75,20 @@ public final class PowerStyle {
     /** Null: unset. */
     @Nullable
     private final Boolean sigils;
+    /** Null: unset. */
+    @Nullable
+    private final Boolean lightning;
     /** Only the sounds it changes; empty is none changed. */
     private final Map<SoundEvent, Optional<SoundEvent>> voices;
     /** Null: unset. */
     @Nullable
     private final String transformation;
 
-    private PowerStyle(@Nullable Formation formation, @Nullable Boolean sigils, Map<SoundEvent, Optional<SoundEvent>> voices,
-                       @Nullable String transformation) {
+    private PowerStyle(@Nullable Formation formation, @Nullable Boolean sigils, @Nullable Boolean lightning,
+                       Map<SoundEvent, Optional<SoundEvent>> voices, @Nullable String transformation) {
         this.formation = formation;
         this.sigils = sigils;
+        this.lightning = lightning;
         this.voices = Map.copyOf(voices);
         this.transformation = transformation;
     }
@@ -93,6 +111,17 @@ public final class PowerStyle {
     }
 
     /**
+     * Whether its powers crackle with lightning: arcs off a casting arm and a clash's light, forks crawling over whoever
+     * they hold, jagged bolts, a beam zig-zagging and its thread thrown into a new shape every moment; not plainly
+     * (2026-12-12: "try to remove as much of the lighting or electricity effects on the default sorcery effects, i feel
+     * as if they dont entirely fit"). Without it the same things are drawn calm: smooth, steady, or not at all; and
+     * lightning's own sounds, its crack and its thunder, are played as something else ({@link #voiced}, 2026-12-13).
+     */
+    public boolean lightning() {
+        return lightning != null && lightning;
+    }
+
+    /**
      * How a body changing into another is drawn, its own or one its powers cause: the name of a whole look, tuned in
      * {@code morph_sway.json} ({@code MorphSwayConfig}); {@value #DEFAULT_TRANSFORMATION} plainly. A look of its own and
      * not worked out from the other traits, since one domain's change may be nothing like another's (2026-12-08: "like
@@ -103,11 +132,21 @@ public final class PowerStyle {
         return transformation != null ? transformation : DEFAULT_TRANSFORMATION;
     }
 
-    /** What its powers play for {@code sound}: the same, unless the style gives another; null for nothing. */
+    /**
+     * What its powers play for {@code sound}: the same, unless the style gives another; null for nothing. Without
+     * {@link #lightning}, lightning's own sounds are played as something else ({@link #calm}), unless the style gives
+     * them a voice of its own.
+     */
     @Nullable
     public SoundEvent voiced(SoundEvent sound) {
         Optional<SoundEvent> instead = voices.get(sound);
-        return instead == null ? sound : instead.orElse(null);
+        if (instead != null) return instead.orElse(null);
+        return lightning() ? sound : calm(sound);
+    }
+
+    /** What is played for {@code sound} without lightning: something else for lightning's own sounds, any other as it is. */
+    public static SoundEvent calm(SoundEvent sound) {
+        return CALM.getOrDefault(sound, sound);
     }
 
     /**
@@ -117,8 +156,8 @@ public final class PowerStyle {
     public PowerStyle over(PowerStyle under) {
         Map<SoundEvent, Optional<SoundEvent>> both = new HashMap<>(under.voices);
         both.putAll(voices);
-        return new PowerStyle(formation != null ? formation : under.formation, sigils != null ? sigils : under.sigils, both,
-                transformation != null ? transformation : under.transformation);
+        return new PowerStyle(formation != null ? formation : under.formation, sigils != null ? sigils : under.sigils,
+                lightning != null ? lightning : under.lightning, both, transformation != null ? transformation : under.transformation);
     }
 
     public static final class Builder {
@@ -127,6 +166,8 @@ public final class PowerStyle {
         private Formation formation;
         @Nullable
         private Boolean sigils;
+        @Nullable
+        private Boolean lightning;
         private final Map<SoundEvent, Optional<SoundEvent>> voices = new HashMap<>();
         @Nullable
         private String transformation;
@@ -144,6 +185,11 @@ public final class PowerStyle {
             return this;
         }
 
+        public Builder lightning(boolean lightning) {
+            this.lightning = lightning;
+            return this;
+        }
+
         /** {@code instead} wherever one of its powers would play {@code sound}; null for nothing. */
         public Builder voice(SoundEvent sound, @Nullable SoundEvent instead) {
             voices.put(Objects.requireNonNull(sound, "sound"), Optional.ofNullable(instead));
@@ -157,7 +203,7 @@ public final class PowerStyle {
         }
 
         public PowerStyle build() {
-            return new PowerStyle(formation, sigils, voices, transformation);
+            return new PowerStyle(formation, sigils, lightning, voices, transformation);
         }
     }
 }

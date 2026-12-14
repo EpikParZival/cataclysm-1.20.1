@@ -17,7 +17,8 @@ import net.minecraft.util.math.MathHelper;
  * also have a similar glow... it's not really the object itself, but the aura of the entity you're picking up"): its
  * own model drawn over again a little bigger than it, round its middle, in {@code SorceryArmGlow}'s streams of light,
  * in its holder's colour, breathing slowly; as strongly as {@link TelekinesisVisuals.Aura} says, so it flares as it is
- * taken hold of and dies away once let go. A feature of every living thing's renderer; the fog round it is
+ * taken hold of and dies away once let go. Its streams run on down the same columns, calm, unless its holder's style has
+ * lightning (2026-12-13: "teleknisis still has some lighting too"), when they jump about and crackle. A feature of every living thing's renderer; the fog round it is
  * {@link TelekinesisVisuals}'.
  *
  * <p>Lit by itself, so it shows in the dark. Under a shader pack it is drawn on the eyes layer, as the arm's is.</p>
@@ -56,7 +57,8 @@ public final class TelekinesisAura<T extends LivingEntity, M extends EntityModel
         matrices.translate(0.0F, middle, 0.0F);
         matrices.scale(GROW, GROW, GROW);
         matrices.translate(0.0F, -middle, 0.0F);
-        getContextModel().render(matrices, SorceryArmGlow.swirl(consumers, entity.getId(), time), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+        getContextModel().render(matrices, SorceryArmGlow.swirl(consumers, entity.getId(), time, aura.electric()),
+                LightmapTextureManager.MAX_LIGHT_COORDINATE,
                 OverlayTexture.DEFAULT_UV, rgb[0] * power, rgb[1] * power, rgb[2] * power, 1.0F);
         matrices.pop();
     }

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -31,9 +32,15 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.ai.RangedAttackMob;
+import net.minecraft.entity.ai.control.FlightMoveControl;
+import net.minecraft.entity.ai.pathing.BirdNavigation;
+import net.minecraft.entity.boss.dragon.EnderDragonEntity;
+import net.minecraft.entity.mob.BlazeEntity;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.FlyingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.passive.BatEntity;
 import net.minecraft.entity.player.HungerManager;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ExplosiveProjectileEntity;
@@ -59,6 +66,7 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import parzival.cataclysm.Cataclysm;
 import parzival.cataclysm.character.CharacterSelectionManager;
+import parzival.cataclysm.character.build.style.PowerStyle;
 import parzival.cataclysm.character.build.style.PowerStyles;
 import parzival.cataclysm.character.build.power.CharacterPower;
 import parzival.cataclysm.character.build.power.PowerSlots;
@@ -79,13 +87,15 @@ import parzival.cataclysm.combat.Combo;
  *       is held, up to full, and let go of it stays the size it got to; the wheel sets its size a step a notch,
  *       up or down (2026-10-21: either, to choose)</td></tr>
  *   <tr><td>Z</td><td>a stun blast: no charge, a longer wait between them, bowing as a bolt does; what it
- *       hits is paralysed, sliding on as if on ice, its limbs locked. Only that, since 2026-12-06: stun
- *       blasts no longer make or join a clash ({@code stunBlastsClash})</td></tr>
+ *       hits is paralysed, held still where it was struck, in the air too (no falling: launched, then stunned,
+ *       it hangs there for the next blow), its limbs locked. Only that, since 2026-12-06: stun blasts no longer
+ *       make or join a clash ({@code stunBlastsClash}). With the beam within reach, thrown when Z comes up, since
+ *       Z held on is the beam</td></tr>
  *   <tr><td>Z holding a bolt, let go of at once</td><td>both thrown together: a firework, on mirrored
  *       bows meeting where it was aimed and going off there, hurting everything round it, bigger for a
  *       bigger bolt ({@link #firework})</td></tr>
- *   <tr><td>X and Z held together</td><td>the beam (2026-12-06): the bolt in the hand charges into it, the
- *       caster rooted, and it comes out once full; with a long chain going, at once. It takes
+ *   <tr><td>Z held (or X and Z held together)</td><td>the beam (2026-12-06; Z alone since 2026-12-12): a bolt in
+ *       the hand charges into it, the caster rooted, and it comes out once full; with a long chain going, at once. It takes
  *       {@code beamLevels} levels to start and drains them while it is out, down to nothing; once out, the
  *       keys can be let go of, and Z puts it out. It needs someone living to strike, and stays locked on them
  *       wherever the caster looks; whoever it is on is pinned where they stand (no walking, no jumping, no
@@ -302,6 +312,18 @@ public final class Sorcery implements CharacterPower {
      * on a block or in the air, {@code at}, from {@code from} where the beams had met. The entity is the winner.
      */
     public static final byte EVENT_BEAM_STRUCK = 37;
+    /**
+     * A flier stunned (2026-12-13): knocked out of the air, it plummets for as long as the stun lasts, tumbling, the wind
+     * roaring past it. {@code power} is how many ticks the stun lasts, {@code from} the way the stun blast flew,
+     * {@code other} who stunned it; the entity is the one falling. Told again if it is stunned again on the way down.
+     */
+    public static final byte EVENT_PLUMMET = 38;
+    /**
+     * A plummeting flier crashing into the ground or a wall (2026-12-13: "it needs to feel and look dramatic for both
+     * parties when a flyer crashes into the ground"): {@code at} where it struck, {@code from} the face it struck,
+     * {@code power} how fast (blocks a tick), {@code other} who stunned it.
+     */
+    public static final byte EVENT_CRASH = 39;
 
     /** The chain's moves, for what each one does, the HUD's name for it and whether the next is a different one. */
     public static final byte MOVE_BOLT = 0;
@@ -418,9 +440,10 @@ public final class Sorcery implements CharacterPower {
     private static final Palette DEFAULT_PALETTE = SorceryTheme.DEFAULT.palette();
 
     /**
-     * How slippery the ground is under something, given what it would be: ice while paralysed; and, on the
-     * client, for your own player thrown about by a clash ({@code SorceryClient} sets {@link #clientSlip}).
-     * Read by {@code LivingEntitySorceryMixin} wherever {@code travel} runs.
+     * How slippery the ground is under something, given what it would be: on the client, for your own player thrown
+     * about by a clash ({@code SorceryClient} sets {@link #clientSlip}). Read by {@code LivingEntitySorceryMixin}
+     * wherever {@code travel} runs. (Paralysed, it was ice until 2026-12-12, when they were held still instead
+     * ({@link #heldStill}); the riposte's stun is ice again since 2026-12-13, {@link #STUN_SLIDE}.)
      */
     public interface Slip {
         float of(LivingEntity entity, float normal);
@@ -429,8 +452,91 @@ public final class Sorcery implements CharacterPower {
     public static Slip clientSlip = (entity, normal) -> normal;
 
     public static float slipperiness(LivingEntity entity, float normal) {
-        if (stunned(entity)) return 0.98F;
+        // Paralysed by the riposte: on ice, sliding away (2026-12-13: "make it the combo pus hback, so they slide a long way").
+        if (stunMode(entity) == STUN_SLIDE) return 0.98F;
         return clientSlip.of(entity, normal);
+    }
+
+    /**
+     * How much of whatever is carrying someone paralysed they keep each tick: what was moving them dies away within a
+     * few ticks (a shove of a block a tick carries them a block and two-thirds in all).
+     */
+    private static final double STUN_DRAG = 0.4D;
+
+    /**
+     * Paralysed, held still where the stun caught them (2026-12-12: "the stunning of an entity doesnt remove falling,
+     * like it shoudl lock them in place, even the camera, so u can do like air combos. cause shift hitting somthing
+     * launches it in the air, throw a stun blast, and then a energy blast"): nothing pulls them down, and whatever was
+     * moving them (a launcher's lift, a blow's shove) dies away within a few ticks, so something launched and then
+     * stunned hangs in the air for the next blow, and falls once it is over. Their own moving, walking, jumping and the
+     * view, was taken already. In place of {@code travel}, from {@code LivingEntitySorceryMixin}, wherever the body is
+     * moved: on the server for mobs, on a player's own client for them. True if it was.
+     *
+     * <p>Not the riposte's stun, which slides them away on ice ({@link #STUN_SLIDE}: {@code travel} as ever, on ice);
+     * and caught flying, they plummet instead ({@link #plummet}), and are held still once down.</p>
+     */
+    public static boolean heldStill(LivingEntity entity) {
+        if (!entity.isLogicalSideForUpdatingMovement()) return false;
+        int mode = stunMode(entity);
+        if (mode < 0 || mode == STUN_SLIDE) return false;
+        if (mode == STUN_PLUMMET && !entity.isOnGround() && !entity.isTouchingWater() && !entity.isInLava()) {
+            plummet(entity);
+            return true;
+        }
+        entity.move(MovementType.SELF, entity.getVelocity());
+        entity.setVelocity(entity.getVelocity().multiply(STUN_DRAG));
+        return true;
+    }
+
+    /** How fast a plummeting body was last sent down, and in which tick of its world: on the side that moves it. */
+    private record Falling(double speed, long at) {
+    }
+
+    private static final Map<LivingEntity, Falling> FALLING = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Caught flying by a stun (2026-12-13: "instead that the flying mobs get stuck in the air, make them when theyere
+     * stunned plummet towards the ground in the time that their stunned, also do thsi for players flying with an
+     * elytra"): pulled down harder than anything falls, faster each tick up to {@code plummetMaxSpeed}, carried on
+     * across by what it was flying with, a little less each tick. Nothing it does itself holds it up (a blaze's hover, a
+     * wither's): it falls at least as fast as it was last sent. The ground struck hard enough is a crash ({@code
+     * Kinetics}, as if the stunner had thrown it there: {@link #plummets}); no fall of its own hurts on top.
+     */
+    private static void plummet(LivingEntity entity) {
+        Config config = config();
+        Vec3d velocity = entity.getVelocity();
+        long tick = entity.getWorld().getTime();
+        Falling last = FALLING.get(entity);
+        double down = last != null && tick - last.at() <= 1L ? Math.min(velocity.y, last.speed()) : velocity.y;
+        down = Math.max(down - config.plummetGravity, -config.plummetMaxSpeed);
+        entity.setVelocity(velocity.x * config.plummetGlide, down, velocity.z * config.plummetGlide);
+        entity.move(MovementType.SELF, entity.getVelocity());
+        FALLING.put(entity, new Falling(entity.getVelocity().y, tick));
+        entity.fallDistance = 0.0F;
+    }
+
+    /** How {@code entity} is stunned ({@link #STUN_HOLD}, {@link #STUN_SLIDE}, {@link #STUN_PLUMMET}); -1 not at all. */
+    private static int stunMode(LivingEntity entity) {
+        StatusEffectInstance stun = entity.getStatusEffect(SorceryEffects.STUNNED);
+        return stun == null ? -1 : stun.getAmplifier();
+    }
+
+    /**
+     * Whether {@code entity} was caught flying by its stun, and is plummeting, or held where it came down: as the side
+     * asking knows (the server; a player's own client). From {@code LivingEntitySorceryMixin} (a mob does not think
+     * meanwhile, so nothing it does holds it up) and {@code Kinetics} (striking something is a crash).
+     */
+    public static boolean plummeting(LivingEntity entity) {
+        return stunMode(entity) == STUN_PLUMMET;
+    }
+
+    /**
+     * Whether a fall should not hurt {@code entity}: it is plummeting, or was a moment ago ({@link #PLUMMETS}). The
+     * crash hurts it instead. From {@code LivingEntitySorceryMixin}, at {@code handleFallDamage}.
+     */
+    public static boolean spareFall(LivingEntity entity) {
+        if (plummeting(entity)) return true;
+        return !entity.getWorld().isClient() && PLUMMETS.containsKey(entity.getUuid());
     }
 
     /** One caster's state, server side. Players, and the sparring echoes. */
@@ -492,6 +598,14 @@ public final class Sorcery implements CharacterPower {
          */
         boolean zDown;
         boolean zFresh = true;
+        /**
+         * Z down alone with the beam within reach (2026-12-12: "for the beam attack, make it that u only have to hold Z
+         * instead of X and Z"), and since when: a tap is a stun blast when Z comes up, held on past {@code beamTapTicks}
+         * the beam's charge ({@link #beamFromZ}). And whether the charge going is one Z began alone, which X has no say in.
+         */
+        boolean zPending;
+        int zSince;
+        boolean beamByZ;
         /**
          * The beam's keys (2026-12-06): Z came down while a bolt was held, a firework if one of them comes up at
          * once; when X and Z were first both down (-1 for not); and charging the beam, since when.
@@ -667,6 +781,23 @@ public final class Sorcery implements CharacterPower {
     }
 
     /** Who paralysed {@code victim}, while they are: whose the crack is if a wall shatters them. */
+    /** A flier knocked out of the air: by whom (null: nobody's power), and the last tick it was falling. */
+    private static final class Plummet {
+        final LivingEntity victim;
+        @Nullable
+        LivingEntity by;
+        int falling;
+
+        Plummet(LivingEntity victim, @Nullable LivingEntity by, int falling) {
+            this.victim = victim;
+            this.by = by;
+            this.falling = falling;
+        }
+    }
+
+    /** How long after it stopped falling a fall does not hurt what plummeted ({@link #spareFall}). */
+    private static final int PLUMMET_GRACE_TICKS = 10;
+
     private record Stunner(LivingEntity victim, LivingEntity by) {
     }
 
@@ -707,6 +838,8 @@ public final class Sorcery implements CharacterPower {
     static final List<Clash> CLASHES = new ArrayList<>();
     private static final Map<UUID, Stun> STUNS = new HashMap<>();
     private static final Map<UUID, Stunner> STUNNED_BY = new HashMap<>();
+    /** Fliers a stun knocked out of the air, by their id, while they fall and for a moment after. */
+    private static final Map<UUID, Plummet> PLUMMETS = new HashMap<>();
     private static final Map<UUID, Hold> HOLDS = new HashMap<>();
     /** Guests of a bubble, by their id: whose bubble keeps them. */
     private static final Map<UUID, UUID> GUEST_OF = new HashMap<>();
@@ -741,6 +874,7 @@ public final class Sorcery implements CharacterPower {
             DuskWardClash.clear();
             STUNS.clear();
             STUNNED_BY.clear();
+            PLUMMETS.clear();
             HOLDS.clear();
             GUEST_OF.clear();
             SHELL_STRIKES.clear();
@@ -853,6 +987,12 @@ public final class Sorcery implements CharacterPower {
         caster.throwQueued = false;
         // Z already down (a stun blast just thrown with it): X and Z together, towards the beam.
         if (caster.zDown) caster.bothSince = now;
+        // Z down and not yet a tap or the beam: with the bolt now, as if Z had come with it (a firework if either comes
+        // up at once, the beam if both are held on).
+        if (caster.zPending) {
+            caster.zPending = false;
+            caster.pendingFirework = config().fireworks;
+        }
         play(player, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.35F, 1.9F);
     }
 
@@ -863,9 +1003,10 @@ public final class Sorcery implements CharacterPower {
         // A tap too quick for its press to be seen: pressed and let go at once.
         if (!caster.pressSeen) onPrimaryDown(player);
         caster.pressSeen = false;
-        // Let go while charging the beam: it breaks. Let go at once after Z came with the bolt: the firework.
+        // Let go while charging the beam: it breaks (not a charge Z began alone: X has no say in that). Let go at once
+        // after Z came with the bolt: the firework.
         if (caster.beamCharging) {
-            breakCharge(player, caster);
+            if (!caster.beamByZ) breakCharge(player, caster);
             return;
         }
         if (caster.pendingFirework && caster.holding && fireworkNow(player, caster, config())) return;
@@ -1040,9 +1181,9 @@ public final class Sorcery implements CharacterPower {
     }
 
     /**
-     * Z: a stun blast. In a clash, Z (pressed again, not held on from the blast that started it) breaks it
-     * off; owed a parry's answer, a stun blast punched into them; inside the bubble, held, it pours power
-     * into it.
+     * Z: a stun blast; held on, the beam (2026-12-12). In a clash, Z (pressed again, not held on from the blast that
+     * started it) breaks it off; owed a parry's answer, a stun blast punched into them; inside the bubble, held, it
+     * pours power into it.
      */
     @Override
     public void onSecondary(ServerPlayerEntity player) {
@@ -1074,6 +1215,19 @@ public final class Sorcery implements CharacterPower {
             caster.bothSince = now;
             return;
         }
+        if (busy(player, caster)) return;
+        // Able to bring the beam out, Z held on is the beam (2026-12-12): whether this is a tap, the stun blast, waits for
+        // Z to come up or to be held past beamTapTicks. Not able to, the stun blast goes on the press, as ever.
+        if (mightBeam(player, caster, config)) {
+            caster.zPending = true;
+            caster.zSince = now;
+            return;
+        }
+        stunOnZ(player, caster, config);
+    }
+
+    /** Z for a stun blast: thrown and paid for, if nothing else is going and it is ready; a moment after a bolt, a firework. */
+    private static void stunOnZ(ServerPlayerEntity player, Caster caster, Config config) {
         if (busy(player, caster) || now < caster.stunReadyAt) return;
         if (!canPay(player, caster)) return;
         EnergyBoltEntity stun = stunBlast(player, caster, config);
@@ -1144,7 +1298,12 @@ public final class Sorcery implements CharacterPower {
             breakCharge(player, caster);
         } else if (caster.pendingFirework && caster.holding) {
             fireworkNow(player, caster, config());
+        } else if (caster.zPending) {
+            // Let go of before beamTapTicks: a tap, and the stun blast.
+            caster.zPending = false;
+            stunOnZ(player, caster, config());
         }
+        caster.zPending = false;
         caster.pendingFirework = false;
         caster.bothSince = -1;
         caster.zHeld = false;
@@ -1260,6 +1419,7 @@ public final class Sorcery implements CharacterPower {
                 if (caster.beamCharging) breakCharge(player, caster);
                 if (caster.holding) fizzle(player);
                 caster.holding = false;
+                caster.zPending = false;
                 caster.throwQueued = false;
                 caster.charge = 0.0F;
                 caster.chargeTarget = 0.0F;
@@ -1336,6 +1496,7 @@ public final class Sorcery implements CharacterPower {
         IllusionerCounterClash.tick();
 
         stuns();
+        plummets();
         holds(config);
         lashes(config);
         finales();
@@ -1711,10 +1872,10 @@ public final class Sorcery implements CharacterPower {
     // -------------------------------------------------------------------------
 
     /**
-     * X and Z held together. Past {@code beamTapTicks} of both down, the bolt in the hand becomes the beam's charge;
-     * with a chain of {@code beamChainLinks} or more going, the beam comes out at once instead (the chain's
-     * finisher). Charging, the bolt swells in the hand and the caster is all but rooted; full, the beam comes out,
-     * and the keys may be let go of.
+     * Z held on alone, or X and Z held together. Past {@code beamTapTicks} down, the bolt in the hand (with Z alone, one
+     * that comes up for it: {@link #beamFromZ}) becomes the beam's charge; with a chain of {@code beamChainLinks} or more
+     * going, the beam comes out at once instead (the chain's finisher). Charging, the bolt swells in the hand and the
+     * caster is all but rooted; full, the beam comes out, and the keys may be let go of.
      */
     private static void beamKeys(ServerPlayerEntity player, Caster caster, Config config) {
         if (caster.beamCharging) {
@@ -1737,6 +1898,15 @@ public final class Sorcery implements CharacterPower {
             if (ticks >= config.beamChargeTicks) fireBeam(player, caster, config);
             return;
         }
+        if (caster.zPending) {
+            if (!caster.zDown) {
+                caster.zPending = false;
+            } else if (now - caster.zSince >= config.beamTapTicks) {
+                caster.zPending = false;
+                beamFromZ(player, caster, config);
+            }
+            return;
+        }
         if (!caster.holding || !caster.zDown || caster.bothSince < 0 || now - caster.bothSince < config.beamTapTicks) return;
         caster.pendingFirework = false;
         caster.bothSince = -1;
@@ -1751,6 +1921,48 @@ public final class Sorcery implements CharacterPower {
             fireBeam(player, caster, config);
             return;
         }
+        startCharge(player, caster, config);
+    }
+
+    /**
+     * Z held on alone past {@code beamTapTicks} (2026-12-12): the beam's charge, a bolt coming up in the hand to swell
+     * into it as one held with X does, and the same from there (Z let go of, it breaks). With nobody along the look to
+     * strike, a word on the action bar, and the stun blast it would have been.
+     */
+    private static void beamFromZ(ServerPlayerEntity player, Caster caster, Config config) {
+        if (busy(player, caster)) return;
+        if (!mightBeam(player, caster, config)) {
+            stunOnZ(player, caster, config);
+            return;
+        }
+        LivingEntity aim = beamTarget(player, config);
+        if (aim == null) {
+            player.sendMessage(Text.literal("The beam needs someone to strike"), true);
+            stunOnZ(player, caster, config);
+            return;
+        }
+        if (!canPay(player, caster)) return;
+        caster.holding = true;
+        caster.charge = 0.0F;
+        caster.chargeTarget = 0.0F;
+        caster.throwQueued = false;
+        caster.beamByZ = true;
+        caster.beamAim = aim;
+        if (beamOn(aim, player) || (chained(caster) && caster.chain >= config.beamChainLinks)) {
+            fireBeam(player, caster, config);
+            return;
+        }
+        startCharge(player, caster, config);
+    }
+
+    /** Whether {@code player} could bring the beam out now, asked quietly: {@link #mayBeam} without the fizzle or the word. */
+    private static boolean mightBeam(ServerPlayerEntity player, Caster caster, Config config) {
+        return !stunned(player) && !burntOut(caster) && !caster.smashing
+                && (player.isCreative() || player.experienceLevel >= config.beamLevels);
+    }
+
+    /** The beam's charge begins, on {@code caster.beamAim}: the caster all but rooted, following a charge at them. */
+    private static void startCharge(ServerPlayerEntity player, Caster caster, Config config) {
         caster.beamCharging = true;
         caster.beamChargeStart = now;
         caster.beamOwnStart = now;
@@ -1806,6 +2018,7 @@ public final class Sorcery implements CharacterPower {
     /** The charge full, or the chain's finisher: the bolt in the hand is gone, and the beam comes out. */
     private static void fireBeam(ServerPlayerEntity player, Caster caster, Config config) {
         caster.beamCharging = false;
+        caster.beamByZ = false;
         caster.beamFollowing = null;
         caster.holding = false;
         caster.throwQueued = false;
@@ -1879,6 +2092,7 @@ public final class Sorcery implements CharacterPower {
     private static void breakCharge(ServerPlayerEntity player, Caster caster) {
         if (!caster.beamCharging) return;
         caster.beamCharging = false;
+        caster.beamByZ = false;
         caster.beamFollowing = null;
         caster.holding = false;
         caster.throwQueued = false;
@@ -2861,8 +3075,18 @@ public final class Sorcery implements CharacterPower {
     // -------------------------------------------------------------------------
 
     /**
-     * Paralysed by a stun blast: for {@code stunTicks}, no walking, jumping or looking, sliding on as if
-     * on ice, frozen as it was struck, limbs and all (the limbs are each client's).
+     * How a stun holds whoever it paralyses, its effect's amplifier (so a player's own client, which moves them, knows
+     * too): held still where it caught them ({@link #heldStill}); sliding away over ice, the riposte's (2026-12-13); or,
+     * caught flying, plummeting to the ground ({@link #plummet}).
+     */
+    public static final int STUN_HOLD = 0;
+    public static final int STUN_SLIDE = 1;
+    public static final int STUN_PLUMMET = 2;
+
+    /**
+     * Paralysed by a stun blast: for {@code stunTicks}, no walking, jumping or looking, held still where it was
+     * struck, in the air too ({@link #heldStill}), frozen as it was struck, limbs and all (the limbs are each client's).
+     * Caught flying, it plummets instead ({@link #flier}, 2026-12-13).
      */
     static void stun(LivingEntity target, @Nullable Entity by, Vec3d direction) {
         stun(target, by, direction, config().stunTicks);
@@ -2870,7 +3094,24 @@ public final class Sorcery implements CharacterPower {
 
     /** As {@link #stun(LivingEntity, Entity, Vec3d)}, for {@code ticks}: a spun stun blast holds them longer. */
     static void stun(LivingEntity target, @Nullable Entity by, Vec3d direction, int ticks) {
-        target.addStatusEffect(new StatusEffectInstance(SorceryEffects.STUNNED, ticks, 0, false, false, true));
+        stun(target, by, direction, ticks, STUN_HOLD);
+    }
+
+    /**
+     * As {@link #stun(LivingEntity, Entity, Vec3d, int)}, held {@code how} ({@link #STUN_HOLD}, {@link #STUN_SLIDE}).
+     * Caught flying, or still plummeting from a stun before, it plummets whatever was asked. A stun on a stun lasts as
+     * long as the longer of the two.
+     */
+    static void stun(LivingEntity target, @Nullable Entity by, Vec3d direction, int ticks, int how) {
+        StatusEffectInstance had = target.getStatusEffect(SorceryEffects.STUNNED);
+        boolean stillFalling = had != null && had.getAmplifier() == STUN_PLUMMET && !target.isOnGround();
+        boolean plummets = stillFalling || flier(target);
+        int lasts = had != null ? Math.max(ticks, had.getDuration()) : ticks;
+        if (plummets) grounded(target);
+        // Set outright, not added: added, a stun of another kind than the one it has would wait behind it.
+        target.setStatusEffect(new StatusEffectInstance(SorceryEffects.STUNNED, lasts, plummets ? STUN_PLUMMET : how,
+                false, false, true), by);
+        ticks = lasts;
         if (!(target instanceof ServerPlayerEntity)) {
             STUNS.put(target.getUuid(), new Stun(target, target.getYaw(), target.getPitch(), target.getHeadYaw(), target.getBodyYaw()));
         }
@@ -2888,6 +3129,90 @@ public final class Sorcery implements CharacterPower {
         sound(stunner, world, at, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0F, 1.3F);
         sound(stunner, world, at, SoundEvents.BLOCK_GLASS_BREAK, 0.7F, 1.7F);
         sound(stunner, world, at, SoundEvents.ENTITY_GUARDIAN_ATTACK, 0.4F, 2.0F);
+        if (plummets) {
+            Plummet plummet = PLUMMETS.get(target.getUuid());
+            if (plummet == null) {
+                PLUMMETS.put(target.getUuid(), new Plummet(target, stunner, now));
+                // Knocked out of the air: the rush of it.
+                sound(stunner, world, at, SoundEvents.ENTITY_PHANTOM_SWOOP, 1.6F, 0.6F);
+                sound(stunner, world, at, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.2F, 1.4F);
+            } else {
+                plummet.by = stunner;
+                plummet.falling = now;
+            }
+            event(target, EVENT_PLUMMET, target.getBoundingBox().getCenter(), direction, by != null ? by.getId() : -1, ticks,
+                    palette.primary(), palette.secondary());
+        }
+    }
+
+    /**
+     * Whether {@code entity} is flying as a stun catches it, and so plummets: a player gliding on an elytra or flying,
+     * and a mob that flies (ghasts, phantoms, bats, bees, parrots, allays, blazes, the wither, anything that steers
+     * itself through the air like them), off the ground. Not something launched up into the air (it is held there for
+     * the next blow), nor a vex, which goes through walls, nor the dragon, which moves itself.
+     */
+    private static boolean flier(LivingEntity entity) {
+        if (entity.isOnGround() || entity.isTouchingWater() || entity.isInLava() || entity.hasVehicle() || entity.noClip) {
+            return false;
+        }
+        if (entity instanceof PlayerEntity player) return player.isFallFlying() || player.getAbilities().flying;
+        if (entity instanceof EnderDragonEntity) return false;
+        if (entity instanceof FlyingEntity || entity instanceof BatEntity || entity instanceof BlazeEntity) return true;
+        return entity instanceof MobEntity mob
+                && (mob.getMoveControl() instanceof FlightMoveControl || mob.getNavigation() instanceof BirdNavigation);
+    }
+
+    /** Knocked out of the air: an elytra folded, a player's flying stopped. Pressing jump once the stun is over opens it again. */
+    private static void grounded(LivingEntity target) {
+        if (!(target instanceof ServerPlayerEntity player)) return;
+        if (player.isFallFlying()) player.stopFallFlying();
+        if (player.getAbilities().flying) {
+            player.getAbilities().flying = false;
+            player.sendAbilitiesUpdate();
+        }
+    }
+
+    /**
+     * Fliers falling: thrown at the ground by whoever stunned them, as far as {@code Kinetics} is concerned, so the
+     * ground hurts as a wall does, dents, and links their chain ({@link #crashed}); the fall itself counted as nothing.
+     * Forgotten a moment after they stop falling.
+     */
+    private static void plummets() {
+        for (Iterator<Plummet> it = PLUMMETS.values().iterator(); it.hasNext(); ) {
+            Plummet plummet = it.next();
+            LivingEntity victim = plummet.victim;
+            if (victim.isRemoved() || !victim.isAlive()) {
+                it.remove();
+                continue;
+            }
+            if (plummeting(victim) && !victim.isOnGround()) {
+                plummet.falling = now;
+                parzival.cataclysm.combat.kinetic.Kinetics.launched(victim, plummet.by, true);
+                victim.fallDistance = 0.0F;
+            } else if (now - plummet.falling > PLUMMET_GRACE_TICKS) {
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * A plummeting flier struck the ground or a wall at {@code speed}, at {@code at}, on a face looking along {@code
+     * normal} ({@code Kinetics} has hurt it, shattered its stun and dented what it struck): the crash, seen and heard
+     * by everyone near, and felt by the one who fell and whoever stunned them most of all.
+     */
+    public static void crashed(LivingEntity victim, @Nullable Entity by, double speed, Vec3d normal, Vec3d at) {
+        if (!(victim.getWorld() instanceof ServerWorld world)) return;
+        Plummet plummet = PLUMMETS.get(victim.getUuid());
+        if (plummet != null) plummet.falling = now;
+        LivingEntity stunner = by instanceof LivingEntity living ? living : plummet != null ? plummet.by : null;
+        Palette palette = stunner != null ? paletteOf(stunner) : DEFAULT_PALETTE;
+        Vec3d where = normal.y > 0.5D ? victim.getPos() : at;
+        event(victim, EVENT_CRASH, where, normal, stunner != null ? stunner.getId() : -1, (float) speed,
+                palette.primary(), palette.secondary());
+        float heavy = (float) MathHelper.clamp(speed / Math.max(0.1D, config().plummetMaxSpeed), 0.3D, 1.0D);
+        sound(stunner, world, where, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0F + heavy, 0.8F - 0.2F * heavy);
+        sound(stunner, world, where, SoundEvents.BLOCK_ANVIL_LAND, 0.5F + 0.4F * heavy, 0.5F);
+        sound(stunner, world, where, SorcerySounds.IMPACT, 1.2F + heavy, 0.7F);
     }
 
     /** Mobs a stun blast paralysed stay turned as they were struck, and go nowhere of their own accord. */
@@ -3047,7 +3372,8 @@ public final class Sorcery implements CharacterPower {
 
     /**
      * The parry answered, at point blank, one press: X a blast punched into them (hurt, and thrown far
-     * back), Z a stun blast (thrown back, and paralysed, so they slide on away).
+     * back), Z a stun blast (paralysed, and thrown back as the chain's kickback throws, once the hit's pause is over,
+     * sliding a long way over ground gone to ice: 2026-12-13, "make it the combo pus hback, so they slide a long way").
      */
     private static void punch(ServerPlayerEntity player, Caster caster, boolean stun) {
         Config config = config();
@@ -3065,8 +3391,8 @@ public final class Sorcery implements CharacterPower {
         caster.doing = MOVE_COUNTER;
         if (stun) {
             target.damage(damage(player.getWorld(), DAMAGE, player, player), config.riposteStunDamage);
-            shove(target, away, config.riposteStunKnockback, 0.2D);
-            stun(target, player, away);
+            stun(target, player, away, config.stunTicks, STUN_SLIDE);
+            shove(target, new Vec3d(away.x * config.riposteStunKnockback, 0.25D, away.z * config.riposteStunKnockback), 0);
             event(target, EVENT_RIPOSTE_STUN, target.getBoundingBox().getCenter(), handOf(player), player.getId(), 1.0F,
                     palette.primary(), palette.secondary());
             play(player, target, SorcerySounds.RIPOSTE, 1.4F, 1.4F);
@@ -4072,7 +4398,8 @@ public final class Sorcery implements CharacterPower {
                 it.remove();
                 continue;
             }
-            if (!(entity instanceof ServerPlayerEntity) && !entity.isOnGround() && entity.getVelocity().y < 0.0D) {
+            // Paralysed, it is held still already ({@link #heldStill}): a lift now would float it up.
+            if (!(entity instanceof ServerPlayerEntity) && !stunned(entity) && !entity.isOnGround() && entity.getVelocity().y < 0.0D) {
                 entity.setVelocity(entity.getVelocity().add(0.0D, 0.04D, 0.0D));
             }
         }
@@ -4534,7 +4861,10 @@ public final class Sorcery implements CharacterPower {
         at.getWorld().playSound(null, at.getX(), at.getY(), at.getZ(), voiced, SoundCategory.PLAYERS, volume, pitch);
     }
 
-    /** {@code sound} at a point, nobody's: a clash's, which is everyone's in it, and the like. As it is. */
+    /**
+     * {@code sound} at a point, nobody's: a clash's, which is everyone's in it, and the like. In the plain style's voice:
+     * as it is, but for lightning's own sounds (2026-12-13), which nobody's style has.
+     */
     private static void sound(ServerWorld world, Vec3d at, SoundEvent sound, float volume, float pitch) {
         sound(null, world, at, sound, volume, pitch);
     }
@@ -4546,10 +4876,10 @@ public final class Sorcery implements CharacterPower {
         world.playSound(null, at.x, at.y, at.z, voiced, SoundCategory.PLAYERS, volume, pitch);
     }
 
-    /** What {@code whose} Sorcery plays for {@code sound}: their style's voice; nobody's, the sound itself. */
+    /** What {@code whose} Sorcery plays for {@code sound}: their style's voice; nobody's, the plain style's. */
     @Nullable
     private static SoundEvent voiced(@Nullable LivingEntity whose, SoundEvent sound) {
-        return whose == null ? sound : PowerStyles.of(SorceryPower.INSTANCE, whose).voiced(sound);
+        return whose == null ? PowerStyle.PLAIN.voiced(sound) : PowerStyles.of(SorceryPower.INSTANCE, whose).voiced(sound);
     }
 
     // -------------------------------------------------------------------------
@@ -4732,10 +5062,10 @@ public final class Sorcery implements CharacterPower {
          * blast, added the firework, the bolt punch and the blowout, shorter waits for a longer chain, a longer
          * one after a miss, harder hits in the air and the floor under a clash, and left the ground be; 15
          * (2026-12-07) made the beam's push a nudge, its target pinned; 16 (2026-12-08) made the beam reach 50
-         * blocks, of 40. An older file is replaced (2026-12-07: "u can do new config versions ... its better for
+         * blocks, of 40; 17 (2026-12-13) made fliers plummet. An older file is replaced (2026-12-07: "u can do new config versions ... its better for
          * testing").
          */
-        static final int VERSION = 16;
+        static final int VERSION = 17;
 
         public int configVersion = VERSION;
 
@@ -4780,6 +5110,13 @@ public final class Sorcery implements CharacterPower {
         public float stunSpreadDegrees = 1.5F;
         public float stunDamage = 1.0F;
         public int stunTicks = 30;
+        /**
+         * A flier the stun catches plummets: pulled down this much faster each tick (blocks a tick), up to this fast, and
+         * keeping this much of its way across each tick. Striking the ground at that speed is Kinetics' crash.
+         */
+        public float plummetGravity = 0.12F;
+        public float plummetMaxSpeed = 2.0F;
+        public float plummetGlide = 0.97F;
 
         /** How much slower a caster moves while in a clash, 0 to 1. */
         public float beamSlow = 0.3F;
@@ -4923,6 +5260,7 @@ public final class Sorcery implements CharacterPower {
         public float riposteDamage = 9.0F;
         public float riposteKnockback = 2.4F;
         public float riposteStunDamage = 2.0F;
+        /** Z's answer throws them this hard once the hit's pause is over, as the kickback throws, onto ice: they slide far. */
         public float riposteStunKnockback = 1.6F;
         public float riposteMeleeKnockback = 1.6F;
         public float riposteFailPush = 0.9F;

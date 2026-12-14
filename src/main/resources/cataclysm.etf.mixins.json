@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "parzival.cataclysm.compat.EtfMixinPlugin",
   "client": [
-    "FormClipVertexConsumerEtfMixin"
+    "FormClipVertexConsumerEtfMixin",
+    "FormClipVertexConsumerEtf72Mixin"
   ],
   "injectors": {
     "defaultRequire": 1

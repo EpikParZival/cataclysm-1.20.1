@@ -20,6 +20,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import parzival.cataclysm.character.build.power.sorcery.Sorcery;
 import parzival.cataclysm.character.build.power.sorcery.SorcerySounds;
+import parzival.cataclysm.character.build.style.PowerStyle;
 import parzival.cataclysm.character.build.power.sorcery.client.SorceryClient.ClashSeen;
 import parzival.cataclysm.client.fx.CataclysmScreenShakeClient;
 
@@ -110,6 +111,8 @@ final class SorceryCrystal {
         final List<Overlay> overlays = new ArrayList<>();
         int lastOverlay = -1000;
         int lastBeat = -1000;
+        /** Whether lightning goes out to its tips as it grows: if anyone in its clash crackles ({@code SorceryVisuals.electric}). */
+        boolean electric = true;
 
         Formation(int clash) {
             this.clash = clash;
@@ -250,6 +253,7 @@ final class SorceryCrystal {
                 accent[i] = i * 2 + 1 < palettes.length ? palettes[i * 2 + 1] : 0xFFFFFF;
             }
             formation = grow(clash, main, accent);
+            formation.electric = SorceryVisuals.electricNow();
             FORMATIONS.put(clash, formation);
         }
         formation.point = at;
@@ -276,6 +280,7 @@ final class SorceryCrystal {
             if (formation == null) {
                 int[][] colours = coloursOf(clash);
                 formation = grow(clash.id, colours[0], colours[1]);
+                formation.electric = SorceryVisuals.electric(clash.members);
                 // Come in sight halfway through: what it has already grown is simply there.
                 float swelled = clash.overloaded(0.0F);
                 while (formation.heard < HITS && formation.hits[formation.heard] <= swelled) formation.heard++;
@@ -401,7 +406,10 @@ final class SorceryCrystal {
         play(world, point, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 2.5F + 2.0F * grown, 0.5F + 0.35F * RANDOM.nextFloat());
         play(world, point, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 2.0F + grown, 0.6F + 0.6F * grown);
         play(world, point, SoundEvents.BLOCK_GLASS_BREAK, 1.5F + grown, 0.5F + 0.3F * RANDOM.nextFloat());
-        if (k % 3 == 2 || last) play(world, point, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 2.0F, 0.8F + 0.3F * grown);
+        if (k % 3 == 2 || last) {
+            SoundEvent crack = SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT;
+            play(world, point, formation.electric ? crack : PowerStyle.calm(crack), 2.0F, 0.8F + 0.3F * grown);
+        }
         if (last) {
             play(world, point, SoundEvents.ENTITY_GENERIC_EXPLODE, 2.0F, 1.2F);
             play(world, point, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 4.0F, 0.5F);
@@ -415,7 +423,7 @@ final class SorceryCrystal {
             Spike spike = formation.spikes.get(i);
             if (spike.at() != formation.hits[k]) continue;
             Vec3d tip = tipOf(formation, i, 1.0F, 1.0F);
-            SorceryVisuals.strike(point, tip, spike.colour(), ticks - 4);
+            if (formation.electric) SorceryVisuals.strike(point, tip, spike.colour(), ticks - 4);
             float[] colour = SorceryVisuals.floats(spike.colour());
             float[] accent = SorceryVisuals.floats(formation.accents[i % formation.accents.length]);
             for (int d = 0; d < 8; d++) {
@@ -439,7 +447,7 @@ final class SorceryCrystal {
         SorceryVisuals.wave(point, UP, formation.accents[(since / BEAT_TICKS) % formation.accents.length], ticks, 10.0F, 6.0F);
         for (int i = 0; i < formation.spikes.size(); i += 3) {
             Spike spike = formation.spikes.get(i);
-            SorceryVisuals.strike(point, tipOf(formation, i, 1.0F, 1.0F), spike.colour(), ticks - 3);
+            if (formation.electric) SorceryVisuals.strike(point, tipOf(formation, i, 1.0F, 1.0F), spike.colour(), ticks - 3);
         }
         CataclysmScreenShakeClient.addShake(point, 0.9F, 32.0F, 6);
     }
@@ -476,7 +484,7 @@ final class SorceryCrystal {
         }
         if (RANDOM.nextFloat() < 0.15F + 0.6F * t) {
             int i = RANDOM.nextInt(formation.spikes.size());
-            SorceryVisuals.strike(point, tipOf(formation, i, 1.0F, 1.0F + GROWN), formation.spikes.get(i).colour(), ticks - 3);
+            if (formation.electric) SorceryVisuals.strike(point, tipOf(formation, i, 1.0F, 1.0F + GROWN), formation.spikes.get(i).colour(), ticks - 3);
         }
         streams(client, formation, t);
     }

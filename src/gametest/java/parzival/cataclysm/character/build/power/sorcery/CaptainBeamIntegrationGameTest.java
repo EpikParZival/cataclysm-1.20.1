@@ -119,7 +119,8 @@ public final class CaptainBeamIntegrationGameTest implements FabricGameTest {
             var a=player(w,origin.west(5));var b=player(w,origin.east(5));
             var visible=captain(w,origin.west(5).south(6));var hidden=captain(w,origin.east(5).south(12));
             for(int y=0;y<4;y++)for(int x=3;x<=7;x++)w.setBlockState(origin.add(x,y,5),Blocks.STONE.getDefaultState());
-            Sorcery.INSTANCE.onSecondary(a);
+            // A tap: with the beam within reach (400 levels), Z held on would be the beam (2026-12-12); let go of, a stun blast.
+            Sorcery.INSTANCE.onSecondary(a);Sorcery.INSTANCE.onSecondaryUp(a,1);
             Sorcery.startBeam(b,Sorcery.casterOf(b),Sorcery.config(),hidden);
             var arena=new Box(origin).expand(24);
             boolean[] seen={false},done={false};long start=w.getTime();

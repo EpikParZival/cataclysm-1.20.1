@@ -11,6 +11,7 @@ import parzival.cataclysm.character.build.CharacterBuild;
 import parzival.cataclysm.character.build.CharacterBuilds;
 import parzival.cataclysm.character.build.domain.base.piglin.PiglinDomain;
 import parzival.cataclysm.character.build.domain.overlay.wither.WitherDomain;
+import parzival.cataclysm.character.build.lineage.Lineage;
 
 /**
  * Entry point for all Ace-specific character logic.
@@ -40,6 +41,9 @@ public final class AceCharacter {
         CharacterBuilds.define(BOOK_KEY, CharacterBuild.builder()
                 .base(PiglinDomain.INSTANCE)
                 .overlay(WitherDomain.INSTANCE)
+                .lineage(new Lineage(
+                        Lineage.Pantheon.NORSE,
+                        Lineage.Origin.OTHERWORLD, "Possibly Muspelheim"))
                 .build());
     }
 
